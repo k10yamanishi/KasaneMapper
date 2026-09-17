@@ -29,9 +29,18 @@ targets:
           - "Info.plist"
     dependencies:
       - package: KasaneCore
-      # scripts/build-syphon.sh で External/build に生成する
+      # scripts/build-syphon.sh / scripts/build-hap.sh で External/build に生成する
       - framework: External/build/Syphon.framework
         embed: true
+      - framework: External/build/HapInAVFoundation.framework
+        embed: true
+      # HapInAVFoundation が @rpath で参照する (アプリは直接リンクしない)
+      - framework: External/build/libsnappy.dylib
+        embed: true
+        link: false
+      - framework: External/build/libsquish.dylib
+        embed: true
+        link: false
     info:
       path: App/Info.plist
       properties:

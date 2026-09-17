@@ -140,6 +140,9 @@ final class KasaneDocument: NSDocument {
             if type?.conforms(to: .image) == true {
                 let image = try ImageSource(url: url, device: AppServices.shared.device)
                 state.addSourceAndAssign(ProjectSnapshot.media(for: image), runtime: image)
+            } else if HapVideoSource.isHap(url: url) {
+                let video = try HapVideoSource(url: url, device: AppServices.shared.device)
+                state.addSourceAndAssign(MediaSource(name: video.displayName, kind: .video(path: url.path)), runtime: video)
             } else {
                 let video = try VideoSource(url: url, device: AppServices.shared.device)
                 state.addSourceAndAssign(ProjectSnapshot.media(for: video), runtime: video)

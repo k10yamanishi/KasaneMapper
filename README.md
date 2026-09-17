@@ -17,9 +17,9 @@ scripts/bootstrap.sh
 open KasaneMapper.xcodeproj
 ```
 
-`bootstrap.sh` はサブモジュール (Syphon) の取得、`Syphon.framework` のビルド、Xcode プロジェクトの生成をまとめて行う。
+`bootstrap.sh` はサブモジュール (Syphon、HapInAVFoundation) の取得、両フレームワークのビルド、Xcode プロジェクトの生成をまとめて行う。
 `.xcodeproj` と `External/build/` は Git 管理しない。`project.yml` を編集したら `xcodegen generate` を再実行する。
-Syphon を更新したら `scripts/build-syphon.sh` を実行する。
+Syphon や HAP のサブモジュールを更新したら `scripts/build-syphon.sh` / `scripts/build-hap.sh` を実行する。
 
 ## 使い方
 

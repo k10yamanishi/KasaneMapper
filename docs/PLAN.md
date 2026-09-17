@@ -152,4 +152,4 @@ Phase 2:
 
 次:
 17c. NDI 入力。この Mac には NDI SDK for Apple が入っておらず (アプリ同梱の libndi.dylib は再配布不可)、当面は NDI Tools の NDI Virtual Input 経由でカメラとして受ける運用にする。SDK を入れるなら https://ndi.video/for-developers/ndi-sdk/ から取得し、`/Library/NDI SDK for Apple/lib/macOS/libndi.dylib` を dlopen する `NDISource` を追加する (受信は NDIlib_recv_capture_v2 で BGRA)。
-17d. HAP (HapInAVFoundation をサブモジュールにして AVPlayerItemHapDXTOutput から BC テクスチャ)。
+17d. HAP。hap-in-avfoundation をサブモジュールにし `scripts/build-hap.sh` で framework を生成して埋め込む。`HapVideoSource` は AVPlayer を時計にして `AVPlayerItemHapDXTOutput` から DXT を取り、BC1 / BC3 / BC4 / BC7 のテクスチャに直接載せる。HapQ (YCoCg) は `hap_ycocg_fragment` の変換パスで RGBA にする。Hap / HapQ のフィクスチャは同梱の AVFtoHap で生成。

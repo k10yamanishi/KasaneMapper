@@ -37,3 +37,15 @@ final class TestPatternSource: TextureSource {
         texture
     }
 }
+
+/// ファイルから読む素材。保存時に書類からの相対パスにする。
+@MainActor
+protocol FileBackedSource: TextureSource {
+    var url: URL { get }
+}
+
+/// 音声を持つ素材。
+@MainActor
+protocol AudioAdjustableSource: TextureSource {
+    func applyAudio(isMuted: Bool, volume: Double, outputDeviceUID: String?)
+}

@@ -1,3 +1,6 @@
 [submodule "External/Syphon-Framework"]
 	path = External/Syphon-Framework
 	url = https://github.com/Syphon/Syphon-Framework.git
+[submodule "External/hap-in-avfoundation"]
+	path = External/hap-in-avfoundation
+	url = https://github.com/Vidvox/hap-in-avfoundation.git

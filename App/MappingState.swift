@@ -359,8 +359,8 @@ final class MappingState {
     }
 
     private func applySettings(of media: MediaSource, to runtime: any TextureSource) {
-        if let video = runtime as? VideoSource {
-            video.applyAudio(isMuted: media.isMuted, volume: media.volume, outputDeviceUID: media.audioOutputDeviceUID)
+        if let audio = runtime as? AudioAdjustableSource {
+            audio.applyAudio(isMuted: media.isMuted, volume: media.volume, outputDeviceUID: media.audioOutputDeviceUID)
         }
     }
 

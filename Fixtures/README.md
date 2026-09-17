@@ -3,6 +3,7 @@
 手動テスト用の素材。
 
 - `test-loop.mp4`: ffmpeg の `testsrc2` で生成した 4 秒・960×540・30fps の H.264。タイムスタンプが動くので、再生とループの確認に使う。
+- `test-hap.mov` / `test-hapq.mov`: 同じ内容を Hap / HapQ に変換した 2 秒のクリップ (`External/build/tools/AVFtoHap` で生成)。
 - `sample.kasane`: 上の動画を相対パスで参照し、右上の角を動かしたサンプル書類。ダブルクリックで開ける。
 
 再生成:

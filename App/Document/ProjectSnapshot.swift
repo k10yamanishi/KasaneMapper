@@ -15,12 +15,13 @@ enum ProjectSnapshot {
         let sources = state.sources.map { media -> MediaSource in
             var saved = media
             // ファイル素材は実行時に絶対パスで持っているので、保存時に書類からの相対パスへ直す
-            if case .video = media.kind, let video = state.runtimeSource(for: media.id) as? VideoSource {
-                let path = base.map { RelativePath.make(from: video.url, relativeTo: $0) } ?? video.url.path
-                saved.kind = .video(path: path)
-            } else if case .image = media.kind, let image = state.runtimeSource(for: media.id) as? ImageSource {
-                let path = base.map { RelativePath.make(from: image.url, relativeTo: $0) } ?? image.url.path
-                saved.kind = .image(path: path)
+            if let file = state.runtimeSource(for: media.id) as? FileBackedSource {
+                let path = base.map { RelativePath.make(from: file.url, relativeTo: $0) } ?? file.url.path
+                switch media.kind {
+                case .video: saved.kind = .video(path: path)
+                case .image: saved.kind = .image(path: path)
+                default: break
+                }
             }
             return saved
         }
@@ -103,6 +104,9 @@ enum ProjectSnapshot {
         case .video(let path):
             let url = RelativePath.resolve(path, relativeTo: base)
             do {
+                if HapVideoSource.isHap(url: url) {
+                    return try HapVideoSource(url: url, device: services.device)
+                }
                 return try VideoSource(url: url, device: services.device)
             } catch {
                 warnings.append(error.localizedDescription)

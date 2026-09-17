@@ -26,7 +26,7 @@ enum VideoSourceError: LocalizedError {
 /// AVFoundation にハードウェアデコードさせ、`CVMetalTextureCache` でピクセルバッファを
 /// コピーなしで `MTLTexture` に包む。ループは `AVPlayerLooper` に任せる。
 @MainActor
-final class VideoSource: TextureSource {
+final class VideoSource: FileBackedSource, AudioAdjustableSource {
     let url: URL
     var displayName: String { url.lastPathComponent }
     let isLive = true

@@ -19,7 +19,7 @@ enum ImageSourceError: LocalizedError {
 
 /// 静止画。読み込み時に 1 度だけテクスチャにする。
 @MainActor
-final class ImageSource: TextureSource {
+final class ImageSource: FileBackedSource {
     let url: URL
     var displayName: String { url.lastPathComponent }
     let isLive = false

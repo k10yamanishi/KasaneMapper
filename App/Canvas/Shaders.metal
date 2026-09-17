@@ -177,3 +177,21 @@ fragment float4 edge_blend_fragment(EdgeBlendVaryings in [[stage_in]],
     if (params.bottom > 0.0) factor *= edge_ramp((1.0 - in.uv.y) / params.bottom, params.power, params.gamma);
     return float4(factor, factor, factor, 1.0);
 }
+
+// MARK: - HAP Q (YCoCg DXT5 → RGBA)
+
+fragment float4 hap_ycocg_fragment(MaskQuadVaryings in [[stage_in]],
+                                   texture2d<float> ycocg [[texture(0)]],
+                                   texture2d<float> alphaPlane [[texture(1)]],
+                                   sampler smp [[sampler(0)]],
+                                   constant float &hasAlpha [[buffer(0)]]) {
+    float4 t = ycocg.sample(smp, in.uv);
+    const float offset = 0.50196078431373; // 128 / 255
+    float scale = (t.b * (255.0 / 8.0)) + 1.0;
+    float co = (t.r - offset) / scale;
+    float cg = (t.g - offset) / scale;
+    float y = t.a;
+    float3 rgb = float3(y + co - cg, y + cg, y - co - cg);
+    float a = hasAlpha > 0.5 ? alphaPlane.sample(smp, in.uv).r : 1.0;
+    return float4(clamp(rgb, 0.0, 1.0), a);
+}
