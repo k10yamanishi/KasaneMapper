@@ -1,5 +1,4 @@
 import Foundation
-import simd
 
 /// 制御点の格子で面を曲げるワープ。
 ///
@@ -141,7 +140,7 @@ public struct MeshWarp: Codable, Sendable, Equatable {
         for _ in 0..<12 {
             let p = evaluate(u: uv.x, v: uv.y)
             let residual = p - target
-            if simd_length(residual) < 1e-9 { break }
+            if length(residual) < 1e-9 { break }
             let du = (evaluate(u: uv.x + h, v: uv.y) - evaluate(u: uv.x - h, v: uv.y)) / (2 * h)
             let dv = (evaluate(u: uv.x, v: uv.y + h) - evaluate(u: uv.x, v: uv.y - h)) / (2 * h)
             let det = du.x * dv.y - du.y * dv.x

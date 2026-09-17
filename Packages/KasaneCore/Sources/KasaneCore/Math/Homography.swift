@@ -1,17 +1,17 @@
-import simd
+import Foundation
 
 /// 2D 射影変換 (3x3 行列)。
 ///
 /// 透視ワープの中核。単位正方形から任意の 4 点への写像を Heckbert の閉形式で求める。
 /// 同次座標 `(x, y, 1)` に左から掛け、`w` で割ると変換後の点になる。
 public struct Homography: Sendable, Equatable {
-    public var matrix: simd_double3x3
+    public var matrix: Matrix3x3
 
-    public init(matrix: simd_double3x3) {
+    public init(matrix: Matrix3x3) {
         self.matrix = matrix
     }
 
-    public static let identity = Homography(matrix: matrix_identity_double3x3)
+    public static let identity = Homography(matrix: .identity)
 
     /// 単位正方形 (0,0),(1,0),(1,1),(0,1) を `quad.p0...p3` に写す変換。
     ///
@@ -54,7 +54,7 @@ public struct Homography: Sendable, Equatable {
             f = y0
         }
 
-        let m = simd_double3x3(rows: [
+        let m = Matrix3x3(rows: [
             SIMD3(a, b, c),
             SIMD3(d, e, f),
             SIMD3(g, h, 1),

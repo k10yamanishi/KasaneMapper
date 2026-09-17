@@ -1,5 +1,4 @@
 import Testing
-import simd
 @testable import KasaneCore
 
 @Suite("Homography")
@@ -22,8 +21,9 @@ struct HomographyTests {
         let h = Homography.squareToQuad(rect)
         #expect(distance(h.apply([0.5, 0.5]), [0, 0]) < 1e-12)
         #expect(distance(h.apply([0.25, 0.5]), [-0.5, 0]) < 1e-12)
-        #expect(h.matrix[0, 2] == 0)
-        #expect(h.matrix[1, 2] == 0)
+        // 射影の項 (3 行目の g, h) が 0 ならアフィン
+        #expect(h.matrix[2, 0] == 0)
+        #expect(h.matrix[2, 1] == 0)
     }
 
     @Test("透視四角形でも 4 隅は正確に写る")

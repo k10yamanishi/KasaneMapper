@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  core-tests:
+    name: KasaneCore tests (Linux)
+    runs-on: ubuntu-latest
+    container: swift:6.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run tests
+        run: swift test --package-path Packages/KasaneCore
+
+  build-app:
+    name: App build (macOS)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: Select Xcode
+        run: |
+          ls /Applications | grep -i xcode || true
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+          xcodebuild -version
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Build Syphon and HAP frameworks
+        run: |
+          scripts/build-syphon.sh
+          scripts/build-hap.sh
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build app
+        run: |
+          xcodebuild -project KasaneMapper.xcodeproj -scheme KasaneMapper -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO build | xcbeautify --quiet || \
+          xcodebuild -project KasaneMapper.xcodeproj -scheme KasaneMapper -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Core tests (macOS)
+        run: swift test --package-path Packages/KasaneCore

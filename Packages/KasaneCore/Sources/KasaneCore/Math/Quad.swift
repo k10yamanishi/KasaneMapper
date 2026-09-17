@@ -1,4 +1,4 @@
-import simd
+import Foundation
 
 /// 4 点で表す四角形。
 ///
