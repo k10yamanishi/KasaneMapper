@@ -48,7 +48,6 @@ final class MappingState {
     }
 
     private var maskTextureCache: [UUID: (masks: [SurfaceMask], texture: MTLTexture)] = [:]
-    private let maskTextureSize = 512
 
     /// OUTPUT ペインで編集中の出力。nil なら全サーフェスを表示する。保存しない。
     var editingOutputID: UUID? {
@@ -146,22 +145,22 @@ final class MappingState {
         updateSelectedSurface(actionName: L("Delete Mask")) { $0.masks.remove(at: index) }
     }
 
-    /// マスク群のカバレッジテクスチャ。内容が変わったときだけ作り直す。
+    /// マスク群のカバレッジテクスチャ。内容が変わったときだけ GPU で描き直す。
     func maskTexture(for surface: Surface) -> MTLTexture? {
         guard surface.masks.contains(where: \.isUsable) else { return nil }
         if let cached = maskTextureCache[surface.id], cached.masks == surface.masks {
             return cached.texture
         }
-        let size = maskTextureSize
-        let data = MaskRasterizer.coverage(masks: surface.masks, size: size)
-        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: size, height: size, mipmapped: false)
-        descriptor.usage = [.shaderRead]
-        descriptor.storageMode = .shared
-        guard let texture = AppServices.shared.device.makeTexture(descriptor: descriptor) else { return nil }
-        data.withUnsafeBytes { buffer in
-            texture.replace(region: MTLRegionMake2D(0, 0, size, size), mipmapLevel: 0, withBytes: buffer.baseAddress!, bytesPerRow: size)
+        let renderer = AppServices.shared.maskRenderer
+        // 同じ面のテクスチャは使い回す。描画と同じキューなので、前のフレームの参照が終わってから描き直される
+        let texture: MTLTexture
+        if let existing = maskTextureCache[surface.id]?.texture {
+            texture = existing
+        } else {
+            guard let created = renderer.makeCoverageTexture(label: "Mask \(surface.name)") else { return nil }
+            texture = created
         }
-        texture.label = "Mask \(surface.name)"
+        renderer.render(masks: surface.masks, into: texture)
         maskTextureCache[surface.id] = (surface.masks, texture)
         return texture
     }

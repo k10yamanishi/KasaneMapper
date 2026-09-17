@@ -11,6 +11,8 @@ final class AppServices {
 
     let device: MTLDevice
     let renderer: QuadRenderer
+    /// マスクのカバレッジを GPU で描く。描画と同じキューを使う。
+    let maskRenderer: MaskRenderer
     /// 位置合わせ用パターン。静的なので全書類で共有する。
     let testPatternSource: TestPatternSource
 
@@ -20,6 +22,7 @@ final class AppServices {
         }
         self.device = device
         renderer = try QuadRenderer(device: device, pixelFormat: .bgra8Unorm)
+        maskRenderer = try MaskRenderer(device: device, commandQueue: renderer.commandQueue)
         testPatternSource = try TestPatternSource(device: device)
     }
 }

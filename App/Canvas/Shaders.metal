@@ -65,3 +65,36 @@ vertex OverlayVaryings overlay_vertex(uint vid [[vertex_id]],
 fragment float4 overlay_fragment(OverlayVaryings in [[stage_in]]) {
     return in.color;
 }
+
+// MARK: - Mask (パラメータ空間のカバレッジを GPU で塗る)
+
+// 多角形の頂点。パラメータ空間 (0...1、v は下向き) を NDC に直したもの
+vertex float4 mask_polygon_vertex(uint vid [[vertex_id]],
+                                  constant float2 *vertices [[buffer(0)]]) {
+    return float4(vertices[vid], 0.0, 1.0);
+}
+
+fragment float4 mask_fill_fragment() {
+    return float4(1.0);
+}
+
+struct MaskQuadVaryings {
+    float4 position [[position]];
+    float2 uv;
+};
+
+// 全面を覆う三角形ストリップ
+vertex MaskQuadVaryings mask_quad_vertex(uint vid [[vertex_id]]) {
+    const float2 positions[4] = { float2(-1, -1), float2(1, -1), float2(-1, 1), float2(1, 1) };
+    float2 p = positions[vid];
+    MaskQuadVaryings out;
+    out.position = float4(p, 0.0, 1.0);
+    out.uv = float2((p.x + 1.0) * 0.5, 1.0 - (p.y + 1.0) * 0.5);
+    return out;
+}
+
+fragment float4 mask_composite_fragment(MaskQuadVaryings in [[stage_in]],
+                                        texture2d<float> layer [[texture(0)]],
+                                        sampler smp [[sampler(0)]]) {
+    return float4(layer.sample(smp, in.uv).r);
+}

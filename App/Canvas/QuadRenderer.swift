@@ -52,7 +52,7 @@ struct OverlaySpec {
 @MainActor
 final class QuadRenderer {
     let device: MTLDevice
-    private let commandQueue: MTLCommandQueue
+    let commandQueue: MTLCommandQueue
     private let quadPipeline: MTLRenderPipelineState
     private let overlayPipeline: MTLRenderPipelineState
     private let sampler: MTLSamplerState
