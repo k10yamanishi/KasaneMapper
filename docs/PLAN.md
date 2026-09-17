@@ -126,6 +126,9 @@ Phase 1 完了分:
 
 8. 複数サーフェスと素材ライブラリ。`MappingState` がサーフェス配列 (奥→手前) と `MediaSource` 一覧 + 実行時 `TextureSource` を持つ。選択、追加 / 削除 / 並べ替え、素材割り当て、反転はすべて Undo 対応。描画はアルファブレンドで不透明度に対応 (UI は未実装)。入力クロップは `Homography.homogeneousTextureCoordinates` で数式のみ実装済み。
 
+7. 3 列 UI。`NSSplitViewController` でサイドバー (SwiftUI `SidebarView`) | INPUT / OUTPUT (`NSSplitViewController` 入れ子) | インスペクタ (SwiftUI `InspectorView`)。`StateObservation` (`@Observable`) で `MappingState` の変更を SwiftUI に伝える。INPUT の `InputCanvasView` で入力クロップを 4 隅編集 (上下反転後の見た目で編集できる)。
+
 次 (Phase 1):
-7. Input / Output の 2 ペイン UI と入力側クロップの編集。左サイドバーにサーフェスと素材の一覧、右にインスペクタ (不透明度、素材、名前) の 3 列構成に決定。
 9. 動画の音声出力の扱い（ミュート解除、出力デバイス選択）。
+10. サイドバーでのドラッグ並べ替えと名前のインライン編集。素材ライブラリからサーフェスへのドラッグ割り当て。未使用素材の削除。
+11. 出力ごとのサーフェス割り当て (Output タブ) と、出力ウィンドウのプレビュー縮小表示。

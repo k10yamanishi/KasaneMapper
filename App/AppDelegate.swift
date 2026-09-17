@@ -170,6 +170,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         surfaceMenu.addItem(withTitle: "Send Backward", action: #selector(KasaneDocument.sendSurfaceBackward(_:)), keyEquivalent: "[")
         surfaceMenu.addItem(.separator())
         surfaceMenu.addItem(withTitle: "Reset Corners", action: #selector(MappingCanvasView.resetQuad(_:)), keyEquivalent: "r")
+        let resetCrop = surfaceMenu.addItem(withTitle: "Reset Crop", action: #selector(InputCanvasView.resetCrop(_:)), keyEquivalent: "r")
+        resetCrop.keyEquivalentModifierMask = [.command, .shift]
         let surfaceItem = NSMenuItem()
         surfaceItem.submenu = surfaceMenu
         mainMenu.addItem(surfaceItem)
@@ -178,6 +180,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let outputItem = NSMenuItem()
         outputItem.submenu = outputMenu.menu
         mainMenu.addItem(outputItem)
+
+        // View
+        let viewMenu = NSMenu(title: "View")
+        let sidebarItem = viewMenu.addItem(withTitle: "Toggle Sidebar", action: #selector(NSSplitViewController.toggleSidebar(_:)), keyEquivalent: "s")
+        sidebarItem.keyEquivalentModifierMask = [.command, .control]
+        let inspectorItem = viewMenu.addItem(withTitle: "Toggle Inspector", action: #selector(NSSplitViewController.toggleInspector(_:)), keyEquivalent: "i")
+        inspectorItem.keyEquivalentModifierMask = [.command, .control]
+        let viewItem = NSMenuItem()
+        viewItem.submenu = viewMenu
+        mainMenu.addItem(viewItem)
 
         // Window
         let windowMenu = NSMenu(title: "Window")

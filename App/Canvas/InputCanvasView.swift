@@ -1,0 +1,258 @@
+import AppKit
+import MetalKit
+import KasaneCore
+
+/// 入力側のキャンバス。選択中のサーフェスの素材を全体表示し、入力クロップの 4 隅を編集する。
+///
+/// クロップ座標は素材の UV (0...1、v は下向き) で `Surface.inputCrop` に持つ。
+/// 表示は上下反転を適用したあとの向きなので、クロップは見たままの位置で編集できる。
+@MainActor
+final class InputCanvasView: MTKView, MappingStateObserver {
+    private let state: MappingState
+    private let renderer: QuadRenderer
+    private var draggingCorner: Int?
+    private var hoveredCorner: Int?
+    private var dragStartSurface: Surface?
+
+    /// ハンドルの当たり判定半径 (ポイント)。
+    private let hitRadius: CGFloat = 14
+    /// 素材の周囲に空ける余白 (NDC の比率)。
+    private let margin = 0.92
+
+    init(frame: CGRect, state: MappingState, renderer: QuadRenderer) {
+        self.state = state
+        self.renderer = renderer
+        super.init(frame: frame, device: renderer.device)
+
+        colorPixelFormat = .bgra8Unorm
+        clearColor = MTLClearColor(red: 0.07, green: 0.07, blue: 0.08, alpha: 1)
+        preferredFramesPerSecond = 60
+
+        let tracking = NSTrackingArea(
+            rect: .zero,
+            options: [.mouseMoved, .activeInKeyWindow, .inVisibleRect],
+            owner: self,
+            userInfo: nil
+        )
+        addTrackingArea(tracking)
+
+        state.addObserver(self)
+        applyRenderMode()
+    }
+
+    @available(*, unavailable)
+    required init(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override var acceptsFirstResponder: Bool { true }
+
+    // MARK: - Drawing
+
+    override func draw(_ dirtyRect: NSRect) {
+        guard let surface = state.selectedSurface, let texture = state.texture(for: surface) else {
+            renderer.draw(items: [], overlay: nil, in: self)
+            return
+        }
+
+        let fit = fittedQuad(textureWidth: texture.width, textureHeight: texture.height)
+        let item = SurfaceDrawItem(
+            outputQuad: fit,
+            inputCrop: .unitSquare,
+            texture: texture,
+            flippedVertically: surface.isFlippedVertically,
+            opacity: 1
+        )
+
+        let crop = ndcQuad(fromUV: surface.inputCrop, fit: fit)
+        var overlay = OverlaySpec()
+        overlay.outlines = [(crop, true)]
+        overlay.handlesQuad = crop
+        overlay.highlightedCorner = draggingCorner ?? hoveredCorner
+
+        renderer.draw(items: [item], overlay: overlay, in: self)
+    }
+
+    override func layout() {
+        super.layout()
+        needsDisplay = true
+    }
+
+    func mappingStateDidChange(_ state: MappingState) {
+        applyRenderMode()
+        needsDisplay = true
+    }
+
+    private func applyRenderMode() {
+        let live = state.isLive
+        isPaused = !live
+        enableSetNeedsDisplay = !live
+    }
+
+    // MARK: - Actions
+
+    @objc func resetCrop(_ sender: Any?) {
+        state.updateSelectedSurface(actionName: "Reset Crop") { $0.inputCrop = .unitSquare }
+    }
+
+    // MARK: - Mouse
+
+    override func mouseDown(with event: NSEvent) {
+        guard let crop = currentCropNDC else { return }
+        let point = convert(event.locationInWindow, from: nil)
+        if let index = cornerIndex(of: crop, near: point) {
+            draggingCorner = index
+            dragStartSurface = state.selectedSurface
+            needsDisplay = true
+        }
+    }
+
+    override func mouseDragged(with event: NSEvent) {
+        guard let index = draggingCorner, var surface = state.selectedSurface, let fit = currentFit else { return }
+        let point = convert(event.locationInWindow, from: nil)
+        var uv = uv(fromNDC: ndc(from: point), fit: fit)
+        uv.x = min(max(uv.x, 0), 1)
+        uv.y = min(max(uv.y, 0), 1)
+        surface.inputCrop[index] = uv
+        state.previewSurface(surface)
+    }
+
+    override func mouseUp(with event: NSEvent) {
+        if let start = dragStartSurface, let current = state.selectedSurface, current.id == start.id {
+            state.updateSurface(current, undoingFrom: start, actionName: "Move Crop Corner")
+        }
+        dragStartSurface = nil
+        draggingCorner = nil
+        needsDisplay = true
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        let index = currentCropNDC.flatMap { cornerIndex(of: $0, near: point) }
+        if index != hoveredCorner {
+            hoveredCorner = index
+            needsDisplay = true
+        }
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        if hoveredCorner != nil {
+            hoveredCorner = nil
+            needsDisplay = true
+        }
+    }
+
+    override func keyDown(with event: NSEvent) {
+        guard let key = event.charactersIgnoringModifiers?.unicodeScalars.first,
+              let index = draggingCorner ?? hoveredCorner,
+              var surface = state.selectedSurface,
+              let fit = currentFit
+        else {
+            super.keyDown(with: event)
+            return
+        }
+
+        let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
+        var delta = CGPoint.zero
+        switch Int(key.value) {
+        case NSLeftArrowFunctionKey: delta.x = -step
+        case NSRightArrowFunctionKey: delta.x = step
+        case NSUpArrowFunctionKey: delta.y = step
+        case NSDownArrowFunctionKey: delta.y = -step
+        default:
+            super.keyDown(with: event)
+            return
+        }
+
+        let current = viewPoint(from: ndc(fromUV: surface.inputCrop[index], fit: fit))
+        var uv = uv(fromNDC: ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y)), fit: fit)
+        uv.x = min(max(uv.x, 0), 1)
+        uv.y = min(max(uv.y, 0), 1)
+        surface.inputCrop[index] = uv
+        state.updateSurface(surface, undoingFrom: state.selectedSurface ?? surface, actionName: "Nudge Crop Corner")
+    }
+
+    // MARK: - Geometry
+
+    private var currentFit: Quad? {
+        guard let surface = state.selectedSurface, let texture = state.texture(for: surface) else { return nil }
+        return fittedQuad(textureWidth: texture.width, textureHeight: texture.height)
+    }
+
+    private var currentCropNDC: Quad? {
+        guard let surface = state.selectedSurface, let fit = currentFit else { return nil }
+        return ndcQuad(fromUV: surface.inputCrop, fit: fit)
+    }
+
+    /// 素材のアスペクト比を保ってビューに収めた矩形 (NDC)。
+    private func fittedQuad(textureWidth: Int, textureHeight: Int) -> Quad {
+        guard bounds.width > 0, bounds.height > 0, textureWidth > 0, textureHeight > 0 else {
+            return Quad(p0: [-1, 1], p1: [1, 1], p2: [1, -1], p3: [-1, -1])
+        }
+        let viewAspect = Double(bounds.width / bounds.height)
+        let textureAspect = Double(textureWidth) / Double(textureHeight)
+        var halfWidth = margin
+        var halfHeight = margin
+        if textureAspect > viewAspect {
+            halfHeight = margin * viewAspect / textureAspect
+        } else {
+            halfWidth = margin * textureAspect / viewAspect
+        }
+        return Quad(
+            p0: [-halfWidth, halfHeight],
+            p1: [halfWidth, halfHeight],
+            p2: [halfWidth, -halfHeight],
+            p3: [-halfWidth, -halfHeight]
+        )
+    }
+
+    private func ndc(fromUV uv: SIMD2<Double>, fit: Quad) -> SIMD2<Double> {
+        SIMD2(
+            fit.p0.x + uv.x * (fit.p1.x - fit.p0.x),
+            fit.p0.y - uv.y * (fit.p0.y - fit.p3.y)
+        )
+    }
+
+    private func uv(fromNDC ndc: SIMD2<Double>, fit: Quad) -> SIMD2<Double> {
+        SIMD2(
+            (ndc.x - fit.p0.x) / (fit.p1.x - fit.p0.x),
+            (fit.p0.y - ndc.y) / (fit.p0.y - fit.p3.y)
+        )
+    }
+
+    private func ndcQuad(fromUV crop: Quad, fit: Quad) -> Quad {
+        Quad(
+            p0: ndc(fromUV: crop.p0, fit: fit),
+            p1: ndc(fromUV: crop.p1, fit: fit),
+            p2: ndc(fromUV: crop.p2, fit: fit),
+            p3: ndc(fromUV: crop.p3, fit: fit)
+        )
+    }
+
+    private func ndc(from point: CGPoint) -> SIMD2<Double> {
+        guard bounds.width > 0, bounds.height > 0 else { return .zero }
+        return SIMD2(
+            Double(point.x / bounds.width) * 2 - 1,
+            Double(point.y / bounds.height) * 2 - 1
+        )
+    }
+
+    private func viewPoint(from ndc: SIMD2<Double>) -> CGPoint {
+        CGPoint(
+            x: CGFloat(ndc.x + 1) / 2 * bounds.width,
+            y: CGFloat(ndc.y + 1) / 2 * bounds.height
+        )
+    }
+
+    private func cornerIndex(of quad: Quad, near point: CGPoint) -> Int? {
+        var best: (index: Int, distance: CGFloat)?
+        for (index, corner) in quad.corners.enumerated() {
+            let p = viewPoint(from: corner)
+            let d = hypot(p.x - point.x, p.y - point.y)
+            if d <= hitRadius, best.map({ d < $0.distance }) ?? true {
+                best = (index, d)
+            }
+        }
+        return best?.index
+    }
+}
