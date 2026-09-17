@@ -145,25 +145,23 @@ struct InspectorView: View {
 
                 Section("Output") {
                     Picker("Output", selection: Binding(
-                        get: { surface.outputID },
-                        set: { id in
+                        get: { observation.outputs.choiceKey(for: surface.outputID) },
+                        set: { key in
+                            let id = observation.outputs.outputID(forChoiceKey: key)
                             state.updateSelectedSurface(actionName: L("Assign Output")) { $0.outputID = id }
                         }
                     )) {
-                        Text("All Outputs").tag(UUID?.none)
-                        ForEach(observation.outputs.savedOutputs) { output in
-                            Text(output.name).tag(Optional(output.id))
+                        ForEach(observation.outputs.choices()) { choice in
+                            Text(choice.title).tag(choice.key)
                         }
                         if let id = surface.outputID, observation.outputs.output(id: id) == nil {
-                            Text("Missing Output").tag(Optional(id))
+                            Text("Missing Output").tag(observation.outputs.choiceKey(for: id))
                         }
                     }
                     .labelsHidden()
-                    if observation.outputs.savedOutputs.isEmpty {
-                        Text("Open a display from the Output menu to assign surfaces to it here.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
+                    Text("Registered outputs and connected displays. Turn the fullscreen window on or off from the Output menu.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
 
                 Section("Geometry") {

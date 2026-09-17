@@ -4,14 +4,24 @@ import AppKit
 @MainActor
 final class OutputMenuController: NSObject, NSMenuDelegate {
     let menu = NSMenu(title: L("Output"))
+    /// 表示 > 編集する出力。OUTPUT ペインのポップアップと同じ内容。
+    let editingMenu = NSMenu(title: L("Editing Output"))
+    /// サーフェス > 出力に割り当て。選択中のサーフェスの出力先。
+    let assignMenu = NSMenu(title: L("Assign to Output"))
+    private let currentState: @MainActor () -> MappingState?
 
     private let currentManager: @MainActor () -> OutputManager?
 
-    init(currentManager: @escaping @MainActor () -> OutputManager?) {
+    init(currentManager: @escaping @MainActor () -> OutputManager?, currentState: @escaping @MainActor () -> MappingState?) {
         self.currentManager = currentManager
+        self.currentState = currentState
         super.init()
         menu.delegate = self
         menu.autoenablesItems = false
+        editingMenu.delegate = self
+        editingMenu.autoenablesItems = false
+        assignMenu.delegate = self
+        assignMenu.autoenablesItems = false
         rebuild()
 
         NotificationCenter.default.addObserver(
@@ -23,7 +33,56 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
-        rebuild()
+        if menu === editingMenu {
+            rebuildEditingMenu()
+        } else if menu === assignMenu {
+            rebuildAssignMenu()
+        } else {
+            rebuild()
+        }
+    }
+
+    /// 「すべての出力」+ 登録済みの出力 + 未登録の接続中ディスプレイを並べる。
+    private func fillOutputItems(in menu: NSMenu, selectedKey: String, action: Selector) {
+        menu.removeAllItems()
+        guard let manager = currentManager() else {
+            let item = NSMenuItem(title: L("All Outputs"), action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
+            return
+        }
+        for choice in manager.choices() {
+            let item = NSMenuItem(title: choice.title, action: action, keyEquivalent: "")
+            item.target = self
+            item.representedObject = choice.key
+            item.state = choice.key == selectedKey ? .on : .off
+            menu.addItem(item)
+        }
+    }
+
+    private func rebuildEditingMenu() {
+        let key = currentManager()?.choiceKey(for: currentState()?.editingOutputID) ?? "all"
+        fillOutputItems(in: editingMenu, selectedKey: key, action: #selector(selectEditingOutput(_:)))
+    }
+
+    private func rebuildAssignMenu() {
+        let state = currentState()
+        let key = currentManager()?.choiceKey(for: state?.selectedSurface?.outputID) ?? "all"
+        fillOutputItems(in: assignMenu, selectedKey: key, action: #selector(assignOutput(_:)))
+        for item in assignMenu.items {
+            item.isEnabled = state?.selectedSurface != nil
+        }
+    }
+
+    @objc private func selectEditingOutput(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String, let manager = currentManager() else { return }
+        currentState()?.editingOutputID = manager.outputID(forChoiceKey: key)
+    }
+
+    @objc private func assignOutput(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String, let manager = currentManager() else { return }
+        let id = manager.outputID(forChoiceKey: key)
+        currentState()?.updateSelectedSurface(actionName: L("Assign Output")) { $0.outputID = id }
     }
 
     @objc private func screensDidChange(_ notification: Notification) {
@@ -51,7 +110,7 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
             item.target = self
             item.representedObject = display
             item.isEnabled = manager != nil
-            item.state = (manager?.isDesired(display) ?? false) ? .on : .off
+            item.state = (manager?.isEnabled(display) ?? false) ? .on : .off
             menu.addItem(item)
         }
 
@@ -68,7 +127,34 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
     }
 
     @objc private func toggleDisplayItem(_ sender: NSMenuItem) {
-        guard let display = sender.representedObject as? DisplayInfo else { return }
-        currentManager()?.toggle(display)
+        guard let display = sender.representedObject as? DisplayInfo, let manager = currentManager() else { return }
+
+        // 開く操作で、編集ウィンドウがそのディスプレイに載っているなら、隠れないように退避させる
+        if !manager.isEnabled(display), let window = NSApp.mainWindow, let windowDisplay = window.screen.flatMap(DisplayInfo.init(screen:)),
+           windowDisplay.id == display.id {
+            let others = DisplayInfo.connected().filter { $0.id != display.id }
+            if let other = others.first, let screen = other.screen {
+                Self.move(window, to: screen)
+            } else {
+                let alert = NSAlert()
+                alert.messageText = L("The output will cover the editor window")
+                alert.informativeText = L("This Mac has only one display. Press Esc to close the output and get the editor back.")
+                alert.addButton(withTitle: L("Open Output"))
+                alert.addButton(withTitle: L("Cancel"))
+                guard alert.runModal() == .alertFirstButtonReturn else { return }
+            }
+        }
+        manager.toggle(display)
+    }
+
+    /// ウィンドウを別のディスプレイの中央へ移す。
+    private static func move(_ window: NSWindow, to screen: NSScreen) {
+        let visible = screen.visibleFrame
+        var frame = window.frame
+        frame.size.width = min(frame.width, visible.width)
+        frame.size.height = min(frame.height, visible.height)
+        frame.origin.x = visible.midX - frame.width / 2
+        frame.origin.y = visible.midY - frame.height / 2
+        window.setFrame(frame, display: true, animate: false)
     }
 }

@@ -21,6 +21,16 @@
         }
       }
     },
+    "(off)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(オフ)"
+          }
+        }
+      }
+    },
     "About Kasane Mapper": {
       "localizations": {
         "ja": {
@@ -61,6 +71,16 @@
         }
       }
     },
+    "Assign to Output": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力に割り当て"
+          }
+        }
+      }
+    },
     "Assign to Selected Surface": {
       "localizations": {
         "ja": {
@@ -87,6 +107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "前面へ"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャンセル"
           }
         }
       }
@@ -247,6 +277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "編集"
+          }
+        }
+      }
+    },
+    "Editing Output": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編集する出力"
           }
         }
       }
@@ -501,22 +541,22 @@
         }
       }
     },
+    "Open Output": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力を開く"
+          }
+        }
+      }
+    },
     "Open Recent": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "最近使った項目を開く"
-          }
-        }
-      }
-    },
-    "Open a display from the Output menu to assign surfaces to it here.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "出力メニューでディスプレイを開くと、ここでサーフェスを割り当てられます。"
           }
         }
       }
@@ -597,6 +637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "やり直す"
+          }
+        }
+      }
+    },
+    "Registered outputs and connected displays. Turn the fullscreen window on or off from the Output menu.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "登録済みの出力と接続中のディスプレイです。全画面の表示は出力メニューでオン / オフします。"
           }
         }
       }
@@ -847,6 +897,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "テストパターン"
+          }
+        }
+      }
+    },
+    "The output will cover the editor window": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力を開くと編集ウィンドウが隠れます"
+          }
+        }
+      }
+    },
+    "This Mac has only one display. Press Esc to close the output and get the editor back.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac にはディスプレイが 1 台しかありません。Esc を押すと出力が閉じて編集画面に戻れます。"
           }
         }
       }

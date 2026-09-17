@@ -48,3 +48,15 @@ struct MediaSourceTests {
         #expect(decoded == media)
     }
 }
+
+@Suite("OutputDisplay")
+struct OutputDisplayTests {
+    @Test("isEnabled が無い古い JSON は表示中として読める")
+    func decodesWithoutIsEnabled() throws {
+        let json = """
+        {"id":"526CFD57-8FFA-4B47-9CF5-B59A546A429A","name":"P1","displayUUID":"X","pixelWidth":1920,"pixelHeight":1080}
+        """.data(using: .utf8)!
+        let output = try JSONDecoder().decode(OutputDisplay.self, from: json)
+        #expect(output.isEnabled)
+    }
+}

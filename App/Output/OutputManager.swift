@@ -1,17 +1,19 @@
 import AppKit
 import KasaneCore
 
-/// 1 つの書類に属する出力ウィンドウの集合。
+/// 1 つの書類に属する出力の集合。
 ///
-/// 「開いておきたい出力」をディスプレイの UUID で覚えておき、抜き差しされても再接続時に自動で復帰する。
+/// 出力は「登録」と「表示中 (全画面ウィンドウが開いている)」を分けて持つ。
+/// 登録はサーフェスの割り当て先として残り、表示は出力メニューでオン / オフする。
+/// 表示中の出力は、ディスプレイが抜き差しされても再接続時に自動で復帰する。
 @MainActor
 final class OutputManager: NSObject {
     private let state: MappingState
     private let renderer: QuadRenderer
     /// key: `DisplayInfo.key`
     private var controllers: [String: OutputWindowController] = [:]
-    /// 開いておきたい出力。接続されていないディスプレイの分も含む。
-    private var desired: [String: OutputDisplay] = [:]
+    /// 登録済みの出力。接続されていないディスプレイの分も含む。
+    private var registered: [String: OutputDisplay] = [:]
 
     /// ユーザー操作で出力の構成が変わったときに呼ばれる。書類の変更フラグに使う。
     var onChange: (@MainActor () -> Void)?
@@ -33,47 +35,74 @@ final class OutputManager: NSObject {
 
     // MARK: - Queries
 
-    var hasOutputs: Bool { !desired.isEmpty }
+    /// 表示中の出力があるか (閉じるメニューの有効判定)。
+    var hasOutputs: Bool {
+        !controllers.isEmpty || registered.values.contains { $0.isEnabled }
+    }
 
     func isActive(_ display: DisplayInfo) -> Bool {
         controllers[display.key] != nil
     }
 
-    func isDesired(_ display: DisplayInfo) -> Bool {
-        desired[display.key] != nil
+    func isEnabled(_ display: DisplayInfo) -> Bool {
+        registered[display.key]?.isEnabled ?? false
+    }
+
+    func isRegistered(_ display: DisplayInfo) -> Bool {
+        registered[display.key] != nil
     }
 
     /// 保存用。名前順。
     var savedOutputs: [OutputDisplay] {
-        desired.values.sorted { $0.name < $1.name }
+        registered.values.sorted { $0.name < $1.name }
     }
 
     func output(id: UUID) -> OutputDisplay? {
-        desired.values.first { $0.id == id }
+        registered.values.first { $0.id == id }
     }
 
     // MARK: - User actions
 
+    /// 全画面ウィンドウのオン / オフ。未登録のディスプレイは登録してオンにする。
     func toggle(_ display: DisplayInfo) {
-        if isDesired(display) {
-            desired[display.key] = nil
-            closeWindow(for: display.key)
+        if var output = registered[display.key] {
+            output.isEnabled.toggle()
+            registered[display.key] = output
+            if output.isEnabled {
+                openWindow(for: display)
+            } else {
+                closeWindow(for: display.key)
+            }
         } else {
-            desired[display.key] = display.asOutputDisplay(keeping: nil)
+            registered[display.key] = display.asOutputDisplay(keeping: nil, isEnabled: true)
             openWindow(for: display)
         }
-        onChange?()
-        postDidChange()
+        didChange()
     }
 
+    /// 割り当て先として登録だけする (ウィンドウは開かない)。登録済みならそれを返す。
+    @discardableResult
+    func register(_ display: DisplayInfo) -> OutputDisplay {
+        if let existing = registered[display.key] {
+            return existing
+        }
+        let output = display.asOutputDisplay(keeping: nil, isEnabled: false)
+        registered[display.key] = output
+        didChange()
+        return output
+    }
+
+    /// 全てのウィンドウを閉じる。登録は残す。
     func closeAll() {
-        guard !desired.isEmpty || !controllers.isEmpty else { return }
-        desired.removeAll()
+        guard hasOutputs else { return }
         for key in Array(controllers.keys) {
             closeWindow(for: key)
         }
-        onChange?()
-        postDidChange()
+        for (key, var output) in registered where output.isEnabled {
+            output.isEnabled = false
+            registered[key] = output
+        }
+        didChange()
     }
 
     // MARK: - Persistence
@@ -83,11 +112,11 @@ final class OutputManager: NSObject {
         for key in Array(controllers.keys) {
             closeWindow(for: key)
         }
-        desired = Dictionary(
+        registered = Dictionary(
             outputs.map { ($0.displayUUID ?? "name-\($0.name)", $0) },
             uniquingKeysWith: { first, _ in first }
         )
-        openDesiredConnected()
+        openEnabledConnected()
         postDidChange()
     }
 
@@ -98,11 +127,55 @@ final class OutputManager: NSObject {
         }
     }
 
+    // MARK: - Choices (ポップアップやメニューの選択肢)
+
+    struct Choice: Identifiable, Hashable {
+        /// "all" | "output:<uuid>" | "display:<display key>"
+        let key: String
+        let title: String
+        var id: String { key }
+    }
+
+    /// 「すべての出力」+ 登録済みの出力 + 未登録の接続中ディスプレイ。
+    func choices() -> [Choice] {
+        var list = [Choice(key: "all", title: L("All Outputs"))]
+        for output in savedOutputs {
+            var title = "\(output.name)  \(output.pixelWidth)×\(output.pixelHeight)"
+            if !output.isEnabled {
+                title += "  " + L("(off)")
+            }
+            list.append(Choice(key: "output:\(output.id.uuidString)", title: title))
+        }
+        for display in DisplayInfo.connected() where !isRegistered(display) {
+            list.append(Choice(key: "display:\(display.key)", title: "\(display.name)  \(display.pixelWidth)×\(display.pixelHeight)"))
+        }
+        return list
+    }
+
+    func choiceKey(for outputID: UUID?) -> String {
+        guard let outputID else { return "all" }
+        return "output:\(outputID.uuidString)"
+    }
+
+    /// 選択肢を出力 ID に解決する。未登録のディスプレイはここで登録する。
+    func outputID(forChoiceKey key: String) -> UUID? {
+        if key.hasPrefix("output:"), let id = UUID(uuidString: String(key.dropFirst("output:".count))) {
+            return id
+        }
+        if key.hasPrefix("display:") {
+            let displayKey = String(key.dropFirst("display:".count))
+            if let display = DisplayInfo.connected().first(where: { $0.key == displayKey }) {
+                return register(display).id
+            }
+        }
+        return nil
+    }
+
     // MARK: - Windows
 
     private func openWindow(for display: DisplayInfo) {
         guard controllers[display.key] == nil, let screen = display.screen,
-              let output = desired[display.key]
+              let output = registered[display.key]
         else { return }
         let controller = OutputWindowController(
             display: display,
@@ -119,10 +192,11 @@ final class OutputManager: NSObject {
         controllers.removeValue(forKey: key)?.close()
     }
 
-    private func openDesiredConnected() {
-        for display in DisplayInfo.connected() where desired[display.key] != nil && controllers[display.key] == nil {
+    private func openEnabledConnected() {
+        for display in DisplayInfo.connected() {
+            guard let output = registered[display.key], output.isEnabled, controllers[display.key] == nil else { continue }
             // 再接続時は最新の名前とサイズで上書きする (ID は保持)
-            desired[display.key] = display.asOutputDisplay(keeping: desired[display.key])
+            registered[display.key] = display.asOutputDisplay(keeping: output, isEnabled: true)
             openWindow(for: display)
         }
     }
@@ -136,11 +210,16 @@ final class OutputManager: NSObject {
             if let display = connected[key], let screen = display.screen {
                 controller.fit(to: screen)
             } else {
-                // 抜かれたディスプレイの出力は閉じるが、desired には残して再接続時に復帰させる
+                // 抜かれたディスプレイのウィンドウは閉じるが、登録と表示中の状態は残して再接続時に復帰させる
                 closeWindow(for: key)
             }
         }
-        openDesiredConnected()
+        openEnabledConnected()
+        postDidChange()
+    }
+
+    private func didChange() {
+        onChange?()
         postDidChange()
     }
 
@@ -155,13 +234,14 @@ extension DisplayInfo {
         uuid ?? "id-\(id)"
     }
 
-    func asOutputDisplay(keeping existing: OutputDisplay?) -> OutputDisplay {
+    func asOutputDisplay(keeping existing: OutputDisplay?, isEnabled: Bool) -> OutputDisplay {
         OutputDisplay(
             id: existing?.id ?? UUID(),
             name: name,
             displayUUID: uuid,
             pixelWidth: pixelWidth,
-            pixelHeight: pixelHeight
+            pixelHeight: pixelHeight,
+            isEnabled: isEnabled
         )
     }
 }

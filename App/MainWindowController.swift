@@ -133,23 +133,25 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
 
     private func rebuildOutputPopUp() {
         outputPopUp.removeAllItems()
-        outputPopUp.addItem(withTitle: L("All Outputs"))
-        for output in outputManager.savedOutputs {
-            outputPopUp.addItem(withTitle: "\(output.name)  \(output.pixelWidth)×\(output.pixelHeight)")
-            outputPopUp.lastItem?.representedObject = output.id
+        for choice in outputManager.choices() {
+            outputPopUp.addItem(withTitle: choice.title)
+            outputPopUp.lastItem?.representedObject = choice.key
         }
         syncOutputPopUpSelection()
     }
 
     private func syncOutputPopUpSelection() {
-        let index = outputPopUp.itemArray.firstIndex { ($0.representedObject as? UUID) == state.editingOutputID } ?? 0
+        let key = outputManager.choiceKey(for: state.editingOutputID)
+        let index = outputPopUp.itemArray.firstIndex { ($0.representedObject as? String) == key } ?? 0
         if outputPopUp.indexOfSelectedItem != index {
             outputPopUp.selectItem(at: index)
         }
     }
 
     @objc private func selectEditingOutput(_ sender: NSPopUpButton) {
-        state.editingOutputID = sender.selectedItem?.representedObject as? UUID
+        guard let key = sender.selectedItem?.representedObject as? String else { return }
+        state.editingOutputID = outputManager.outputID(forChoiceKey: key)
+        syncOutputPopUpSelection()
     }
 
     // MARK: - Toolbar

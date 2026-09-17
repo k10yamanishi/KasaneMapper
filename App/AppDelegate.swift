@@ -17,9 +17,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             fatalError("Failed to set up Metal: \(error)")
         }
 
-        outputMenu = OutputMenuController { [weak self] in
-            self?.currentDocument?.outputManager
-        }
+        outputMenu = OutputMenuController(
+            currentManager: { [weak self] in self?.currentDocument?.outputManager },
+            currentState: { [weak self] in self?.currentDocument?.state }
+        )
         syphonMenu = SyphonMenuController(
             device: AppServices.shared.device,
             currentServerUUID: { [weak self] in
@@ -169,6 +170,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         surfaceMenu.addItem(withTitle: L("Bring Forward"), action: #selector(KasaneDocument.bringSurfaceForward(_:)), keyEquivalent: "]")
         surfaceMenu.addItem(withTitle: L("Send Backward"), action: #selector(KasaneDocument.sendSurfaceBackward(_:)), keyEquivalent: "[")
         surfaceMenu.addItem(.separator())
+        let assignItem = NSMenuItem(title: L("Assign to Output"), action: nil, keyEquivalent: "")
+        assignItem.submenu = outputMenu.assignMenu
+        surfaceMenu.addItem(assignItem)
+        surfaceMenu.addItem(.separator())
         surfaceMenu.addItem(withTitle: L("Reset Corners"), action: #selector(MappingCanvasView.resetQuad(_:)), keyEquivalent: "r")
         let resetCrop = surfaceMenu.addItem(withTitle: L("Reset Crop"), action: #selector(InputCanvasView.resetCrop(_:)), keyEquivalent: "r")
         resetCrop.keyEquivalentModifierMask = [.command, .shift]
@@ -187,6 +192,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sidebarItem.keyEquivalentModifierMask = [.command, .control]
         let inspectorItem = viewMenu.addItem(withTitle: L("Toggle Inspector"), action: #selector(NSSplitViewController.toggleInspector(_:)), keyEquivalent: "i")
         inspectorItem.keyEquivalentModifierMask = [.command, .control]
+        viewMenu.addItem(.separator())
+        let editingItem = NSMenuItem(title: L("Editing Output"), action: nil, keyEquivalent: "")
+        editingItem.submenu = outputMenu.editingMenu
+        viewMenu.addItem(editingItem)
         let viewItem = NSMenuItem()
         viewItem.submenu = viewMenu
         mainMenu.addItem(viewItem)
