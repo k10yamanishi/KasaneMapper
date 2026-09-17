@@ -16,10 +16,12 @@ struct QuadVaryings {
 };
 
 vertex QuadVaryings quad_vertex(uint vid [[vertex_id]],
-                                constant QuadVertex *vertices [[buffer(0)]]) {
+                                constant QuadVertex *vertices [[buffer(0)]],
+                                constant float2 &scale [[buffer(1)]]) {
     QuadVertex v = vertices[vid];
     QuadVaryings out;
-    out.position = float4(v.position, 0.0, 1.0);
+    // scale はエディタのプレビュー枠に縮めるための係数。出力ウィンドウでは (1, 1)
+    out.position = float4(v.position * scale, 0.0, 1.0);
     out.texcoord = v.texcoord;
     out.paramcoord = v.paramcoord;
     return out;

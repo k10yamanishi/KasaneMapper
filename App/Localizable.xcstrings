@@ -201,6 +201,26 @@
         }
       }
     },
+    "Change Interpolation": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補間の変更"
+          }
+        }
+      }
+    },
+    "Change Mesh Size": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッシュの分割数を変更"
+          }
+        }
+      }
+    },
     "Change Opacity": {
       "localizations": {
         "ja": {
@@ -267,6 +287,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "すべての出力を閉じる"
+          }
+        }
+      }
+    },
+    "Columns: %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列: %lld"
+          }
+        }
+      }
+    },
+    "Convert to Mesh": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッシュに変換"
+          }
+        }
+      }
+    },
+    "Convert to Quad": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四隅に戻す"
           }
         }
       }
@@ -541,6 +591,16 @@
         }
       }
     },
+    "Mesh": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッシュ"
+          }
+        }
+      }
+    },
     "Minimize": {
       "localizations": {
         "ja": {
@@ -597,6 +657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "マスク点の移動"
+          }
+        }
+      }
+    },
+    "Move Mesh Point": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッシュ点の移動"
           }
         }
       }
@@ -711,6 +781,16 @@
         }
       }
     },
+    "Nudge Mesh Point": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メッシュ点の微調整"
+          }
+        }
+      }
+    },
     "Nudge Surface": {
       "localizations": {
         "ja": {
@@ -817,6 +897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "テストパターンを Syphon で配信"
+          }
+        }
+      }
+    },
+    "Quad": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四隅"
           }
         }
       }
@@ -951,6 +1041,16 @@
         }
       }
     },
+    "Rows: %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行: %lld"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "ja": {
@@ -991,6 +1091,16 @@
         }
       }
     },
+    "Shape": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "形状"
+          }
+        }
+      }
+    },
     "Show": {
       "localizations": {
         "ja": {
@@ -1007,6 +1117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "サーフェスを表示"
+          }
+        }
+      }
+    },
+    "Smooth": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "なめらか"
           }
         }
       }

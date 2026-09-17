@@ -48,6 +48,7 @@ final class MappingState {
     }
 
     private var maskTextureCache: [UUID: (masks: [SurfaceMask], texture: MTLTexture)] = [:]
+    private var geometryCache: [UUID: SurfaceGeometry] = [:]
 
     /// OUTPUT ペインで編集中の出力。nil なら全サーフェスを表示する。保存しない。
     var editingOutputID: UUID? {
@@ -247,6 +248,46 @@ final class MappingState {
         let surface = surfaces.remove(at: index)
         surfaces.insert(surface, at: clamped)
         notifyObservers()
+    }
+
+    // MARK: - Geometry
+
+    /// 面の頂点バッファ。形、クロップ、反転が変わったときだけ作り直す。
+    func geometry(for surface: Surface) -> SurfaceGeometry? {
+        let key = SurfaceGeometryKey(shape: surface.shape, inputCrop: surface.inputCrop, isFlippedVertically: surface.isFlippedVertically)
+        if let cached = geometryCache[surface.id], cached.key == key {
+            return cached
+        }
+        guard let built = SurfaceGeometryBuilder.build(key: key, device: AppServices.shared.device) else { return nil }
+        geometryCache[surface.id] = built
+        return built
+    }
+
+    static let defaultMeshDivisions = 4
+
+    /// 選択中の面を、いまの形を保ったままメッシュにする。
+    func convertSelectedToMesh() {
+        guard let surface = selectedSurface, case .quad(let quad) = surface.shape else { return }
+        let mesh = MeshWarp.fromQuad(quad, columns: Self.defaultMeshDivisions, rows: Self.defaultMeshDivisions)
+        updateSelectedSurface(actionName: L("Convert to Mesh")) { $0.shape = .mesh(mesh) }
+    }
+
+    /// 選択中のメッシュを四隅の面に戻す (制御点の四隅を使う)。
+    func convertSelectedToQuad() {
+        guard let surface = selectedSurface, case .mesh(let mesh) = surface.shape else { return }
+        updateSelectedSurface(actionName: L("Convert to Quad")) { $0.shape = .quad(mesh.cornerQuad) }
+    }
+
+    /// 選択中の面の形を既定の位置に戻す。メッシュなら分割数は保つ。
+    func resetSelectedShape() {
+        updateSelectedSurface(actionName: L("Reset Corners")) { surface in
+            switch surface.shape {
+            case .quad:
+                surface.shape = .quad(Self.defaultQuad)
+            case .mesh(let mesh):
+                surface.shape = .mesh(MeshWarp.fromQuad(Self.defaultQuad, columns: mesh.columns, rows: mesh.rows, interpolation: mesh.interpolation))
+            }
+        }
     }
 
     // MARK: - Sources

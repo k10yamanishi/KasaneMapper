@@ -222,6 +222,14 @@ final class KasaneDocument: NSDocument {
         outputManager.closeAll()
     }
 
+    @objc func convertToMesh(_ sender: Any?) {
+        state.convertSelectedToMesh()
+    }
+
+    @objc func convertToQuad(_ sender: Any?) {
+        state.convertSelectedToQuad()
+    }
+
     /// マスク編集モードの切り替え。マスクが無ければ新しいマスクを描き始める。
     @objc func toggleMaskEditing(_ sender: Any?) {
         if state.activeMaskIndex != nil {
@@ -241,6 +249,12 @@ final class KasaneDocument: NSDocument {
             return selected != nil
         case #selector(useTestPattern(_:)):
             return selected != nil
+        case #selector(convertToMesh(_:)):
+            if case .quad = selected?.shape { return true }
+            return false
+        case #selector(convertToQuad(_:)):
+            if case .mesh = selected?.shape { return true }
+            return false
         case #selector(toggleMaskEditing(_:)):
             (item as? NSMenuItem)?.state = state.activeMaskIndex != nil ? .on : .off
             return selected != nil

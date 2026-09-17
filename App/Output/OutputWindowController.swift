@@ -38,7 +38,7 @@ final class OutputView: MTKView, MappingStateObserver {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        renderer.draw(items: state.drawItems(for: outputID), overlay: nil, in: self)
+        renderer.draw(items: state.drawItems(for: outputID), overlay: nil, positionScale: SIMD2(1, 1), in: self)
     }
 
     func mappingStateDidChange(_ state: MappingState) {

@@ -70,5 +70,29 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
 public enum SurfaceShape: Codable, Sendable, Equatable {
     /// 4 隅で透視補正する面。座標は出力の NDC (-1...1)。
     case quad(Quad)
-    // Phase 2 で追加予定: mesh, circle, triangle
+    /// 制御点の格子で曲げる面。
+    case mesh(MeshWarp)
+
+    /// 四隅相当の Quad。メッシュなら四隅の制御点。
+    public var cornerQuad: Quad {
+        switch self {
+        case .quad(let quad): return quad
+        case .mesh(let mesh): return mesh.cornerQuad
+        }
+    }
+
+    /// 当たり判定用の外周。
+    public var boundary: [SIMD2<Double>] {
+        switch self {
+        case .quad(let quad): return quad.corners
+        case .mesh(let mesh): return mesh.boundary
+        }
+    }
+
+    public func translated(by delta: SIMD2<Double>) -> SurfaceShape {
+        switch self {
+        case .quad(let quad): return .quad(quad.translated(by: delta))
+        case .mesh(let mesh): return .mesh(mesh.translated(by: delta))
+        }
+    }
 }

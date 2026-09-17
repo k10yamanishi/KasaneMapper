@@ -23,24 +23,24 @@ enum RendererError: Error {
 
 /// 描画する 1 枚分の情報。
 struct SurfaceDrawItem {
-    var outputQuad: Quad
-    var inputCrop: Quad
+    var geometry: SurfaceGeometry
     var texture: MTLTexture
-    var flippedVertically: Bool
-    var opacity: Float
     /// 面のパラメータ空間のカバレッジ (R8)。nil なら全面を描く。
     var maskTexture: MTLTexture?
+    var opacity: Float
 }
 
-/// エディタ用のオーバーレイ。
+/// エディタ用のオーバーレイ。座標はビューの NDC。
 struct OverlaySpec {
     /// 出力の範囲を示す枠。エディタのプレビューで使う。
     var stage: Quad?
-    /// アウトラインを描く Quad と、選択中かどうか。
-    var outlines: [(quad: Quad, isSelected: Bool)] = []
-    /// ハンドルを描く Quad (選択中のもの)。
-    var handlesQuad: Quad?
-    var highlightedCorner: Int?
+    /// 面の外周 (閉じて描く) と、選択中かどうか。
+    var outlines: [(points: [SIMD2<Double>], isSelected: Bool)] = []
+    /// メッシュの格子線 (開いた折れ線、控えめな色)。
+    var gridLines: [[SIMD2<Double>]] = []
+    /// 選択中の面のハンドル。
+    var handles: [SIMD2<Double>] = []
+    var highlightedHandle: Int?
     /// マスクの多角形 (閉じて描く)。
     var maskPolygons: [[SIMD2<Double>]] = []
     /// 編集中のマスクの点。
@@ -60,6 +60,7 @@ final class QuadRenderer {
     private let whiteTexture: MTLTexture
 
     private static let maskColor = SIMD4<Float>(0.35, 0.9, 1.0, 1.0)
+    private static let gridColor = SIMD4<Float>(0.8, 0.6, 0.3, 0.45)
     private static let selectedColor = SIMD4<Float>(1.0, 0.62, 0.12, 1.0)
     private static let unselectedColor = SIMD4<Float>(0.75, 0.55, 0.25, 0.7)
     private static let highlightColor = SIMD4<Float>(1.0, 1.0, 1.0, 1.0)
@@ -135,7 +136,8 @@ final class QuadRenderer {
     /// - Parameters:
     ///   - items: 奥から手前の順。
     ///   - overlay: エディタのアウトラインとハンドル。出力ウィンドウでは nil。
-    func draw(items: [SurfaceDrawItem], overlay: OverlaySpec?, in view: MTKView) {
+    ///   - positionScale: 出力 NDC をビューに縮める係数。出力ウィンドウでは (1, 1)。
+    func draw(items: [SurfaceDrawItem], overlay: OverlaySpec?, positionScale: SIMD2<Float> = SIMD2(1, 1), in view: MTKView) {
         guard let drawable = view.currentDrawable,
               let passDescriptor = view.currentRenderPassDescriptor,
               let commandBuffer = commandQueue.makeCommandBuffer(),
@@ -146,7 +148,7 @@ final class QuadRenderer {
         encoder.label = "Canvas"
 
         for item in items {
-            encodeSurface(item, with: encoder)
+            encodeSurface(item, positionScale: positionScale, with: encoder)
         }
         if let overlay {
             let scale = Float(view.window?.backingScaleFactor ?? 2)
@@ -160,39 +162,27 @@ final class QuadRenderer {
 
     // MARK: - Encoding
 
-    private func encodeSurface(_ item: SurfaceDrawItem, with encoder: MTLRenderCommandEncoder) {
-        let texcoords = Homography.homogeneousTextureCoordinates(
-            outputQuad: item.outputQuad,
-            inputCrop: item.inputCrop,
-            flippedVertically: item.flippedVertically
-        )
-        let paramcoords = Homography.homogeneousTextureCoordinates(
-            outputQuad: item.outputQuad,
-            inputCrop: .unitSquare
-        )
-        let corners = item.outputQuad.corners
-        func vertex(_ index: Int) -> QuadVertex {
-            let p = corners[index]
-            let t = texcoords[index]
-            let m = paramcoords[index]
-            return QuadVertex(
-                position: SIMD2(Float(p.x), Float(p.y)),
-                texcoord: SIMD3(Float(t.x), Float(t.y), Float(t.z)),
-                paramcoord: SIMD3(Float(m.x), Float(m.y), Float(m.z))
-            )
-        }
-
-        // triangleStrip 用の順序: p0, p1, p3, p2
-        var vertices = [vertex(0), vertex(1), vertex(3), vertex(2)]
+    private func encodeSurface(_ item: SurfaceDrawItem, positionScale: SIMD2<Float>, with encoder: MTLRenderCommandEncoder) {
+        var scale = positionScale
         var opacity = item.opacity
-
         encoder.setRenderPipelineState(quadPipeline)
-        encoder.setVertexBytes(&vertices, length: MemoryLayout<QuadVertex>.stride * vertices.count, index: 0)
+        encoder.setVertexBuffer(item.geometry.vertexBuffer, offset: 0, index: 0)
+        encoder.setVertexBytes(&scale, length: MemoryLayout<SIMD2<Float>>.size, index: 1)
         encoder.setFragmentTexture(item.texture, index: 0)
         encoder.setFragmentTexture(item.maskTexture ?? whiteTexture, index: 1)
         encoder.setFragmentSamplerState(sampler, index: 0)
         encoder.setFragmentBytes(&opacity, length: MemoryLayout<Float>.size, index: 0)
-        encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: vertices.count)
+        if let indexBuffer = item.geometry.indexBuffer {
+            encoder.drawIndexedPrimitives(
+                type: .triangle,
+                indexCount: item.geometry.indexCount,
+                indexType: .uint32,
+                indexBuffer: indexBuffer,
+                indexBufferOffset: 0
+            )
+        } else {
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: item.geometry.vertexCount)
+        }
     }
 
     private func encodeOverlay(_ overlay: OverlaySpec, scale: Float, with encoder: MTLRenderCommandEncoder) {
@@ -209,10 +199,17 @@ final class QuadRenderer {
             encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: frame.count)
         }
 
+        // 格子線
+        for line in overlay.gridLines where line.count >= 2 {
+            var strip = line.map { OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.gridColor) }
+            encoder.setVertexBytes(&strip, length: MemoryLayout<OverlayVertex>.stride * strip.count, index: 0)
+            encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: strip.count)
+        }
+
         // アウトライン。選択中のものは最後に描いて手前に出す。
-        for (quad, isSelected) in overlay.outlines.sorted(by: { !$0.isSelected && $1.isSelected }) {
+        for (points, isSelected) in overlay.outlines.sorted(by: { !$0.isSelected && $1.isSelected }) where points.count >= 2 {
             let color = isSelected ? Self.selectedColor : Self.unselectedColor
-            var outline = [quad.p0, quad.p1, quad.p2, quad.p3, quad.p0].map {
+            var outline = (points + [points[0]]).map {
                 OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: color)
             }
             encoder.setVertexBytes(&outline, length: MemoryLayout<OverlayVertex>.stride * outline.count, index: 0)
@@ -241,11 +238,11 @@ final class QuadRenderer {
         }
 
         // ハンドル
-        if let quad = overlay.handlesQuad {
-            var handles = quad.corners.enumerated().map { index, p in
+        if !overlay.handles.isEmpty {
+            var handles = overlay.handles.enumerated().map { index, p in
                 OverlayVertex(
                     position: SIMD2(Float(p.x), Float(p.y)),
-                    color: index == overlay.highlightedCorner ? Self.highlightColor : Self.selectedColor
+                    color: index == overlay.highlightedHandle ? Self.highlightColor : Self.selectedColor
                 )
             }
             pointSize = 10 * scale
@@ -258,27 +255,18 @@ final class QuadRenderer {
 
 extension MappingState {
     /// 指定した出力に描くサーフェスを描画用に並べる (奥から手前)。`outputID` が nil なら全サーフェス。
-    /// - Parameter transform: 出力 NDC を描画先の座標に写す (エディタのプレビュー枠用)。
-    func drawItems(for outputID: UUID?, transform: (SIMD2<Double>) -> SIMD2<Double> = { $0 }) -> [SurfaceDrawItem] {
+    func drawItems(for outputID: UUID?) -> [SurfaceDrawItem] {
         surfaces.compactMap { surface in
             guard surface.isVisible, self.surface(surface, appearsOn: outputID),
-                  case .quad(let quad) = surface.shape,
-                  let texture = texture(for: surface)
+                  let texture = texture(for: surface),
+                  let geometry = geometry(for: surface)
             else { return nil }
             return SurfaceDrawItem(
-                outputQuad: quad.mapped(transform),
-                inputCrop: surface.inputCrop,
+                geometry: geometry,
                 texture: texture,
-                flippedVertically: surface.isFlippedVertically,
-                opacity: Float(surface.opacity),
-                maskTexture: maskTexture(for: surface)
+                maskTexture: maskTexture(for: surface),
+                opacity: Float(surface.opacity)
             )
         }
-    }
-}
-
-extension Quad {
-    func mapped(_ transform: (SIMD2<Double>) -> SIMD2<Double>) -> Quad {
-        Quad(p0: transform(p0), p1: transform(p1), p2: transform(p2), p3: transform(p3))
     }
 }

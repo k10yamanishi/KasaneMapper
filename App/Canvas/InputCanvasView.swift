@@ -15,6 +15,8 @@ final class InputCanvasView: MTKView, MappingStateObserver {
     private var dragStartSurface: Surface?
     private var isMovingCrop = false
     private var lastDragPoint: CGPoint = .zero
+    /// 素材を収めた矩形の頂点バッファ。サイズが変わったときだけ作り直す。
+    private var fitGeometry: SurfaceGeometry?
 
     /// ハンドルの当たり判定半径 (ポイント)。
     private let hitRadius: CGFloat = 14
@@ -58,21 +60,20 @@ final class InputCanvasView: MTKView, MappingStateObserver {
         }
 
         let fit = fittedQuad(textureWidth: texture.width, textureHeight: texture.height)
-        let item = SurfaceDrawItem(
-            outputQuad: fit,
-            inputCrop: .unitSquare,
-            texture: texture,
-            flippedVertically: surface.isFlippedVertically,
-            opacity: 1
-        )
+        let key = SurfaceGeometryKey(shape: .quad(fit), inputCrop: .unitSquare, isFlippedVertically: surface.isFlippedVertically)
+        if fitGeometry?.key != key {
+            fitGeometry = SurfaceGeometryBuilder.build(key: key, device: renderer.device)
+        }
+        guard let geometry = fitGeometry else { return }
+        let item = SurfaceDrawItem(geometry: geometry, texture: texture, maskTexture: nil, opacity: 1)
 
         let crop = ndcQuad(fromUV: surface.inputCrop, fit: fit)
         var overlay = OverlaySpec()
-        overlay.outlines = [(crop, true)]
-        overlay.handlesQuad = crop
-        overlay.highlightedCorner = draggingCorner ?? hoveredCorner
+        overlay.outlines = [(crop.corners, true)]
+        overlay.handles = crop.corners
+        overlay.highlightedHandle = draggingCorner ?? hoveredCorner
 
-        renderer.draw(items: [item], overlay: overlay, in: self)
+        renderer.draw(items: [item], overlay: overlay, positionScale: SIMD2(1, 1), in: self)
     }
 
     override func layout() {

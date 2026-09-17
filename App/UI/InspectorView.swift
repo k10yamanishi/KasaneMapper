@@ -235,8 +235,49 @@ struct InspectorView: View {
                 }
 
                 Section("Geometry") {
+                    Picker("Shape", selection: Binding(
+                        get: { if case .mesh = surface.shape { return 1 } else { return 0 } },
+                        set: { value in
+                            if value == 1 { state.convertSelectedToMesh() } else { state.convertSelectedToQuad() }
+                        }
+                    )) {
+                        Text("Quad").tag(0)
+                        Text("Mesh").tag(1)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+
+                    if case .mesh(let mesh) = surface.shape {
+                        Stepper("Columns: \(mesh.columns)", value: Binding(
+                            get: { mesh.columns },
+                            set: { value in
+                                state.updateSelectedSurface(actionName: L("Change Mesh Size")) {
+                                    $0.shape = .mesh(mesh.resampled(columns: value, rows: mesh.rows))
+                                }
+                            }
+                        ), in: MeshWarp.minimumDivisions...MeshWarp.maximumDivisions)
+                        Stepper("Rows: \(mesh.rows)", value: Binding(
+                            get: { mesh.rows },
+                            set: { value in
+                                state.updateSelectedSurface(actionName: L("Change Mesh Size")) {
+                                    $0.shape = .mesh(mesh.resampled(columns: mesh.columns, rows: value))
+                                }
+                            }
+                        ), in: MeshWarp.minimumDivisions...MeshWarp.maximumDivisions)
+                        Toggle("Smooth", isOn: Binding(
+                            get: { mesh.interpolation == .smooth },
+                            set: { value in
+                                state.updateSelectedSurface(actionName: L("Change Interpolation")) {
+                                    var updated = mesh
+                                    updated.interpolation = value ? .smooth : .linear
+                                    $0.shape = .mesh(updated)
+                                }
+                            }
+                        ))
+                    }
+
                     Button("Reset Output Corners") {
-                        state.updateSelectedSurface(actionName: L("Reset Corners")) { $0.shape = .quad(MappingState.defaultQuad) }
+                        state.resetSelectedShape()
                     }
                     Button("Reset Input Crop") {
                         state.updateSelectedSurface(actionName: L("Reset Crop")) { $0.inputCrop = .unitSquare }
