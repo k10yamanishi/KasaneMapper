@@ -122,7 +122,7 @@ final class MappingState {
             sourceID: selectedSurface?.sourceID ?? sources.first?.id,
             shape: .quad(Self.defaultQuad)
         )
-        insert(surface, at: surfaces.count, actionName: "Add Surface")
+        insert(surface, at: surfaces.count, actionName: L("Add Surface"))
         select(surface.id)
         return surface
     }
@@ -138,7 +138,7 @@ final class MappingState {
         notifyObservers()
     }
 
-    func remove(surfaceID: UUID, actionName: String = "Delete Surface") {
+    func remove(surfaceID: UUID, actionName: String = L("Delete Surface")) {
         guard let index = index(of: surfaceID) else { return }
         let surface = surfaces[index]
         undoManager?.registerUndo(withTarget: self) { target in
@@ -156,7 +156,7 @@ final class MappingState {
     }
 
     /// 描画順を変える。`newIndex` が大きいほど手前。
-    func move(surfaceID: UUID, to newIndex: Int, actionName: String = "Reorder Surface") {
+    func move(surfaceID: UUID, to newIndex: Int, actionName: String = L("Reorder Surface")) {
         guard let index = index(of: surfaceID) else { return }
         let clamped = max(0, min(newIndex, surfaces.count - 1))
         guard clamped != index else { return }
@@ -252,7 +252,7 @@ final class MappingState {
     }
 
     func assignSource(_ sourceID: UUID, toSelectedSurface: Void) {
-        updateSelectedSurface(actionName: "Change Source") { $0.sourceID = sourceID }
+        updateSelectedSurface(actionName: L("Change Source")) { $0.sourceID = sourceID }
     }
 
     func isSourceUsed(_ sourceID: UUID) -> Bool {
@@ -267,7 +267,7 @@ final class MappingState {
     }
 
     /// 未使用の素材をライブラリから外す。Undo で戻せる。
-    func removeSource(id: UUID, actionName: String = "Remove Source") {
+    func removeSource(id: UUID, actionName: String = L("Remove Source")) {
         guard canRemoveSource(id), let index = sources.firstIndex(where: { $0.id == id }) else { return }
         let media = sources[index]
         if let runtime = runtimeSources.removeValue(forKey: id) {

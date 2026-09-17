@@ -52,7 +52,7 @@ struct InspectorView: View {
                                 if editing {
                                     opacityDragStart = state.selectedSurface
                                 } else if let start = opacityDragStart, let current = state.selectedSurface, current.id == start.id {
-                                    state.updateSurface(current, undoingFrom: start, actionName: "Change Opacity")
+                                    state.updateSurface(current, undoingFrom: start, actionName: L("Change Opacity"))
                                     opacityDragStart = nil
                                 }
                             }
@@ -79,7 +79,7 @@ struct InspectorView: View {
                     Toggle("Flip Vertically", isOn: Binding(
                         get: { surface.isFlippedVertically },
                         set: { value in
-                            state.updateSelectedSurface(actionName: "Flip Vertically") { $0.isFlippedVertically = value }
+                            state.updateSelectedSurface(actionName: L("Flip Vertically")) { $0.isFlippedVertically = value }
                         }
                     ))
                 }
@@ -115,7 +115,7 @@ struct InspectorView: View {
                                     if editing {
                                         volumeDragStart = state.source(id: media.id)
                                     } else if let start = volumeDragStart, let current = state.source(id: media.id), current.id == start.id {
-                                        state.updateSource(current, undoingFrom: start, actionName: "Change Volume")
+                                        state.updateSource(current, undoingFrom: start, actionName: L("Change Volume"))
                                         volumeDragStart = nil
                                     }
                                 }
@@ -126,7 +126,7 @@ struct InspectorView: View {
                         Picker("Output Device", selection: Binding(
                             get: { media.audioOutputDeviceUID ?? "" },
                             set: { uid in
-                                state.updateSource(id: media.id, actionName: "Change Audio Device") {
+                                state.updateSource(id: media.id, actionName: L("Change Audio Device")) {
                                     $0.audioOutputDeviceUID = uid.isEmpty ? nil : uid
                                 }
                             }
@@ -147,7 +147,7 @@ struct InspectorView: View {
                     Picker("Output", selection: Binding(
                         get: { surface.outputID },
                         set: { id in
-                            state.updateSelectedSurface(actionName: "Assign Output") { $0.outputID = id }
+                            state.updateSelectedSurface(actionName: L("Assign Output")) { $0.outputID = id }
                         }
                     )) {
                         Text("All Outputs").tag(UUID?.none)
@@ -160,7 +160,7 @@ struct InspectorView: View {
                     }
                     .labelsHidden()
                     if observation.outputs.savedOutputs.isEmpty {
-                        Text("Output メニューでディスプレイを開くと、ここで割り当てられます。")
+                        Text("Open a display from the Output menu to assign surfaces to it here.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -168,10 +168,10 @@ struct InspectorView: View {
 
                 Section("Geometry") {
                     Button("Reset Output Corners") {
-                        state.updateSelectedSurface(actionName: "Reset Corners") { $0.shape = .quad(MappingState.defaultQuad) }
+                        state.updateSelectedSurface(actionName: L("Reset Corners")) { $0.shape = .quad(MappingState.defaultQuad) }
                     }
                     Button("Reset Input Crop") {
-                        state.updateSelectedSurface(actionName: "Reset Crop") { $0.inputCrop = .unitSquare }
+                        state.updateSelectedSurface(actionName: L("Reset Crop")) { $0.inputCrop = .unitSquare }
                     }
                     .disabled(surface.inputCrop == .unitSquare)
                 }
@@ -190,6 +190,6 @@ struct InspectorView: View {
         }
         let trimmed = nameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed != state.selectedSurface?.name else { return }
-        state.updateSelectedSurface(actionName: "Rename Surface") { $0.name = trimmed }
+        state.updateSelectedSurface(actionName: L("Rename Surface")) { $0.name = trimmed }
     }
 }

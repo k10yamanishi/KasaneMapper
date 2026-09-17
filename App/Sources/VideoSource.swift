@@ -12,11 +12,11 @@ enum VideoSourceError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .fileNotFound(let url):
-            return "ファイルが見つかりません: \(url.path)"
+            return String(localized: "File not found: \(url.path)")
         case .unsupportedType(let url):
-            return "動画として開けないファイルです: \(url.lastPathComponent)"
+            return String(localized: "Cannot open as a movie: \(url.lastPathComponent)")
         case .textureCacheCreationFailed:
-            return "Metal のテクスチャキャッシュを作成できませんでした"
+            return L("Cannot create the Metal texture cache")
         }
     }
 }

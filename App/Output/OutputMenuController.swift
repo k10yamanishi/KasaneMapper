@@ -3,7 +3,7 @@ import AppKit
 /// メニューバーの「Output」メニュー。接続中のディスプレイを列挙し、最前面の書類の出力を切り替える。
 @MainActor
 final class OutputMenuController: NSObject, NSMenuDelegate {
-    let menu = NSMenu(title: "Output")
+    let menu = NSMenu(title: L("Output"))
 
     private let currentManager: @MainActor () -> OutputManager?
 
@@ -36,7 +36,7 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
 
         let displays = DisplayInfo.connected()
         if displays.isEmpty {
-            let item = NSMenuItem(title: "No Displays", action: nil, keyEquivalent: "")
+            let item = NSMenuItem(title: L("No Displays"), action: nil, keyEquivalent: "")
             item.isEnabled = false
             menu.addItem(item)
         }
@@ -58,7 +58,7 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let closeItem = NSMenuItem(
-            title: "Close All Outputs",
+            title: L("Close All Outputs"),
             action: #selector(KasaneDocument.closeAllOutputs(_:)),
             keyEquivalent: "w"
         )

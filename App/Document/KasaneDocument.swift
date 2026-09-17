@@ -123,7 +123,7 @@ final class KasaneDocument: NSDocument {
     private func showLoadWarningsIfNeeded() {
         guard !loadWarnings.isEmpty, let window = windowControllers.first?.window else { return }
         let alert = NSAlert()
-        alert.messageText = "一部の内容を読み込めませんでした"
+        alert.messageText = L("Some content could not be loaded")
         alert.informativeText = loadWarnings.joined(separator: "\n")
         alert.alertStyle = .warning
         loadWarnings = []
@@ -158,7 +158,7 @@ final class KasaneDocument: NSDocument {
     func connectSyphon(serverDescription: [String: Any]) {
         guard let source = SyphonSource(serverDescription: serverDescription, device: AppServices.shared.device) else {
             let alert = NSAlert()
-            alert.messageText = "Syphon サーバーに接続できませんでした"
+            alert.messageText = L("Could not connect to the Syphon server")
             alert.informativeText = SyphonSource.displayName(for: serverDescription)
             alert.alertStyle = .warning
             if let window = windowControllers.first?.window {
@@ -175,7 +175,7 @@ final class KasaneDocument: NSDocument {
 
     @objc func importMedia(_ sender: Any?) {
         let panel = NSOpenPanel()
-        panel.title = "素材を読み込む"
+        panel.title = L("Import Media")
         panel.allowedContentTypes = Self.importableTypes
         panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
@@ -196,7 +196,7 @@ final class KasaneDocument: NSDocument {
     }
 
     @objc func toggleFlip(_ sender: Any?) {
-        state.updateSelectedSurface(actionName: "Flip Vertically") { $0.isFlippedVertically.toggle() }
+        state.updateSelectedSurface(actionName: L("Flip Vertically")) { $0.isFlippedVertically.toggle() }
     }
 
     @objc func addSurface(_ sender: Any?) {

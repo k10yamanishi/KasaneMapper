@@ -119,7 +119,7 @@ enum ProjectSnapshot {
                     return source
                 }
             }
-            warnings.append("Syphon サーバーが見つかりません: \(appName) – \(serverName)")
+            warnings.append(String(localized: "Syphon server not found: \(appName + " – " + serverName)"))
             return nil
         }
     }

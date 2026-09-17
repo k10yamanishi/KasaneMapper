@@ -92,7 +92,7 @@ final class InputCanvasView: MTKView, MappingStateObserver {
     // MARK: - Actions
 
     @objc func resetCrop(_ sender: Any?) {
-        state.updateSelectedSurface(actionName: "Reset Crop") { $0.inputCrop = .unitSquare }
+        state.updateSelectedSurface(actionName: L("Reset Crop")) { $0.inputCrop = .unitSquare }
     }
 
     // MARK: - Mouse
@@ -119,7 +119,7 @@ final class InputCanvasView: MTKView, MappingStateObserver {
 
     override func mouseUp(with event: NSEvent) {
         if let start = dragStartSurface, let current = state.selectedSurface, current.id == start.id {
-            state.updateSurface(current, undoingFrom: start, actionName: "Move Crop Corner")
+            state.updateSurface(current, undoingFrom: start, actionName: L("Move Crop Corner"))
         }
         dragStartSurface = nil
         draggingCorner = nil
@@ -169,7 +169,7 @@ final class InputCanvasView: MTKView, MappingStateObserver {
         uv.x = min(max(uv.x, 0), 1)
         uv.y = min(max(uv.y, 0), 1)
         surface.inputCrop[index] = uv
-        state.updateSurface(surface, undoingFrom: state.selectedSurface ?? surface, actionName: "Nudge Crop Corner")
+        state.updateSurface(surface, undoingFrom: state.selectedSurface ?? surface, actionName: L("Nudge Crop Corner"))
     }
 
     // MARK: - Geometry

@@ -10,9 +10,9 @@ enum ImageSourceError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .fileNotFound(let url):
-            return "ファイルが見つかりません: \(url.path)"
+            return String(localized: "File not found: \(url.path)")
         case .unsupportedType(let url):
-            return "画像として開けないファイルです: \(url.lastPathComponent)"
+            return String(localized: "Cannot open as an image: \(url.lastPathComponent)")
         }
     }
 }

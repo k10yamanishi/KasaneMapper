@@ -48,7 +48,7 @@ struct DisplayInfo: Identifiable, Equatable {
     /// メニュー表示用のラベル。
     var menuTitle: String {
         var title = "\(name)  \(pixelWidth)×\(pixelHeight)"
-        if isMain { title += "  (Main)" }
+        if isMain { title += "  " + L("(Main)") }
         return title
     }
 }

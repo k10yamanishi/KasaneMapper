@@ -49,7 +49,7 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         let editorSplit = NSSplitViewController()
         editorSplit.splitView.isVertical = true
         editorSplit.splitView.dividerStyle = .thin
-        let inputItem = NSSplitViewItem(viewController: PaneViewController(title: "INPUT", canvas: inputCanvas))
+        let inputItem = NSSplitViewItem(viewController: PaneViewController(title: L("INPUT"), canvas: inputCanvas))
         inputItem.canCollapse = true
         inputItem.minimumThickness = 200
         outputPopUp.controlSize = .small
@@ -58,7 +58,7 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         outputPopUp.target = self
         outputPopUp.action = #selector(selectEditingOutput(_:))
         rebuildOutputPopUp()
-        let outputItem = NSSplitViewItem(viewController: PaneViewController(title: "OUTPUT", canvas: outputCanvas, accessory: outputPopUp))
+        let outputItem = NSSplitViewItem(viewController: PaneViewController(title: L("OUTPUT"), canvas: outputCanvas, accessory: outputPopUp))
         outputItem.canCollapse = true
         outputItem.minimumThickness = 300
         editorSplit.addSplitViewItem(inputItem)
@@ -102,11 +102,11 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
     override func windowTitle(forDocumentDisplayName displayName: String) -> String {
         var title = displayName
         if let surface = state.selectedSurface {
-            let sourceName = surface.sourceID.flatMap { state.source(id: $0)?.name } ?? "No Source"
+            let sourceName = surface.sourceID.flatMap { state.source(id: $0)?.name } ?? L("No Source")
             title += " – \(surface.name): \(sourceName)"
         }
         if state.isPlaybackPaused {
-            title += " (Paused)"
+            title += " " + L("(Paused)")
         }
         return title
     }
@@ -133,7 +133,7 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
 
     private func rebuildOutputPopUp() {
         outputPopUp.removeAllItems()
-        outputPopUp.addItem(withTitle: "All Outputs")
+        outputPopUp.addItem(withTitle: L("All Outputs"))
         for output in outputManager.savedOutputs {
             outputPopUp.addItem(withTitle: "\(output.name)  \(output.pixelWidth)×\(output.pixelHeight)")
             outputPopUp.lastItem?.representedObject = output.id

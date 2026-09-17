@@ -5,7 +5,7 @@ import Syphon
 /// Source > Syphon サブメニュー。開くたびに接続可能なサーバーを列挙する。
 @MainActor
 final class SyphonMenuController: NSObject, NSMenuDelegate {
-    let menu = NSMenu(title: "Syphon")
+    let menu = NSMenu(title: L("Syphon"))
 
     private let device: MTLDevice
     private let onSelectServer: @MainActor ([String: Any]) -> Void
@@ -43,7 +43,7 @@ final class SyphonMenuController: NSObject, NSMenuDelegate {
 
         let servers = SyphonServerDirectory.shared().servers
         if servers.isEmpty {
-            let item = NSMenuItem(title: "No Syphon Servers", action: nil, keyEquivalent: "")
+            let item = NSMenuItem(title: L("No Syphon Servers"), action: nil, keyEquivalent: "")
             item.isEnabled = false
             menu.addItem(item)
         }
@@ -72,7 +72,7 @@ final class SyphonMenuController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         let testItem = NSMenuItem(
-            title: "Publish Test Pattern Server",
+            title: L("Publish Test Pattern Server"),
             action: #selector(toggleTestServer(_:)),
             keyEquivalent: ""
         )

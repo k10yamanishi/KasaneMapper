@@ -147,7 +147,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     // MARK: - Actions
 
     @objc func resetQuad(_ sender: Any?) {
-        state.updateSelectedSurface(actionName: "Reset Corners") { $0.shape = .quad(MappingState.defaultQuad) }
+        state.updateSelectedSurface(actionName: L("Reset Corners")) { $0.shape = .quad(MappingState.defaultQuad) }
     }
 
     // MARK: - Mouse
@@ -201,7 +201,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
     override func mouseUp(with event: NSEvent) {
         if let start = dragStartSurface, let current = state.selectedSurface, current.id == start.id {
-            state.updateSurface(current, undoingFrom: start, actionName: "Move Corner")
+            state.updateSurface(current, undoingFrom: start, actionName: L("Move Corner"))
         }
         dragStartSurface = nil
         draggingCorner = nil
@@ -267,7 +267,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         let current = viewPoint(from: toStage(quad[index]))
         var nudged = quad
         nudged[index] = fromStage(ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y)))
-        state.updateSelectedSurface(actionName: "Nudge Corner") { $0.shape = .quad(nudged) }
+        state.updateSelectedSurface(actionName: L("Nudge Corner")) { $0.shape = .quad(nudged) }
     }
 
     // MARK: - Drag & Drop

@@ -87,7 +87,7 @@ struct SidebarView: View {
         }
         var updated = surface
         updated.sourceID = sourceID
-        state.updateSurface(updated, undoingFrom: surface, actionName: "Change Source")
+        state.updateSurface(updated, undoingFrom: surface, actionName: L("Change Source"))
         state.select(surface.id)
         return true
     }
@@ -179,7 +179,7 @@ private struct SurfaceRow: View {
         guard !trimmed.isEmpty, trimmed != surface.name else { return }
         var updated = surface
         updated.name = trimmed
-        state.updateSurface(updated, undoingFrom: surface, actionName: "Rename Surface")
+        state.updateSurface(updated, undoingFrom: surface, actionName: L("Rename Surface"))
     }
 }
 

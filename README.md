@@ -2,7 +2,7 @@
 
 macOS 向けプロジェクションマッピングソフト。MadMapper 相当の機能を Swift + Metal でネイティブに実装する。
 
-制作方針と計画は [docs/PLAN.md](docs/PLAN.md) を参照。
+制作方針と計画は [docs/PLAN.md](docs/PLAN.md)、使い方は [docs/USAGE.md](docs/USAGE.md) を参照。
 
 ## 必要環境
 
