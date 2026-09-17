@@ -17,6 +17,23 @@ final class OutputManager: NSObject {
 
     /// ユーザー操作で出力の構成が変わったときに呼ばれる。書類の変更フラグに使う。
     var onChange: (@MainActor () -> Void)?
+    /// Syphon サーバー名の前に付ける書類名。
+    var documentName: String = "Kasane Mapper"
+    /// 開いている出力を Syphon で配信するか。保存しない。
+    var publishesSyphon = false {
+        didSet {
+            guard oldValue != publishesSyphon else { return }
+            for (key, controller) in controllers {
+                guard let output = registered[key] else { continue }
+                controller.setSyphonPublishing(publishesSyphon, name: syphonName(for: output), device: renderer.device)
+            }
+            postDidChange()
+        }
+    }
+
+    private func syphonName(for output: OutputDisplay) -> String {
+        "\(documentName) – \(output.name)"
+    }
     /// 出力の構成 (接続状態を含む) が変わったときに投げる。object はこの OutputManager。
     static let didChangeNotification = Notification.Name("KasaneOutputManagerDidChange")
 
@@ -196,6 +213,9 @@ final class OutputManager: NSObject {
         )
         controllers[display.key] = controller
         controller.apply(edgeBlend: output.edgeBlend)
+        if publishesSyphon {
+            controller.setSyphonPublishing(true, name: syphonName(for: output), device: renderer.device)
+        }
         controller.present()
     }
 

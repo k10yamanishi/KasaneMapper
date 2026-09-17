@@ -71,6 +71,8 @@
 | 静止画 (png, jpg など) | 同上 |
 | テストパターン | Source > Test Pattern (⌘T)。位置合わせ用 |
 | Syphon | Source > Syphon に他アプリのサーバーが並ぶ。選ぶとその映像が貼られる |
+| カメラ | Source > カメラ に接続中のカメラが並ぶ。初回はカメラの許可を求められる |
+| NDI | NDI Tools の「NDI Virtual Input」で受けたい NDI ソースを選ぶと「NDI Virtual Camera」として Source > カメラ に現れる |
 
 - 動画はループ再生。Space で全ての動画を再生 / 一時停止。
 - 音声は既定でミュート。インスペクタの「音声」でミュート解除、音量、出力デバイスを素材ごとに設定する。

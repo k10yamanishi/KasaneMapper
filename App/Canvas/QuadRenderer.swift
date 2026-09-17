@@ -219,12 +219,14 @@ final class QuadRenderer {
     ///   - overlay: エディタのアウトラインとハンドル。出力ウィンドウでは nil。
     ///   - positionScale: 出力 NDC をビューに縮める係数。出力ウィンドウでは (1, 1)。
     ///   - edgeBlend: 出力の縁の減光。nil なら掛けない。
+    ///   - beforeCommit: 描画コマンドを積み終えたあと、commit の前に呼ばれる (Syphon 配信など)。
     func draw(
         items: [SurfaceDrawItem],
         overlay: OverlaySpec?,
         positionScale: SIMD2<Float> = SIMD2(1, 1),
         edgeBlend: EdgeBlend? = nil,
-        in view: MTKView
+        in view: MTKView,
+        beforeCommit: ((MTLCommandBuffer, MTLTexture) -> Void)? = nil
     ) {
         guard let drawable = view.currentDrawable,
               let passDescriptor = view.currentRenderPassDescriptor,
@@ -251,6 +253,7 @@ final class QuadRenderer {
         }
 
         encoder.endEncoding()
+        beforeCommit?(commandBuffer, drawable.texture)
         commandBuffer.present(drawable)
         commandBuffer.commit()
     }

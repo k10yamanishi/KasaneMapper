@@ -1,4 +1,5 @@
 import AppKit
+import AVFoundation
 import KasaneCore
 import UniformTypeIdentifiers
 
@@ -148,6 +149,25 @@ final class KasaneDocument: NSDocument {
         }
     }
 
+    /// カメラをライブラリに加えて、選択中のサーフェスに割り当てる。
+    func connectCamera(_ device: AVCaptureDevice) {
+        Task { @MainActor in
+            guard await CameraSource.requestAccess() else {
+                presentError(CameraSourceError.notAuthorized)
+                return
+            }
+            do {
+                let camera = try CameraSource(device: device, metalDevice: AppServices.shared.device)
+                state.addSourceAndAssign(
+                    MediaSource(name: camera.displayName, kind: .camera(uniqueID: camera.uniqueID, name: camera.displayName)),
+                    runtime: camera
+                )
+            } catch {
+                presentError(error)
+            }
+        }
+    }
+
     static let importableTypes: [UTType] = [.movie, .image]
 
     static func isImportable(_ url: URL) -> Bool {
@@ -222,6 +242,11 @@ final class KasaneDocument: NSDocument {
         outputManager.closeAll()
     }
 
+    @objc func toggleSyphonOutput(_ sender: Any?) {
+        outputManager.documentName = displayName
+        outputManager.publishesSyphon.toggle()
+    }
+
     /// サーフェス > ブレンド のサブメニュー。representedObject に BlendMode の rawValue。
     @objc func setBlendMode(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let mode = BlendMode(rawValue: raw) else { return }
@@ -279,6 +304,9 @@ final class KasaneDocument: NSDocument {
             return index > 0
         case #selector(closeAllOutputs(_:)):
             return outputManager.hasOutputs
+        case #selector(toggleSyphonOutput(_:)):
+            (item as? NSMenuItem)?.state = outputManager.publishesSyphon ? .on : .off
+            return true
         case #selector(togglePlayback(_:)):
             return state.isLive || state.isPlaybackPaused
         default:

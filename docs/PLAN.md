@@ -147,5 +147,9 @@ Phase 2:
 
 16. エッジブレンド。`OutputDisplay.edgeBlend` (左右上下の幅、ガンマ、カーブ) を出力ウィンドウの最後に全面の乗算パスで掛ける (Bourke の S 字カーブ)。出力ペインでも編集中の出力に対して同じパスを掛ける。
 
+17a. カメラ入力。`CameraSource` (AVCaptureSession → BGRA → CVMetalTextureCache)。取り込みスレッドとメインスレッドの受け渡しは OSAllocatedUnfairLock。素材 > カメラ で選択、`SourceKind.camera` で保存。Info.plist に NSCameraUsageDescription。
+17b. Syphon 出力。出力ウィンドウの drawable を commit 前に SyphonMetalServer で配信 (出力 > 出力を Syphon で配信)。配信中だけ framebufferOnly を切る。
+
 次:
-17. NDI 入力、カメラ入力、HAP、Syphon 出力。
+17c. NDI 入力。この Mac には NDI SDK for Apple が入っておらず (アプリ同梱の libndi.dylib は再配布不可)、当面は NDI Tools の NDI Virtual Input 経由でカメラとして受ける運用にする。SDK を入れるなら https://ndi.video/for-developers/ndi-sdk/ から取得し、`/Library/NDI SDK for Apple/lib/macOS/libndi.dylib` を dlopen する `NDISource` を追加する (受信は NDIlib_recv_capture_v2 で BGRA)。
+17d. HAP (HapInAVFoundation をサブモジュールにして AVPlayerItemHapDXTOutput から BC テクスチャ)。

@@ -201,6 +201,36 @@
         }
       }
     },
+    "Camera": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラ"
+          }
+        }
+      }
+    },
+    "Camera access is not allowed. Enable it in System Settings > Privacy & Security > Camera.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラへのアクセスが許可されていません。システム設定 > プライバシーとセキュリティ > カメラ で許可してください。"
+          }
+        }
+      }
+    },
+    "Camera not found: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラが見つかりません: %@"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "ja": {
@@ -871,6 +901,16 @@
         }
       }
     },
+    "No Cameras": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラがありません"
+          }
+        }
+      }
+    },
     "No Displays": {
       "localizations": {
         "ja": {
@@ -1057,6 +1097,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "再生 / 一時停止"
+          }
+        }
+      }
+    },
+    "Publish Outputs via Syphon": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力を Syphon で配信"
           }
         }
       }

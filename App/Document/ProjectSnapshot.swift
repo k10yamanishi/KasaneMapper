@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import KasaneCore
 import Syphon
@@ -121,6 +122,20 @@ enum ProjectSnapshot {
             }
             warnings.append(String(localized: "Syphon server not found: \(appName + " – " + serverName)"))
             return nil
+
+        case .camera(let uniqueID, let name):
+            guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized,
+                  let device = CameraSource.availableDevices.first(where: { $0.uniqueID == uniqueID })
+            else {
+                warnings.append(String(localized: "Camera not found: \(name)"))
+                return nil
+            }
+            do {
+                return try CameraSource(device: device, metalDevice: services.device)
+            } catch {
+                warnings.append(error.localizedDescription)
+                return nil
+            }
         }
     }
 

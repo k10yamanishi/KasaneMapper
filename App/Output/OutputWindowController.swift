@@ -21,6 +21,14 @@ final class OutputView: MTKView, MappingStateObserver {
     var edgeBlend: EdgeBlend = .none {
         didSet { if oldValue != edgeBlend { needsDisplay = true } }
     }
+    /// Syphon 配信。nil なら配信しない。配信中は drawable を読める設定にする。
+    var syphonServer: SyphonOutputServer? {
+        didSet {
+            oldValue?.stop()
+            framebufferOnly = syphonServer == nil
+            needsDisplay = true
+        }
+    }
 
     init(frame: CGRect, state: MappingState, renderer: QuadRenderer, outputID: UUID) {
         self.state = state
@@ -42,7 +50,15 @@ final class OutputView: MTKView, MappingStateObserver {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        renderer.draw(items: state.drawItems(for: outputID), overlay: nil, positionScale: SIMD2(1, 1), edgeBlend: edgeBlend, in: self)
+        let server = syphonServer
+        renderer.draw(
+            items: state.drawItems(for: outputID),
+            overlay: nil,
+            positionScale: SIMD2(1, 1),
+            edgeBlend: edgeBlend,
+            in: self,
+            beforeCommit: server.map { server in { commandBuffer, texture in server.publish(texture, on: commandBuffer) } }
+        )
     }
 
     func mappingStateDidChange(_ state: MappingState) {
@@ -115,5 +131,17 @@ final class OutputWindowController: NSWindowController {
 
     func apply(edgeBlend: EdgeBlend) {
         (window?.contentView as? OutputView)?.edgeBlend = edgeBlend
+    }
+
+    /// Syphon 配信のオン / オフ。`name` はサーバー名。
+    func setSyphonPublishing(_ enabled: Bool, name: String, device: MTLDevice) {
+        guard let view = window?.contentView as? OutputView else { return }
+        if enabled {
+            if view.syphonServer == nil {
+                view.syphonServer = SyphonOutputServer(name: name, device: device)
+            }
+        } else {
+            view.syphonServer = nil
+        }
     }
 }

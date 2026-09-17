@@ -98,6 +98,7 @@ struct SidebarView: View {
         case .image: return "photo"
         case .video: return "film"
         case .syphon: return "antenna.radiowaves.left.and.right"
+        case .camera: return "camera"
         }
     }
 }

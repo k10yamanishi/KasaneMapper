@@ -43,6 +43,7 @@ targets:
         NSHighResolutionCapable: true
         LSApplicationCategoryType: public.app-category.video
         NSHumanReadableCopyright: "© 2026 Kasane Mapper"
+        NSCameraUsageDescription: "カメラの映像を投影する素材として使うために必要です。"
         CFBundleDocumentTypes:
           - CFBundleTypeName: Kasane Mapper Project
             CFBundleTypeRole: Editor

@@ -124,6 +124,12 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
         closeItem.keyEquivalentModifierMask = [.command, .shift]
         closeItem.isEnabled = manager?.hasOutputs ?? false
         menu.addItem(closeItem)
+
+        menu.addItem(.separator())
+        let syphonItem = NSMenuItem(title: L("Publish Outputs via Syphon"), action: #selector(KasaneDocument.toggleSyphonOutput(_:)), keyEquivalent: "")
+        syphonItem.isEnabled = manager != nil
+        syphonItem.state = (manager?.publishesSyphon ?? false) ? .on : .off
+        menu.addItem(syphonItem)
     }
 
     @objc private func toggleDisplayItem(_ sender: NSMenuItem) {

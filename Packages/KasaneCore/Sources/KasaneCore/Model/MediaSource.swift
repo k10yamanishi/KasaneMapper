@@ -60,4 +60,6 @@ public enum SourceKind: Codable, Sendable, Equatable {
     case video(path: String)
     /// Syphon サーバー。`appName` と `serverName` で識別。
     case syphon(appName: String, serverName: String)
+    /// カメラ。AVCaptureDevice の uniqueID で識別。
+    case camera(uniqueID: String, name: String)
 }

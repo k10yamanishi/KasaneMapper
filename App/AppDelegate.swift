@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var outputMenu: OutputMenuController!
     private var syphonMenu: SyphonMenuController!
+    private var cameraMenu: CameraMenuController!
 
     private var currentDocument: KasaneDocument? {
         NSDocumentController.shared.currentDocument as? KasaneDocument
@@ -32,6 +33,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.currentDocument?.connectSyphon(serverDescription: description)
             }
         )
+
+        cameraMenu = CameraMenuController { [weak self] device in
+            self?.currentDocument?.connectCamera(device)
+        }
 
         NSApp.mainMenu = makeMainMenu()
     }
@@ -153,6 +158,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let syphonItem = NSMenuItem(title: L("Syphon"), action: nil, keyEquivalent: "")
         syphonItem.submenu = syphonMenu.menu
         sourceMenu.addItem(syphonItem)
+        let cameraItem = NSMenuItem(title: L("Camera"), action: nil, keyEquivalent: "")
+        cameraItem.submenu = cameraMenu.menu
+        sourceMenu.addItem(cameraItem)
         sourceMenu.addItem(.separator())
         sourceMenu.addItem(withTitle: L("Play / Pause"), action: #selector(KasaneDocument.togglePlayback(_:)), keyEquivalent: " ")
         let flipItem = sourceMenu.addItem(withTitle: L("Flip Vertically"), action: #selector(KasaneDocument.toggleFlip(_:)), keyEquivalent: "f")
