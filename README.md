@@ -13,16 +13,19 @@ macOS 向けプロジェクションマッピングソフト。MadMapper 相当�
 ## セットアップ
 
 ```bash
-xcodegen generate
+scripts/bootstrap.sh
 open KasaneMapper.xcodeproj
 ```
 
-`.xcodeproj` は Git 管理しない。`project.yml` を編集したら `xcodegen generate` を再実行する。
+`bootstrap.sh` はサブモジュール (Syphon) の取得、`Syphon.framework` のビルド、Xcode プロジェクトの生成をまとめて行う。
+`.xcodeproj` と `External/build/` は Git 管理しない。`project.yml` を編集したら `xcodegen generate` を再実行する。
+Syphon を更新したら `scripts/build-syphon.sh` を実行する。
 
 ## 使い方 (Phase 0)
 
 - **File > Open Video…** (⌘O)、キャンバスへのドラッグ＆ドロップ、Finder の「このアプリケーションで開く」のいずれかで動画を読み込む。ループ再生、音声はミュート。
-- **Source > Test Pattern** (⌘T) で位置合わせ用パターンに戻す。Space で再生 / 一時停止。
+- **Source > Syphon** に他アプリの Syphon サーバーが並ぶ。選ぶとその映像を貼る。「Publish Test Pattern Server」で自分がテスト用サーバーになり、他アプリや自分自身から受信を試せる。
+- **Source > Test Pattern** (⌘T) で位置合わせ用パターンに戻す。Space で再生 / 一時停止。⌘⇧F で上下反転 (OpenGL 製 Syphon サーバーが逆さまに届くとき用)。
 - キャンバスの 4 隅をドラッグして透視ワープ。矢印キーで 1px、Shift 付きで 10px の微調整。Cmd+R でリセット。
 - **Output** メニューで出力先ディスプレイを選ぶと、そのディスプレイ全面に出力する (⌘⌥1〜9 でも切替)。
 - Esc または ⌘⇧W で全ての出力を閉じる。
@@ -54,8 +57,9 @@ KasaneMapper/
 │   ├── MainWindowController.swift
 │   ├── MappingState.swift  エディタと出力が共有する状態
 │   ├── Canvas/             マッピングキャンバスとレンダラー、Metal シェーダー
-│   ├── Sources/            素材 (テストパターン、動画)
+│   ├── Sources/            素材 (テストパターン、動画、Syphon)
 │   └── Output/             出力ウィンドウとディスプレイ管理
+├── External/Syphon-Framework/  Syphon のサブモジュール (BSD ライセンス)
 ├── Fixtures/               手動テスト用の動画
 ├── Packages/KasaneCore/    データモデルと数学 (純粋 Swift、テスト付き)
 ├── docs/PLAN.md            制作方針

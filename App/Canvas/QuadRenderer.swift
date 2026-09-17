@@ -78,9 +78,17 @@ final class QuadRenderer {
 
     /// - Parameters:
     ///   - texture: Quad に貼るテクスチャ。nil なら Quad 本体は描かない。
+    ///   - flipped: テクスチャを上下反転して貼るか。
     ///   - highlightedCorner: 強調表示するハンドルの添字。
     ///   - showOverlay: アウトラインとハンドルを描くか。出力ウィンドウでは false。
-    func draw(quad: Quad, texture: MTLTexture?, highlightedCorner: Int?, showOverlay: Bool, in view: MTKView) {
+    func draw(
+        quad: Quad,
+        texture: MTLTexture?,
+        flipped: Bool,
+        highlightedCorner: Int?,
+        showOverlay: Bool,
+        in view: MTKView
+    ) {
         guard let drawable = view.currentDrawable,
               let passDescriptor = view.currentRenderPassDescriptor,
               let commandBuffer = commandQueue.makeCommandBuffer(),
@@ -91,7 +99,7 @@ final class QuadRenderer {
         encoder.label = "Canvas"
 
         if let texture {
-            encodeQuad(quad, texture: texture, with: encoder)
+            encodeQuad(quad, texture: texture, flipped: flipped, with: encoder)
         }
         if showOverlay {
             let scale = Float(view.window?.backingScaleFactor ?? 2)
@@ -105,12 +113,16 @@ final class QuadRenderer {
 
     // MARK: - Encoding
 
-    private func encodeQuad(_ quad: Quad, texture: MTLTexture, with encoder: MTLRenderCommandEncoder) {
+    private func encodeQuad(_ quad: Quad, texture: MTLTexture, flipped: Bool, with encoder: MTLRenderCommandEncoder) {
         // 単位正方形 (uv) → NDC の射影変換。その逆で各頂点の同次テクスチャ座標を求める。
         let inverse = Homography.squareToQuad(quad).inverse
 
         func vertex(_ p: SIMD2<Double>) -> QuadVertex {
-            let t = inverse.applyHomogeneous(p)
+            var t = inverse.applyHomogeneous(p)
+            if flipped {
+                // v' = 1 - v を同次座標のまま行う: v'·w = w - v·w
+                t.y = t.z - t.y
+            }
             return QuadVertex(
                 position: SIMD2(Float(p.x), Float(p.y)),
                 texcoord: SIMD3(Float(t.x), Float(t.y), Float(t.z))

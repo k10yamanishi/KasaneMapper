@@ -39,7 +39,7 @@
 | --- | --- | --- |
 | 動画再生 | AVFoundation + `CVMetalTextureCache` | ハードウェアデコード、ゼロコピーでテクスチャ化 |
 | HAP コーデック | HapInAVFoundation (Vidvox, BSD) | Phase 2。業界標準なので必須 |
-| Syphon 入出力 | Syphon Framework (BSD) | Metal 対応済み |
+| Syphon 入出力 | Syphon Framework (BSD) | Metal 対応済み。SwiftPM 非対応のためサブモジュール + `scripts/build-syphon.sh` で framework を生成して埋め込む |
 | NDI | NDI SDK (C API) | EULA とロゴ表記要件を確認 |
 | カメラ | AVCaptureSession | Phase 2 |
 | OSC | Network.framework で自前実装、または OSCKit | Phase 3 |
@@ -116,7 +116,13 @@ Outputs  (ディスプレイ 1 台につき NSWindow 1 枚 + CAMetalLayer。属�
 2. Phase 0: 外部ディスプレイへの全画面出力ウィンドウ（Output メニュー、抜き差し追従、Esc で閉じる）。
 3. Phase 0: 動画入力。`TextureSource` で素材を抽象化し、AVFoundation + `CVMetalTextureCache` でゼロコピー。`AVPlayerLooper` でループ。動画中は `MTKView` の内蔵ループで連続描画。
 
-次:
-4. Phase 0: Syphon クライアントの組み込み。Syphon-Framework は SwiftPM 非対応なので、サブモジュールの Xcode プロジェクト参照か配布バイナリの埋め込みで組み込む。
-5. Phase 1: 出力ウィンドウのディスプレイ選択と素材をプロジェクトに保存し、再接続時に自動復帰。
-6. Phase 1: 動画の音声出力の扱い（ミュート解除、出力デバイス選択）。
+4. Phase 0: Syphon 入力。Syphon-Framework をサブモジュールにし、`scripts/build-syphon.sh` で macOS 14 向けにビルドした framework を埋め込む。Source > Syphon でサーバーを選択。確認用に自分がテストパターンを配信する Syphon サーバーも持つ（Phase 2 の Syphon 出力の足がかり）。Source > Flip Vertically で上下反転。
+
+Phase 0 はここまでで完了。
+
+次 (Phase 1):
+5. プロジェクトの保存と読込。Quad、素材（種類とパス / Syphon サーバー名）、出力ディスプレイの UUID、反転フラグを JSON に。ディスプレイ再接続時の自動復帰。
+6. Undo (NSUndoManager) を Quad 編集に付ける。
+7. Input / Output の 2 ペイン UI と入力側クロップ。
+8. 複数サーフェス、重ね順、不透明度。
+9. 動画の音声出力の扱い（ミュート解除、出力デバイス選択）。

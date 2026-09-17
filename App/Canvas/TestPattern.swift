@@ -11,10 +11,18 @@ enum TestPatternError: Error {
 /// - 中央に十字線
 enum TestPattern {
     static func makeTexture(device: MTLDevice, size: Int) throws -> MTLTexture {
+        let texture = try makeEmptyTexture(device: device, width: size, height: size)
+        let pixels = makePixels(size: size)
+        upload(pixels, to: texture, width: size, height: size)
+        return texture
+    }
+
+    /// 書き込み可能な空の BGRA テクスチャ。
+    static func makeEmptyTexture(device: MTLDevice, width: Int, height: Int) throws -> MTLTexture {
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
             pixelFormat: .bgra8Unorm,
-            width: size,
-            height: size,
+            width: width,
+            height: height,
             mipmapped: false
         )
         descriptor.usage = [.shaderRead]
@@ -23,7 +31,12 @@ enum TestPattern {
         guard let texture = device.makeTexture(descriptor: descriptor) else {
             throw TestPatternError.textureCreationFailed
         }
+        texture.label = "Test pattern"
+        return texture
+    }
 
+    /// BGRA8 のピクセル列を CPU で生成する。
+    static func makePixels(size: Int) -> [UInt8] {
         var pixels = [UInt8](repeating: 0, count: size * size * 4)
         let cell = size / 8
         let marker = size / 8
@@ -55,16 +68,17 @@ enum TestPattern {
                 pixels[i + 3] = 255
             }
         }
+        return pixels
+    }
 
+    static func upload(_ pixels: [UInt8], to texture: MTLTexture, width: Int, height: Int) {
         pixels.withUnsafeBytes { buffer in
             texture.replace(
-                region: MTLRegionMake2D(0, 0, size, size),
+                region: MTLRegionMake2D(0, 0, width, height),
                 mipmapLevel: 0,
                 withBytes: buffer.baseAddress!,
-                bytesPerRow: size * 4
+                bytesPerRow: width * 4
             )
         }
-        texture.label = "Test pattern"
-        return texture
     }
 }

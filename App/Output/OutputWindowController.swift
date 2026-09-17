@@ -38,6 +38,7 @@ final class OutputView: MTKView, MappingStateObserver {
         renderer.draw(
             quad: state.quad,
             texture: state.source.currentTexture(),
+            flipped: state.flipVertically,
             highlightedCorner: nil,
             showOverlay: false,
             in: self

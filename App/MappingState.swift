@@ -35,6 +35,11 @@ final class MappingState {
         }
     }
 
+    /// 素材を上下反転して貼るか。OpenGL 由来の Syphon サーバーなどで使う。
+    var flipVertically = false {
+        didSet { notifyObservers() }
+    }
+
     private let observers = NSHashTable<AnyObject>.weakObjects()
 
     init(initialSource: any TextureSource) {
@@ -51,6 +56,10 @@ final class MappingState {
 
     func resetQuad() {
         quad = Self.defaultQuad
+    }
+
+    func toggleFlip() {
+        flipVertically.toggle()
     }
 
     func togglePlayback() {

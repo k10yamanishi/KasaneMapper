@@ -1,13 +1,15 @@
 import AppKit
 import Metal
 import UniformTypeIdentifiers
+import Syphon
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate {
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     private var state: MappingState!
     private var renderer: QuadRenderer!
     private var testPatternSource: TestPatternSource!
     private var outputManager: OutputManager!
+    private var syphonMenu: SyphonMenuController!
     private var mainWindowController: MainWindowController?
 
     /// 起動完了前に Finder などから渡されたファイル。
@@ -25,6 +27,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         state = MappingState(initialSource: testPatternSource)
         outputManager = OutputManager(state: state, renderer: renderer)
+        syphonMenu = SyphonMenuController(
+            device: device,
+            currentServerUUID: { [weak self] in
+                (self?.state.source as? SyphonSource).flatMap { SyphonSource.uuid(of: $0.serverDescription) }
+            },
+            onSelectServer: { [weak self] description in
+                self?.connectSyphon(serverDescription: description)
+            }
+        )
 
         NSApp.setActivationPolicy(.regular)
         NSApp.mainMenu = makeMainMenu()
@@ -49,6 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         outputManager?.closeAll()
+        syphonMenu?.stopTestServer()
         state?.source.stop()
     }
 
@@ -77,6 +89,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func connectSyphon(serverDescription: [String: Any]) {
+        guard let source = SyphonSource(serverDescription: serverDescription, device: renderer.device) else {
+            let alert = NSAlert()
+            alert.messageText = "Syphon サーバーに接続できませんでした"
+            alert.informativeText = SyphonSource.displayName(for: serverDescription)
+            alert.alertStyle = .warning
+            alert.runModal()
+            return
+        }
+        state.source = source
+    }
+
     // MARK: - Actions
 
     @objc func openVideo(_ sender: Any?) {
@@ -96,6 +120,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc func togglePlayback(_ sender: Any?) {
         state.togglePlayback()
+    }
+
+    @objc func toggleFlip(_ sender: Any?) {
+        state.toggleFlip()
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        if menuItem.action == #selector(toggleFlip(_:)) {
+            menuItem.state = state.flipVertically ? .on : .off
+        }
+        return true
     }
 
     /// メニューの「Close All Outputs」とキャンバスの Esc から呼ばれる。
@@ -162,12 +197,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             action: #selector(useTestPattern(_:)),
             keyEquivalent: "t"
         )
+        let syphonItem = NSMenuItem(title: "Syphon", action: nil, keyEquivalent: "")
+        syphonItem.submenu = syphonMenu.menu
+        sourceMenu.addItem(syphonItem)
         sourceMenu.addItem(.separator())
         sourceMenu.addItem(
             withTitle: "Play / Pause",
             action: #selector(togglePlayback(_:)),
             keyEquivalent: " "
         )
+        let flipItem = NSMenuItem(
+            title: "Flip Vertically",
+            action: #selector(toggleFlip(_:)),
+            keyEquivalent: "f"
+        )
+        flipItem.keyEquivalentModifierMask = [.command, .shift]
+        sourceMenu.addItem(flipItem)
         let sourceItem = NSMenuItem()
         sourceItem.submenu = sourceMenu
         mainMenu.addItem(sourceItem)

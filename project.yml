@@ -29,6 +29,9 @@ targets:
           - "Info.plist"
     dependencies:
       - package: KasaneCore
+      # scripts/build-syphon.sh で External/build に生成する
+      - framework: External/build/Syphon.framework
+        embed: true
     info:
       path: App/Info.plist
       properties:
@@ -52,6 +55,9 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.kasanemapper.app
         MTL_ENABLE_DEBUG_INFO: INCLUDE_SOURCE
         MTL_FAST_MATH: YES
+        FRAMEWORK_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(PROJECT_DIR)/External/build"
     scheme:
       testTargets:
         - package: KasaneCore/KasaneCoreTests

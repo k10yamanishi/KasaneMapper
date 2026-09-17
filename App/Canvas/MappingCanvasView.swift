@@ -61,6 +61,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         renderer.draw(
             quad: quad,
             texture: state.source.currentTexture(),
+            flipped: state.flipVertically,
             highlightedCorner: draggingCorner ?? hoveredCorner,
             showOverlay: true,
             in: self
