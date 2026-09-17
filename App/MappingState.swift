@@ -30,6 +30,8 @@ final class MappingState {
     /// 素材ライブラリ。
     private(set) var sources: [MediaSource] = []
     private var runtimeSources: [UUID: any TextureSource] = [:]
+    /// ライブラリから外した素材の実行時オブジェクト。Undo で戻せるように保持する。
+    private var detachedRuntimes: [UUID: any TextureSource] = [:]
     private(set) var selectedSurfaceID: UUID?
 
     private let observers = NSHashTable<AnyObject>.weakObjects()
@@ -240,6 +242,50 @@ final class MappingState {
         updateSelectedSurface(actionName: "Change Source") { $0.sourceID = sourceID }
     }
 
+    func isSourceUsed(_ sourceID: UUID) -> Bool {
+        surfaces.contains { $0.sourceID == sourceID }
+    }
+
+    /// テストパターン以外で、どのサーフェスにも使われていない素材は外せる。
+    func canRemoveSource(_ sourceID: UUID) -> Bool {
+        guard let media = source(id: sourceID), !isSourceUsed(sourceID) else { return false }
+        if case .testPattern = media.kind { return false }
+        return true
+    }
+
+    /// 未使用の素材をライブラリから外す。Undo で戻せる。
+    func removeSource(id: UUID, actionName: String = "Remove Source") {
+        guard canRemoveSource(id), let index = sources.firstIndex(where: { $0.id == id }) else { return }
+        let media = sources[index]
+        if let runtime = runtimeSources.removeValue(forKey: id) {
+            runtime.setPaused(true)
+            detachedRuntimes[id] = runtime
+        }
+        undoManager?.registerUndo(withTarget: self) { target in
+            MainActor.assumeIsolated {
+                target.restoreSource(media, at: index, actionName: actionName)
+            }
+        }
+        undoManager?.setActionName(actionName)
+        sources.remove(at: index)
+        notifyObservers()
+    }
+
+    private func restoreSource(_ media: MediaSource, at index: Int, actionName: String) {
+        sources.insert(media, at: min(index, sources.count))
+        if let runtime = detachedRuntimes.removeValue(forKey: media.id) {
+            runtimeSources[media.id] = runtime
+            runtime.setPaused(isPlaybackPaused)
+        }
+        undoManager?.registerUndo(withTarget: self) { target in
+            MainActor.assumeIsolated {
+                target.removeSource(id: media.id, actionName: actionName)
+            }
+        }
+        undoManager?.setActionName(actionName)
+        notifyObservers()
+    }
+
     /// 表示中のサーフェスのどれかが動画などのライブ素材を使っていれば true。
     var isLive: Bool {
         surfaces.contains { surface in
@@ -251,6 +297,10 @@ final class MappingState {
         for source in runtimeSources.values {
             source.stop()
         }
+        for source in detachedRuntimes.values {
+            source.stop()
+        }
+        detachedRuntimes.removeAll()
     }
 
     // MARK: - Playback
