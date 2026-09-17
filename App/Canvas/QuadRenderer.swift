@@ -21,13 +21,33 @@ enum RendererError: Error {
     case functionMissing(String)
 }
 
+/// シェーダー側 `SurfaceParams` と同じレイアウト (float × 6)。
+struct SurfaceParams {
+    var opacity: Float
+    var brightness: Float
+    var contrast: Float
+    var saturation: Float
+    var gamma: Float
+    var hue: Float
+
+    init(opacity: Double, color: ColorAdjustment) {
+        self.opacity = Float(opacity)
+        brightness = Float(color.brightness)
+        contrast = Float(color.contrast)
+        saturation = Float(color.saturation)
+        gamma = Float(max(color.gamma, 0.01))
+        hue = Float(color.hue * .pi / 180)
+    }
+}
+
 /// 描画する 1 枚分の情報。
 struct SurfaceDrawItem {
     var geometry: SurfaceGeometry
     var texture: MTLTexture
     /// 面のパラメータ空間のカバレッジ (R8)。nil なら全面を描く。
     var maskTexture: MTLTexture?
-    var opacity: Float
+    var params: SurfaceParams
+    var blendMode: BlendMode
 }
 
 /// エディタ用のオーバーレイ。座標はビューの NDC。
@@ -53,7 +73,8 @@ struct OverlaySpec {
 final class QuadRenderer {
     let device: MTLDevice
     let commandQueue: MTLCommandQueue
-    private let quadPipeline: MTLRenderPipelineState
+    /// ブレンドモードごとのパイプライン。フラグメントは α を掛けた色を返す前提。
+    private let surfacePipelines: [BlendMode: MTLRenderPipelineState]
     private let overlayPipeline: MTLRenderPipelineState
     private let sampler: MTLSamplerState
     /// マスクが無い面に束ねる 1×1 の白。
@@ -95,13 +116,37 @@ final class QuadRenderer {
             attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
         }
 
-        let quadDescriptor = MTLRenderPipelineDescriptor()
-        quadDescriptor.label = "Surface"
-        quadDescriptor.vertexFunction = try function("quad_vertex")
-        quadDescriptor.fragmentFunction = try function("quad_fragment")
-        quadDescriptor.colorAttachments[0].pixelFormat = pixelFormat
-        enableAlphaBlending(quadDescriptor.colorAttachments[0])
-        quadPipeline = try device.makeRenderPipelineState(descriptor: quadDescriptor)
+        var pipelines: [BlendMode: MTLRenderPipelineState] = [:]
+        for mode in BlendMode.allCases {
+            let descriptor = MTLRenderPipelineDescriptor()
+            descriptor.label = "Surface (\(mode.rawValue))"
+            descriptor.vertexFunction = try function("quad_vertex")
+            descriptor.fragmentFunction = try function("quad_fragment")
+            let attachment = descriptor.colorAttachments[0]!
+            attachment.pixelFormat = pixelFormat
+            attachment.isBlendingEnabled = true
+            attachment.rgbBlendOperation = .add
+            attachment.alphaBlendOperation = .add
+            // src は premultiplied (rgb × a)
+            switch mode {
+            case .normal:
+                attachment.sourceRGBBlendFactor = .one
+                attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
+            case .add:
+                attachment.sourceRGBBlendFactor = .one
+                attachment.destinationRGBBlendFactor = .one
+            case .multiply:
+                attachment.sourceRGBBlendFactor = .destinationColor
+                attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
+            case .screen:
+                attachment.sourceRGBBlendFactor = .one
+                attachment.destinationRGBBlendFactor = .oneMinusSourceColor
+            }
+            attachment.sourceAlphaBlendFactor = .one
+            attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+            pipelines[mode] = try device.makeRenderPipelineState(descriptor: descriptor)
+        }
+        surfacePipelines = pipelines
 
         let overlayDescriptor = MTLRenderPipelineDescriptor()
         overlayDescriptor.label = "Overlay"
@@ -164,14 +209,15 @@ final class QuadRenderer {
 
     private func encodeSurface(_ item: SurfaceDrawItem, positionScale: SIMD2<Float>, with encoder: MTLRenderCommandEncoder) {
         var scale = positionScale
-        var opacity = item.opacity
-        encoder.setRenderPipelineState(quadPipeline)
+        var params = item.params
+        guard let pipeline = surfacePipelines[item.blendMode] else { return }
+        encoder.setRenderPipelineState(pipeline)
         encoder.setVertexBuffer(item.geometry.vertexBuffer, offset: 0, index: 0)
         encoder.setVertexBytes(&scale, length: MemoryLayout<SIMD2<Float>>.size, index: 1)
         encoder.setFragmentTexture(item.texture, index: 0)
         encoder.setFragmentTexture(item.maskTexture ?? whiteTexture, index: 1)
         encoder.setFragmentSamplerState(sampler, index: 0)
-        encoder.setFragmentBytes(&opacity, length: MemoryLayout<Float>.size, index: 0)
+        encoder.setFragmentBytes(&params, length: MemoryLayout<SurfaceParams>.stride, index: 0)
         if let indexBuffer = item.geometry.indexBuffer {
             encoder.drawIndexedPrimitives(
                 type: .triangle,
@@ -265,7 +311,8 @@ extension MappingState {
                 geometry: geometry,
                 texture: texture,
                 maskTexture: maskTexture(for: surface),
-                opacity: Float(surface.opacity)
+                params: SurfaceParams(opacity: surface.opacity, color: surface.color),
+                blendMode: surface.blendMode
             )
         }
     }

@@ -65,7 +65,7 @@ final class InputCanvasView: MTKView, MappingStateObserver {
             fitGeometry = SurfaceGeometryBuilder.build(key: key, device: renderer.device)
         }
         guard let geometry = fitGeometry else { return }
-        let item = SurfaceDrawItem(geometry: geometry, texture: texture, maskTexture: nil, opacity: 1)
+        let item = SurfaceDrawItem(geometry: geometry, texture: texture, maskTexture: nil, params: SurfaceParams(opacity: 1, color: .identity), blendMode: .normal)
 
         let crop = ndcQuad(fromUV: surface.inputCrop, fit: fit)
         var overlay = OverlaySpec()

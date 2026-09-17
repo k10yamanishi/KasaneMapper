@@ -16,7 +16,9 @@ struct MappingProjectTests {
             opacity: 0.8,
             zIndex: 2,
             isFlippedVertically: true,
-            masks: [SurfaceMask(points: [[0.1, 0.1], [0.9, 0.2], [0.5, 0.9]], isInverted: true, feather: 0.02)]
+            masks: [SurfaceMask(points: [[0.1, 0.1], [0.9, 0.2], [0.5, 0.9]], isInverted: true, feather: 0.02)],
+            color: ColorAdjustment(brightness: 0.1, contrast: 1.2, saturation: 0.8, gamma: 1.1, hue: 30),
+            blendMode: .screen
         )
         let project = MappingProject(name: "Demo", sources: [source], surfaces: [surface], outputs: [output])
 
@@ -59,5 +61,20 @@ struct OutputDisplayTests {
         """.data(using: .utf8)!
         let output = try JSONDecoder().decode(OutputDisplay.self, from: json)
         #expect(output.isEnabled)
+    }
+}
+
+@Suite("Surface decoding")
+struct SurfaceDecodingTests {
+    @Test("色とブレンドが無い古い JSON は既定値で読める")
+    func decodesWithoutColor() throws {
+        let json = """
+        {"id":"40FC554B-59BB-400B-B742-5E8634D75B5C","name":"S","shape":{"quad":{"_0":{"p0":[0,0],"p1":[1,0],"p2":[1,1],"p3":[0,1]}}}}
+        """.data(using: .utf8)!
+        let surface = try JSONDecoder().decode(Surface.self, from: json)
+        #expect(surface.color.isIdentity)
+        #expect(surface.blendMode == .normal)
+        #expect(surface.masks.isEmpty)
+        #expect(surface.opacity == 1)
     }
 }

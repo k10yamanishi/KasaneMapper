@@ -27,17 +27,53 @@ vertex QuadVaryings quad_vertex(uint vid [[vertex_id]],
     return out;
 }
 
+/// 面ごとの見た目。Swift 側の SurfaceParams と同じレイアウト (float × 6 = 24 bytes)。
+struct SurfaceParams {
+    float opacity;
+    float brightness;   // -1...1
+    float contrast;     // 0...2
+    float saturation;   // 0...2
+    float gamma;        // 0.2...5
+    float hue;          // 回転 (ラジアン)
+};
+
+static float3 adjust_color(float3 rgb, constant SurfaceParams &params) {
+    rgb = (rgb - 0.5) * params.contrast + 0.5 + params.brightness;
+
+    float luma = dot(rgb, float3(0.299, 0.587, 0.114));
+    rgb = mix(float3(luma), rgb, params.saturation);
+
+    if (params.hue != 0.0) {
+        // YIQ 空間で色相を回す
+        float3x3 toYIQ = float3x3(float3(0.299, 0.596, 0.211),
+                                  float3(0.587, -0.274, -0.523),
+                                  float3(0.114, -0.322, 0.312));
+        float3x3 fromYIQ = float3x3(float3(1.0, 1.0, 1.0),
+                                    float3(0.956, -0.272, -1.106),
+                                    float3(0.621, -0.647, 1.703));
+        float3 yiq = toYIQ * rgb;
+        float c = cos(params.hue), s = sin(params.hue);
+        float2 iq = float2(yiq.y * c - yiq.z * s, yiq.y * s + yiq.z * c);
+        rgb = fromYIQ * float3(yiq.x, iq);
+    }
+
+    rgb = pow(max(rgb, 0.0), float3(1.0 / params.gamma));
+    return clamp(rgb, 0.0, 1.0);
+}
+
 fragment float4 quad_fragment(QuadVaryings in [[stage_in]],
                               texture2d<float> source [[texture(0)]],
                               texture2d<float> mask [[texture(1)]],
                               sampler smp [[sampler(0)]],
-                              constant float &opacity [[buffer(0)]]) {
+                              constant SurfaceParams &params [[buffer(0)]]) {
     // w で割ることで射影的に正しい UV になる。
     float2 uv = in.texcoord.xy / in.texcoord.z;
     float2 pv = in.paramcoord.xy / in.paramcoord.z;
     float4 color = source.sample(smp, uv);
-    color.a *= opacity * mask.sample(smp, pv).r;
-    return color;
+    float alpha = color.a * params.opacity * mask.sample(smp, pv).r;
+    float3 rgb = adjust_color(color.rgb, params);
+    // ブレンドモードのために α を掛けた色 (premultiplied) で返す
+    return float4(rgb * alpha, alpha);
 }
 
 // MARK: - Overlay (アウトラインとハンドル)

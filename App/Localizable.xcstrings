@@ -51,6 +51,16 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加算"
+          }
+        }
+      }
+    },
     "Add Mask": {
       "localizations": {
         "ja": {
@@ -131,6 +141,26 @@
         }
       }
     },
+    "Blend Mode": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブレンド"
+          }
+        }
+      }
+    },
+    "Brightness": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明るさ"
+          }
+        }
+      }
+    },
     "Bring Forward": {
       "localizations": {
         "ja": {
@@ -187,6 +217,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "音声出力先の変更"
+          }
+        }
+      }
+    },
+    "Change Blend Mode": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブレンドの変更"
+          }
+        }
+      }
+    },
+    "Change Color": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色の調整"
           }
         }
       }
@@ -291,12 +341,32 @@
         }
       }
     },
+    "Color": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色"
+          }
+        }
+      }
+    },
     "Columns: %lld": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "列: %lld"
+          }
+        }
+      }
+    },
+    "Contrast": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントラスト"
           }
         }
       }
@@ -481,6 +551,16 @@
         }
       }
     },
+    "Gamma": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ガンマ"
+          }
+        }
+      }
+    },
     "Geometry": {
       "localizations": {
         "ja": {
@@ -517,6 +597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "サーフェスを隠す"
+          }
+        }
+      }
+    },
+    "Hue": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色相"
           }
         }
       }
@@ -681,6 +771,16 @@
         }
       }
     },
+    "Multiply": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "乗算"
+          }
+        }
+      }
+    },
     "Mute": {
       "localizations": {
         "ja": {
@@ -747,6 +847,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Syphon サーバーがありません"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通常"
           }
         }
       }
@@ -991,6 +1101,16 @@
         }
       }
     },
+    "Reset Color": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色をリセット"
+          }
+        }
+      }
+    },
     "Reset Corners": {
       "localizations": {
         "ja": {
@@ -1051,6 +1171,16 @@
         }
       }
     },
+    "Saturation": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "彩度"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "ja": {
@@ -1067,6 +1197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "別名で保存…"
+          }
+        }
+      }
+    },
+    "Screen": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクリーン"
           }
         }
       }

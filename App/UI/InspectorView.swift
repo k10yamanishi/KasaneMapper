@@ -144,6 +144,29 @@ struct InspectorView: View {
                     }
                 }
 
+                Section("Color") {
+                    Picker("Blend Mode", selection: Binding(
+                        get: { surface.blendMode },
+                        set: { value in
+                            state.updateSelectedSurface(actionName: L("Change Blend Mode")) { $0.blendMode = value }
+                        }
+                    )) {
+                        Text("Normal").tag(KasaneCore.BlendMode.normal)
+                        Text("Add").tag(KasaneCore.BlendMode.add)
+                        Text("Multiply").tag(KasaneCore.BlendMode.multiply)
+                        Text("Screen").tag(KasaneCore.BlendMode.screen)
+                    }
+                    SurfaceValueSlider(title: "Brightness", state: state, surface: surface, keyPath: \.color.brightness, range: -1...1, neutral: 0, actionName: "Change Color")
+                    SurfaceValueSlider(title: "Contrast", state: state, surface: surface, keyPath: \.color.contrast, range: 0...2, neutral: 1, actionName: "Change Color")
+                    SurfaceValueSlider(title: "Saturation", state: state, surface: surface, keyPath: \.color.saturation, range: 0...2, neutral: 1, actionName: "Change Color")
+                    SurfaceValueSlider(title: "Gamma", state: state, surface: surface, keyPath: \.color.gamma, range: 0.2...3, neutral: 1, actionName: "Change Color")
+                    SurfaceValueSlider(title: "Hue", state: state, surface: surface, keyPath: \.color.hue, range: -180...180, neutral: 0, actionName: "Change Color", format: .number.precision(.fractionLength(0)))
+                    Button("Reset Color") {
+                        state.updateSelectedSurface(actionName: L("Reset Color")) { $0.color = .identity }
+                    }
+                    .disabled(surface.color.isIdentity)
+                }
+
                 Section("Output") {
                     Picker("Output", selection: Binding(
                         get: { observation.outputs.choiceKey(for: surface.outputID) },
@@ -300,5 +323,55 @@ struct InspectorView: View {
         let trimmed = nameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed != state.selectedSurface?.name else { return }
         state.updateSelectedSurface(actionName: L("Rename Surface")) { $0.name = trimmed }
+    }
+}
+
+
+/// サーフェスの数値をスライダーで編集する。ドラッグ中はプレビュー、離したときに 1 回だけ Undo を登録する。
+private struct SurfaceValueSlider: View {
+    let title: LocalizedStringKey
+    let state: MappingState
+    let surface: Surface
+    let keyPath: WritableKeyPath<Surface, Double>
+    let range: ClosedRange<Double>
+    /// 変化なしの値。ダブルクリックで戻す。
+    let neutral: Double
+    let actionName: String.LocalizationValue
+    var format: FloatingPointFormatStyle<Double> = .number.precision(.fractionLength(2))
+
+    @State private var dragStart: Surface?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(surface[keyPath: keyPath], format: format)
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .onTapGesture(count: 2) {
+                        state.updateSelectedSurface(actionName: String(localized: actionName)) { $0[keyPath: keyPath] = neutral }
+                    }
+            }
+            Slider(
+                value: Binding(
+                    get: { surface[keyPath: keyPath] },
+                    set: { value in
+                        var updated = surface
+                        updated[keyPath: keyPath] = value
+                        state.previewSurface(updated)
+                    }
+                ),
+                in: range,
+                onEditingChanged: { editing in
+                    if editing {
+                        dragStart = state.selectedSurface
+                    } else if let start = dragStart, let current = state.selectedSurface, current.id == start.id {
+                        state.updateSurface(current, undoingFrom: start, actionName: String(localized: actionName))
+                        dragStart = nil
+                    }
+                }
+            )
+        }
     }
 }

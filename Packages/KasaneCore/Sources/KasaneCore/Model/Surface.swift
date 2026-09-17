@@ -19,6 +19,10 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
     public var isFlippedVertically: Bool
     /// 面の一部を隠すマスク。順に適用する。
     public var masks: [SurfaceMask]
+    /// 色補正。
+    public var color: ColorAdjustment
+    /// 奥の面との重ね方。
+    public var blendMode: BlendMode
 
     public init(
         id: UUID = UUID(),
@@ -31,7 +35,9 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         zIndex: Int = 0,
         isVisible: Bool = true,
         isFlippedVertically: Bool = false,
-        masks: [SurfaceMask] = []
+        masks: [SurfaceMask] = [],
+        color: ColorAdjustment = .identity,
+        blendMode: BlendMode = .normal
     ) {
         self.id = id
         self.name = name
@@ -44,10 +50,12 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         self.isVisible = isVisible
         self.isFlippedVertically = isFlippedVertically
         self.masks = masks
+        self.color = color
+        self.blendMode = blendMode
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, sourceID, outputID, shape, inputCrop, opacity, zIndex, isVisible, isFlippedVertically, masks
+        case id, name, sourceID, outputID, shape, inputCrop, opacity, zIndex, isVisible, isFlippedVertically, masks, color, blendMode
     }
 
     /// 後から増えた項目は既定値で補い、古い書類も開けるようにする。
@@ -64,6 +72,8 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         isVisible = try container.decodeIfPresent(Bool.self, forKey: .isVisible) ?? true
         isFlippedVertically = try container.decodeIfPresent(Bool.self, forKey: .isFlippedVertically) ?? false
         masks = try container.decodeIfPresent([SurfaceMask].self, forKey: .masks) ?? []
+        color = try container.decodeIfPresent(ColorAdjustment.self, forKey: .color) ?? .identity
+        blendMode = try container.decodeIfPresent(BlendMode.self, forKey: .blendMode) ?? .normal
     }
 }
 

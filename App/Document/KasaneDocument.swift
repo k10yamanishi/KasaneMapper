@@ -222,6 +222,12 @@ final class KasaneDocument: NSDocument {
         outputManager.closeAll()
     }
 
+    /// サーフェス > ブレンド のサブメニュー。representedObject に BlendMode の rawValue。
+    @objc func setBlendMode(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let mode = BlendMode(rawValue: raw) else { return }
+        state.updateSelectedSurface(actionName: L("Change Blend Mode")) { $0.blendMode = mode }
+    }
+
     @objc func convertToMesh(_ sender: Any?) {
         state.convertSelectedToMesh()
     }
@@ -248,6 +254,11 @@ final class KasaneDocument: NSDocument {
             (item as? NSMenuItem)?.state = (selected?.isFlippedVertically ?? false) ? .on : .off
             return selected != nil
         case #selector(useTestPattern(_:)):
+            return selected != nil
+        case #selector(setBlendMode(_:)):
+            if let menuItem = item as? NSMenuItem, let raw = menuItem.representedObject as? String {
+                menuItem.state = selected?.blendMode.rawValue == raw ? .on : .off
+            }
             return selected != nil
         case #selector(convertToMesh(_:)):
             if case .quad = selected?.shape { return true }
