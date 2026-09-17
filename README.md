@@ -27,7 +27,7 @@ Syphon を更新したら `scripts/build-syphon.sh` を実行する。
 
 - プロジェクトは `.kasane` (JSON) として **File > Save** (⌘S) で保存し、**File > Open…** (⌘O) や Finder のダブルクリックで開く。動画は書類からの相対パスで記録されるので、書類と同じフォルダ以下に置くとフォルダごと移動できる。
 - Quad の移動と上下反転は **Edit > Undo / Redo** (⌘Z / ⌘⇧Z) で戻せる。未保存の変更があるとウィンドウを閉じるときに確認が出る。
-- **File > Import Video…** (⌘I)、キャンバスへのドラッグ＆ドロップ、Finder の「このアプリケーションで開く」のいずれかで動画を読み込む。ループ再生。音声は既定でミュートで、インスペクタの Audio でミュート解除、音量、出力デバイスを素材ごとに設定できる。
+- **File > Import Media…** (⌘I)、キャンバスへのドラッグ＆ドロップ、Finder の「このアプリケーションで開く」のいずれかで動画や静止画を読み込む。動画はループ再生。音声は既定でミュートで、インスペクタの Audio でミュート解除、音量、出力デバイスを素材ごとに設定できる。
 - **Source > Syphon** に他アプリの Syphon サーバーが並ぶ。選ぶとその映像を貼る。「Publish Test Pattern Server」で自分がテスト用サーバーになり、他アプリや自分自身から受信を試せる。
 - Space で全ての動画を再生 / 一時停止。⌘⇧F で選択中のサーフェスを上下反転 (OpenGL 製 Syphon サーバーが逆さまに届くとき用)。
 - **Surface > Add Surface** (⌘⇧N) でサーフェスを増やす。キャンバスでは面の内側やハンドルをクリックすると選択が切り替わる。Delete で削除、⌘] / ⌘[ で重ね順を前後に。サイドバーではドラッグで並べ替え、ダブルクリックで名前を変更できる。
@@ -69,7 +69,7 @@ KasaneMapper/
 │   ├── Document/           NSDocument (.kasane の読み書き)
 │   ├── Canvas/             INPUT / OUTPUT のキャンバスとレンダラー、Metal シェーダー
 │   ├── UI/                 サイドバーとインスペクタ (SwiftUI)、ペインの見出し
-│   ├── Sources/            素材 (テストパターン、動画、Syphon)
+│   ├── Sources/            素材 (テストパターン、静止画、動画、Syphon)
 │   └── Output/             出力ウィンドウとディスプレイ管理
 ├── External/Syphon-Framework/  Syphon のサブモジュール (BSD ライセンス)
 ├── Fixtures/               手動テスト用の動画

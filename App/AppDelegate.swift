@@ -49,7 +49,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Finder の「このアプリケーションで開く」や `open -a` から。
-    /// `.kasane` は書類として開き、動画は最前面の書類に読み込む。
+    /// `.kasane` は書類として開き、動画や画像は最前面の書類に読み込む。
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls {
             if url.pathExtension.lowercased() == "kasane" {
@@ -58,20 +58,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                         NSApp.presentError(error)
                     }
                 }
-            } else if let type = UTType(filenameExtension: url.pathExtension), type.conforms(to: .movie) {
-                openMovie(url)
+            } else if KasaneDocument.isImportable(url) {
+                openMedia(url)
             }
         }
     }
 
-    private func openMovie(_ url: URL) {
+    private func openMedia(_ url: URL) {
         if let document = currentDocument {
-            document.loadVideo(url: url)
+            document.loadMedia(url: url)
             return
         }
         do {
             let document = try NSDocumentController.shared.openUntitledDocumentAndDisplay(true)
-            (document as? KasaneDocument)?.loadVideo(url: url)
+            (document as? KasaneDocument)?.loadMedia(url: url)
         } catch {
             NSApp.presentError(error)
         }
@@ -128,7 +128,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         saveAs.keyEquivalentModifierMask = [.command, .shift]
         fileMenu.addItem(withTitle: "Revert to Saved", action: #selector(NSDocument.revertToSaved(_:)), keyEquivalent: "")
         fileMenu.addItem(.separator())
-        fileMenu.addItem(withTitle: "Import Video…", action: #selector(KasaneDocument.importVideo(_:)), keyEquivalent: "i")
+        fileMenu.addItem(withTitle: "Import Media…", action: #selector(KasaneDocument.importMedia(_:)), keyEquivalent: "i")
         let fileItem = NSMenuItem()
         fileItem.submenu = fileMenu
         mainMenu.addItem(fileItem)

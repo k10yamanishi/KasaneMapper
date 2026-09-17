@@ -13,10 +13,13 @@ enum ProjectSnapshot {
     ) -> MappingProject {
         let sources = state.sources.map { media -> MediaSource in
             var saved = media
-            // 動画は実行時に絶対パスで持っているので、保存時に書類からの相対パスへ直す
+            // ファイル素材は実行時に絶対パスで持っているので、保存時に書類からの相対パスへ直す
             if case .video = media.kind, let video = state.runtimeSource(for: media.id) as? VideoSource {
                 let path = base.map { RelativePath.make(from: video.url, relativeTo: $0) } ?? video.url.path
                 saved.kind = .video(path: path)
+            } else if case .image = media.kind, let image = state.runtimeSource(for: media.id) as? ImageSource {
+                let path = base.map { RelativePath.make(from: image.url, relativeTo: $0) } ?? image.url.path
+                saved.kind = .image(path: path)
             }
             return saved
         }
@@ -88,8 +91,13 @@ enum ProjectSnapshot {
             return services.testPatternSource
 
         case .image(let path):
-            warnings.append("静止画はまだ未対応です: \(path)")
-            return nil
+            let url = RelativePath.resolve(path, relativeTo: base)
+            do {
+                return try ImageSource(url: url, device: services.device)
+            } catch {
+                warnings.append(error.localizedDescription)
+                return nil
+            }
 
         case .video(let path):
             let url = RelativePath.resolve(path, relativeTo: base)
@@ -120,6 +128,10 @@ enum ProjectSnapshot {
 
     static func media(for video: VideoSource) -> MediaSource {
         MediaSource(name: video.displayName, kind: .video(path: video.url.path))
+    }
+
+    static func media(for image: ImageSource) -> MediaSource {
+        MediaSource(name: image.displayName, kind: .image(path: image.url.path))
     }
 
     static func media(for syphon: SyphonSource) -> MediaSource {

@@ -47,10 +47,12 @@ final class KasaneDocument: NSDocument {
 
     override func makeWindowControllers() {
         addWindowController(MainWindowController(document: self))
-        // 出力ウィンドウはメインウィンドウが用意できてから開く
+        // 出力ウィンドウはメインウィンドウが用意できてから開く。復元は変更扱いにしない
         if let outputs = pendingOutputs {
             pendingOutputs = nil
+            isLoading = true
             outputManager.restore(outputs)
+            isLoading = false
         }
         showLoadWarningsIfNeeded()
     }
@@ -130,13 +132,27 @@ final class KasaneDocument: NSDocument {
 
     // MARK: - Sources
 
-    func loadVideo(url: URL) {
+    /// 動画または静止画をライブラリに加えて、選択中のサーフェスに割り当てる。
+    func loadMedia(url: URL) {
         do {
-            let video = try VideoSource(url: url, device: AppServices.shared.device)
-            state.addSourceAndAssign(ProjectSnapshot.media(for: video), runtime: video)
+            let type = UTType(filenameExtension: url.pathExtension)
+            if type?.conforms(to: .image) == true {
+                let image = try ImageSource(url: url, device: AppServices.shared.device)
+                state.addSourceAndAssign(ProjectSnapshot.media(for: image), runtime: image)
+            } else {
+                let video = try VideoSource(url: url, device: AppServices.shared.device)
+                state.addSourceAndAssign(ProjectSnapshot.media(for: video), runtime: video)
+            }
         } catch {
             presentError(error)
         }
+    }
+
+    static let importableTypes: [UTType] = [.movie, .image]
+
+    static func isImportable(_ url: URL) -> Bool {
+        guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
+        return importableTypes.contains { type.conforms(to: $0) }
     }
 
     func connectSyphon(serverDescription: [String: Any]) {
@@ -157,14 +173,16 @@ final class KasaneDocument: NSDocument {
 
     // MARK: - Actions (responder chain)
 
-    @objc func importVideo(_ sender: Any?) {
+    @objc func importMedia(_ sender: Any?) {
         let panel = NSOpenPanel()
-        panel.title = "動画を読み込む"
-        panel.allowedContentTypes = [.movie]
-        panel.allowsMultipleSelection = false
+        panel.title = "素材を読み込む"
+        panel.allowedContentTypes = Self.importableTypes
+        panel.allowsMultipleSelection = true
         panel.canChooseDirectories = false
-        if panel.runModal() == .OK, let url = panel.url {
-            loadVideo(url: url)
+        if panel.runModal() == .OK {
+            for url in panel.urls {
+                loadMedia(url: url)
+            }
         }
     }
 

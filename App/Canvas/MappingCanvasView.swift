@@ -16,8 +16,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     /// ドラッグ開始時のサーフェス。確定時に Undo を登録するために持つ。
     private var dragStartSurface: Surface?
 
-    /// 動画ファイルがドロップされたときに呼ばれる。
-    var onOpenVideo: (@MainActor (URL) -> Void)?
+    /// 動画や画像のファイルがドロップされたときに呼ばれる。
+    var onOpenMedia: (@MainActor (URL) -> Void)?
     /// 編集中の出力のアスペクト比 (幅 / 高さ)。nil なら 16:9 とみなす。
     var outputAspectRatio: (@MainActor () -> Double?)?
 
@@ -273,22 +273,24 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     // MARK: - Drag & Drop
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        movieURL(from: sender) != nil ? .copy : []
+        mediaURLs(from: sender).isEmpty ? [] : .copy
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        guard let url = movieURL(from: sender) else { return false }
-        onOpenVideo?(url)
+        let urls = mediaURLs(from: sender)
+        guard !urls.isEmpty else { return false }
+        for url in urls {
+            onOpenMedia?(url)
+        }
         return true
     }
 
-    private func movieURL(from info: NSDraggingInfo) -> URL? {
+    private func mediaURLs(from info: NSDraggingInfo) -> [URL] {
         let options: [NSPasteboard.ReadingOptionKey: Any] = [
             .urlReadingFileURLsOnly: true,
-            .urlReadingContentsConformToTypes: [UTType.movie.identifier],
+            .urlReadingContentsConformToTypes: KasaneDocument.importableTypes.map(\.identifier),
         ]
-        let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL]
-        return urls?.first
+        return info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []
     }
 
     // MARK: - Coordinate helpers

@@ -37,8 +37,8 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         // 中央: Input | Output
         let inputCanvas = InputCanvasView(frame: .zero, state: state, renderer: renderer)
         let outputCanvas = MappingCanvasView(frame: .zero, state: state, renderer: renderer)
-        outputCanvas.onOpenVideo = { [weak document] url in
-            document?.loadVideo(url: url)
+        outputCanvas.onOpenMedia = { [weak document] url in
+            document?.loadMedia(url: url)
         }
         outputCanvas.outputAspectRatio = { [weak self] in
             guard let self, let id = self.state.editingOutputID, let output = self.outputManager.output(id: id) else { return nil }

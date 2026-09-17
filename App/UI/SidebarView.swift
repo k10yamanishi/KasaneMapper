@@ -39,12 +39,12 @@ struct SidebarView: View {
                     Text("Sources")
                     Spacer()
                     Button {
-                        NSApp.sendAction(#selector(KasaneDocument.importVideo(_:)), to: nil, from: nil)
+                        NSApp.sendAction(#selector(KasaneDocument.importMedia(_:)), to: nil, from: nil)
                     } label: {
                         Image(systemName: "plus")
                     }
                     .buttonStyle(.plain)
-                    .help("Import Video…")
+                    .help("Import Media…")
                 }
             }
         }
