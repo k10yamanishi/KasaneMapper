@@ -19,6 +19,12 @@ open KasaneMapper.xcodeproj
 
 `.xcodeproj` は Git 管理しない。`project.yml` を編集したら `xcodegen generate` を再実行する。
 
+## 使い方 (Phase 0)
+
+- キャンバスの 4 隅をドラッグして透視ワープ。矢印キーで 1px、Shift 付きで 10px の微調整。Cmd+R でリセット。
+- **Output** メニューで出力先ディスプレイを選ぶと、そのディスプレイ全面に出力する (⌘⌥1〜9 でも切替)。
+- Esc または ⌘⇧W で全ての出力を閉じる。
+
 ## コアロジックのテスト
 
 ```bash
@@ -44,7 +50,9 @@ KasaneMapper/
 │   ├── main.swift
 │   ├── AppDelegate.swift
 │   ├── MainWindowController.swift
-│   └── Canvas/             マッピングキャンバスとレンダラー、Metal シェーダー
+│   ├── MappingState.swift  エディタと出力が共有する状態
+│   ├── Canvas/             マッピングキャンバスとレンダラー、Metal シェーダー
+│   └── Output/             出力ウィンドウとディスプレイ管理
 ├── Packages/KasaneCore/    データモデルと数学 (純粋 Swift、テスト付き)
 ├── docs/PLAN.md            制作方針
 ├── scripts/                補助スクリプト

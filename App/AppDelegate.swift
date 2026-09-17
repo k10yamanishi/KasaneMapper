@@ -1,14 +1,28 @@
 import AppKit
+import Metal
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private let state = MappingState()
+    private var renderer: QuadRenderer!
+    private var outputManager: OutputManager!
     private var mainWindowController: MainWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        guard let device = MTLCreateSystemDefaultDevice() else {
+            fatalError("Metal is not supported on this machine")
+        }
+        do {
+            renderer = try QuadRenderer(device: device, pixelFormat: .bgra8Unorm)
+        } catch {
+            fatalError("Failed to create renderer: \(error)")
+        }
+        outputManager = OutputManager(state: state, renderer: renderer)
+
         NSApp.setActivationPolicy(.regular)
         NSApp.mainMenu = makeMainMenu()
 
-        let controller = MainWindowController()
+        let controller = MainWindowController(state: state, renderer: renderer)
         controller.showWindow(nil)
         mainWindowController = controller
 
@@ -17,6 +31,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        outputManager?.closeAll()
+    }
+
+    // MARK: - Actions
+
+    /// メニューの「Close All Outputs」とキャンバスの Esc から呼ばれる。
+    @objc func closeAllOutputs(_ sender: Any?) {
+        outputManager.closeAll()
     }
 
     // MARK: - Menu
@@ -70,6 +95,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let surfaceItem = NSMenuItem()
         surfaceItem.submenu = surfaceMenu
         mainMenu.addItem(surfaceItem)
+
+        // Output (中身は OutputManager が接続中のディスプレイから作る)
+        let outputItem = NSMenuItem()
+        outputItem.submenu = outputManager.menu
+        mainMenu.addItem(outputItem)
 
         // Window
         let windowMenu = NSMenu(title: "Window")

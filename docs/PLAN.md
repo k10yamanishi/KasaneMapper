@@ -65,7 +65,7 @@ Outputs  (ディスプレイ 1 台につき NSWindow 1 枚 + CAMetalLayer。属�
 
 - **Source**: プロトコルで抽象化し、`texture(at:)` のような形で現在フレームを返す。
 - **Surface**: 形状は Quad から始め、Mesh / Circle / Triangle を追加。入力側のクロップは Source の UV 空間で持つ。
-- **Output**: ディスプレイは UUID (`CGDisplayCreateUUIDFromDisplayID`) で記憶し、再接続に耐える。出力ウィンドウごとに `CADisplayLink` を持ち、リフレッシュレート差に対応。
+- **Output**: ディスプレイは UUID (`CGDisplayCreateUUIDFromDisplayID`) で記憶し、再接続に耐える。出力ウィンドウは枠なし・`.screenSaver` レベル・キーにならない設定で、エディタのキーボード操作を奪わない。動画導入時に出力ウィンドウごとの `CADisplayLink` 駆動へ切り替える。
 - **エディタ**: MadMapper と同じ Input / Output の 2 ペイン。左で入力素材のクロップ、右で出力側のワープを編集。
 - **モジュール分割**:
   - `KasaneCore`（Swift Package）: データモデルと数学。AppKit / Metal に依存しない純粋 Swift。テスト対象。
@@ -111,7 +111,11 @@ Outputs  (ディスプレイ 1 台につき NSWindow 1 枚 + CAMetalLayer。属�
 
 ## 10. 直近のタスク
 
-1. Phase 0: 四隅ワープ付きキャンバス（雛形に含む）。
-2. Phase 0: 外部ディスプレイへの全画面出力ウィンドウ。
-3. Phase 0: AVFoundation の動画をテクスチャ化して Quad に貼る。
+完了:
+1. Phase 0: 四隅ワープ付きキャンバス。
+2. Phase 0: 外部ディスプレイへの全画面出力ウィンドウ（Output メニュー、抜き差し追従、Esc で閉じる）。
+
+次:
+3. Phase 0: AVFoundation の動画をテクスチャ化して Quad に貼る。出力ウィンドウをディスプレイリンク駆動に切り替える。
 4. Phase 0: Syphon クライアントの組み込み。
+5. Phase 1: 出力ウィンドウのディスプレイ選択をプロジェクトに保存し、再接続時に自動復帰。

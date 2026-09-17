@@ -23,7 +23,7 @@ enum RendererError: Error {
 /// 1 枚の Quad をテストパターンで透視ワープ描画し、その上にアウトラインとハンドルを重ねる。
 @MainActor
 final class QuadRenderer {
-    private let device: MTLDevice
+    let device: MTLDevice
     private let commandQueue: MTLCommandQueue
     private let quadPipeline: MTLRenderPipelineState
     private let overlayPipeline: MTLRenderPipelineState
@@ -79,7 +79,10 @@ final class QuadRenderer {
         testPattern = try TestPattern.makeTexture(device: device, size: 1024)
     }
 
-    func draw(quad: Quad, highlightedCorner: Int?, in view: MTKView) {
+    /// - Parameters:
+    ///   - highlightedCorner: 強調表示するハンドルの添字。
+    ///   - showOverlay: アウトラインとハンドルを描くか。出力ウィンドウでは false。
+    func draw(quad: Quad, highlightedCorner: Int?, showOverlay: Bool, in view: MTKView) {
         guard let drawable = view.currentDrawable,
               let passDescriptor = view.currentRenderPassDescriptor,
               let commandBuffer = commandQueue.makeCommandBuffer(),
@@ -90,7 +93,10 @@ final class QuadRenderer {
         encoder.label = "Canvas"
 
         encodeQuad(quad, with: encoder)
-        encodeOverlay(quad, highlightedCorner: highlightedCorner, scale: Float(view.window?.backingScaleFactor ?? 2), with: encoder)
+        if showOverlay {
+            let scale = Float(view.window?.backingScaleFactor ?? 2)
+            encodeOverlay(quad, highlightedCorner: highlightedCorner, scale: scale, with: encoder)
+        }
 
         encoder.endEncoding()
         commandBuffer.present(drawable)

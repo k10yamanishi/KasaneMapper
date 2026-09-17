@@ -5,35 +5,21 @@ import KasaneCore
 /// Phase 0 のマッピングキャンバス。
 ///
 /// テストパターンを 1 枚の Quad に貼り、4 隅をドラッグして透視ワープする。
-/// 座標は出力 NDC (-1...1、y 上向き) で保持し、ビューのサイズが変わっても相対位置を保つ。
+/// 座標は出力 NDC (-1...1、y 上向き) で `MappingState` に持ち、出力ウィンドウと共有する。
 @MainActor
-final class MappingCanvasView: MTKView {
-    private static let defaultQuad = Quad(
-        p0: [-0.6, 0.6],
-        p1: [0.6, 0.6],
-        p2: [0.6, -0.6],
-        p3: [-0.6, -0.6]
-    )
-
+final class MappingCanvasView: MTKView, MappingStateObserver {
+    private let state: MappingState
     private let renderer: QuadRenderer
-    private var quad = MappingCanvasView.defaultQuad
     private var draggingCorner: Int?
     private var hoveredCorner: Int?
 
     /// ハンドルの当たり判定半径 (ポイント)。
     private let hitRadius: CGFloat = 14
 
-    init(frame: CGRect) {
-        guard let device = MTLCreateSystemDefaultDevice() else {
-            fatalError("Metal is not supported on this machine")
-        }
-        do {
-            renderer = try QuadRenderer(device: device, pixelFormat: .bgra8Unorm)
-        } catch {
-            fatalError("Failed to create renderer: \(error)")
-        }
-
-        super.init(frame: frame, device: device)
+    init(frame: CGRect, state: MappingState, renderer: QuadRenderer) {
+        self.state = state
+        self.renderer = renderer
+        super.init(frame: frame, device: renderer.device)
 
         colorPixelFormat = .bgra8Unorm
         clearColor = MTLClearColor(red: 0.09, green: 0.09, blue: 0.10, alpha: 1)
@@ -49,6 +35,8 @@ final class MappingCanvasView: MTKView {
             userInfo: nil
         )
         addTrackingArea(tracking)
+
+        state.addObserver(self)
     }
 
     @available(*, unavailable)
@@ -58,12 +46,18 @@ final class MappingCanvasView: MTKView {
 
     override var acceptsFirstResponder: Bool { true }
 
+    private var quad: Quad {
+        get { state.quad }
+        set { state.quad = newValue }
+    }
+
     // MARK: - Drawing
 
     override func draw(_ dirtyRect: NSRect) {
         renderer.draw(
             quad: quad,
             highlightedCorner: draggingCorner ?? hoveredCorner,
+            showOverlay: true,
             in: self
         )
     }
@@ -73,11 +67,14 @@ final class MappingCanvasView: MTKView {
         needsDisplay = true
     }
 
+    func mappingStateDidChange(_ state: MappingState) {
+        needsDisplay = true
+    }
+
     // MARK: - Actions
 
     @objc func resetQuad(_ sender: Any?) {
-        quad = Self.defaultQuad
-        needsDisplay = true
+        state.resetQuad()
     }
 
     // MARK: - Mouse
@@ -92,7 +89,6 @@ final class MappingCanvasView: MTKView {
         guard let index = draggingCorner else { return }
         let point = convert(event.locationInWindow, from: nil)
         quad[index] = ndc(from: point)
-        needsDisplay = true
     }
 
     override func mouseUp(with event: NSEvent) {
@@ -119,9 +115,18 @@ final class MappingCanvasView: MTKView {
     // MARK: - Keyboard
 
     override func keyDown(with event: NSEvent) {
-        guard let index = draggingCorner ?? hoveredCorner,
-              let key = event.charactersIgnoringModifiers?.unicodeScalars.first
-        else {
+        guard let key = event.charactersIgnoringModifiers?.unicodeScalars.first else {
+            super.keyDown(with: event)
+            return
+        }
+
+        // Esc で全ての出力ウィンドウを閉じる。
+        if key.value == 0x1B {
+            NSApp.sendAction(#selector(AppDelegate.closeAllOutputs(_:)), to: nil, from: self)
+            return
+        }
+
+        guard let index = draggingCorner ?? hoveredCorner else {
             super.keyDown(with: event)
             return
         }
@@ -141,7 +146,6 @@ final class MappingCanvasView: MTKView {
 
         let current = viewPoint(from: quad[index])
         quad[index] = ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y))
-        needsDisplay = true
     }
 
     // MARK: - Coordinate helpers
