@@ -17,6 +17,8 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
     public var isVisible: Bool
     /// 素材を上下反転して貼るか (OpenGL 由来の Syphon など)。
     public var isFlippedVertically: Bool
+    /// 面の一部を隠すマスク。順に適用する。
+    public var masks: [SurfaceMask]
 
     public init(
         id: UUID = UUID(),
@@ -28,7 +30,8 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         opacity: Double = 1,
         zIndex: Int = 0,
         isVisible: Bool = true,
-        isFlippedVertically: Bool = false
+        isFlippedVertically: Bool = false,
+        masks: [SurfaceMask] = []
     ) {
         self.id = id
         self.name = name
@@ -40,6 +43,27 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         self.zIndex = zIndex
         self.isVisible = isVisible
         self.isFlippedVertically = isFlippedVertically
+        self.masks = masks
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, name, sourceID, outputID, shape, inputCrop, opacity, zIndex, isVisible, isFlippedVertically, masks
+    }
+
+    /// 後から増えた項目は既定値で補い、古い書類も開けるようにする。
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        sourceID = try container.decodeIfPresent(UUID.self, forKey: .sourceID)
+        outputID = try container.decodeIfPresent(UUID.self, forKey: .outputID)
+        shape = try container.decode(SurfaceShape.self, forKey: .shape)
+        inputCrop = try container.decodeIfPresent(Quad.self, forKey: .inputCrop) ?? .unitSquare
+        opacity = try container.decodeIfPresent(Double.self, forKey: .opacity) ?? 1
+        zIndex = try container.decodeIfPresent(Int.self, forKey: .zIndex) ?? 0
+        isVisible = try container.decodeIfPresent(Bool.self, forKey: .isVisible) ?? true
+        isFlippedVertically = try container.decodeIfPresent(Bool.self, forKey: .isFlippedVertically) ?? false
+        masks = try container.decodeIfPresent([SurfaceMask].self, forKey: .masks) ?? []
     }
 }
 

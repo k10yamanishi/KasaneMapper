@@ -21,6 +21,16 @@
         }
       }
     },
+    "(needs 3+ points)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(3 点以上必要)"
+          }
+        }
+      }
+    },
     "(off)": {
       "localizations": {
         "ja": {
@@ -37,6 +47,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kasane Mapper について"
+          }
+        }
+      }
+    },
+    "Add Mask": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マスクの追加"
+          }
+        }
+      }
+    },
+    "Add Mask Point": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マスク点の追加"
           }
         }
       }
@@ -161,6 +191,16 @@
         }
       }
     },
+    "Change Feather": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ぼかしの変更"
+          }
+        }
+      }
+    },
     "Change Opacity": {
       "localizations": {
         "ja": {
@@ -197,6 +237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "メニューを消去"
+          }
+        }
+      }
+    },
+    "Click in the output pane to add points. Drag points to move them, Delete removes one, Return finishes.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力ペインをクリックして点を打ちます。点はドラッグで移動、Delete で削除、Return で終了します。"
           }
         }
       }
@@ -261,12 +311,52 @@
         }
       }
     },
+    "Delete Mask": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マスクの削除"
+          }
+        }
+      }
+    },
+    "Delete Mask Point": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マスク点の削除"
+          }
+        }
+      }
+    },
     "Delete Surface": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "サーフェスを削除"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        }
+      }
+    },
+    "Draw New Mask": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しいマスクを描く"
           }
         }
       }
@@ -281,12 +371,32 @@
         }
       }
     },
+    "Edit Mask": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マスクを編集"
+          }
+        }
+      }
+    },
     "Editing Output": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "編集する出力"
+          }
+        }
+      }
+    },
+    "Feather": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ぼかし"
           }
         }
       }
@@ -391,6 +501,46 @@
         }
       }
     },
+    "Invert": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反転"
+          }
+        }
+      }
+    },
+    "Invert Mask": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マスクの反転"
+          }
+        }
+      }
+    },
+    "Mask %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マスク %lld"
+          }
+        }
+      }
+    },
+    "Masks": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マスク"
+          }
+        }
+      }
+    },
     "Minimize": {
       "localizations": {
         "ja": {
@@ -437,6 +587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "クロップの角の移動"
+          }
+        }
+      }
+    },
+    "Move Mask Point": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マスク点の移動"
           }
         }
       }

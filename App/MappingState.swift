@@ -34,6 +34,22 @@ final class MappingState {
     private var detachedRuntimes: [UUID: any TextureSource] = [:]
     private(set) var selectedSurfaceID: UUID?
 
+    /// マスクの編集状態。保存しない。
+    struct MaskEditing: Equatable {
+        var surfaceID: UUID
+        var maskIndex: Int
+        var selectedPoint: Int?
+    }
+
+    private(set) var maskEditing: MaskEditing? {
+        didSet {
+            if oldValue != maskEditing { notifyObservers() }
+        }
+    }
+
+    private var maskTextureCache: [UUID: (masks: [SurfaceMask], texture: MTLTexture)] = [:]
+    private let maskTextureSize = 512
+
     /// OUTPUT ペインで編集中の出力。nil なら全サーフェスを表示する。保存しない。
     var editingOutputID: UUID? {
         didSet {
@@ -84,7 +100,70 @@ final class MappingState {
     func select(_ surfaceID: UUID?) {
         guard surfaceID != selectedSurfaceID else { return }
         selectedSurfaceID = surfaceID
+        if let editing = maskEditing, editing.surfaceID != surfaceID {
+            maskEditing = nil
+        }
         notifyObservers()
+    }
+
+    // MARK: - Masks
+
+    /// 選択中のサーフェスで編集中のマスクの添字。編集中でなければ nil。
+    var activeMaskIndex: Int? {
+        guard let editing = maskEditing, let surface = selectedSurface, editing.surfaceID == surface.id,
+              surface.masks.indices.contains(editing.maskIndex)
+        else { return nil }
+        return editing.maskIndex
+    }
+
+    func beginMaskEditing(maskIndex: Int) {
+        guard let surface = selectedSurface, surface.masks.indices.contains(maskIndex) else { return }
+        maskEditing = MaskEditing(surfaceID: surface.id, maskIndex: maskIndex, selectedPoint: nil)
+    }
+
+    func endMaskEditing() {
+        maskEditing = nil
+    }
+
+    /// 空のマスクを足して、その編集を始める。
+    func beginNewMask() {
+        guard let surface = selectedSurface else { return }
+        updateSelectedSurface(actionName: L("Add Mask")) { $0.masks.append(SurfaceMask()) }
+        beginMaskEditing(maskIndex: surface.masks.count)
+    }
+
+    func selectMaskPoint(_ index: Int?) {
+        guard var editing = maskEditing else { return }
+        editing.selectedPoint = index
+        maskEditing = editing
+    }
+
+    func deleteMask(at index: Int) {
+        guard let surface = selectedSurface, surface.masks.indices.contains(index) else { return }
+        if maskEditing?.maskIndex == index {
+            maskEditing = nil
+        }
+        updateSelectedSurface(actionName: L("Delete Mask")) { $0.masks.remove(at: index) }
+    }
+
+    /// マスク群のカバレッジテクスチャ。内容が変わったときだけ作り直す。
+    func maskTexture(for surface: Surface) -> MTLTexture? {
+        guard surface.masks.contains(where: \.isUsable) else { return nil }
+        if let cached = maskTextureCache[surface.id], cached.masks == surface.masks {
+            return cached.texture
+        }
+        let size = maskTextureSize
+        let data = MaskRasterizer.coverage(masks: surface.masks, size: size)
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: size, height: size, mipmapped: false)
+        descriptor.usage = [.shaderRead]
+        descriptor.storageMode = .shared
+        guard let texture = AppServices.shared.device.makeTexture(descriptor: descriptor) else { return nil }
+        data.withUnsafeBytes { buffer in
+            texture.replace(region: MTLRegionMake2D(0, 0, size, size), mipmapLevel: 0, withBytes: buffer.baseAddress!, bytesPerRow: size)
+        }
+        texture.label = "Mask \(surface.name)"
+        maskTextureCache[surface.id] = (surface.masks, texture)
+        return texture
     }
 
     /// ドラッグ中の一時的な更新。Undo には載せない。確定時に `updateSurface` を呼ぶ。

@@ -3,10 +3,11 @@ import MetalKit
 import simd
 import KasaneCore
 
-/// シェーダー側 `QuadVertex` と同じレイアウト (float2 + float3 = 32 bytes)。
+/// シェーダー側 `QuadVertex` と同じレイアウト (float2 + float3 + float3 = 48 bytes)。
 struct QuadVertex {
     var position: SIMD2<Float>
     var texcoord: SIMD3<Float>
+    var paramcoord: SIMD3<Float>
 }
 
 /// シェーダー側 `OverlayVertex` と同じレイアウト (float2 + float4 = 32 bytes)。
@@ -27,6 +28,8 @@ struct SurfaceDrawItem {
     var texture: MTLTexture
     var flippedVertically: Bool
     var opacity: Float
+    /// 面のパラメータ空間のカバレッジ (R8)。nil なら全面を描く。
+    var maskTexture: MTLTexture?
 }
 
 /// エディタ用のオーバーレイ。
@@ -38,6 +41,11 @@ struct OverlaySpec {
     /// ハンドルを描く Quad (選択中のもの)。
     var handlesQuad: Quad?
     var highlightedCorner: Int?
+    /// マスクの多角形 (閉じて描く)。
+    var maskPolygons: [[SIMD2<Double>]] = []
+    /// 編集中のマスクの点。
+    var maskHandles: [SIMD2<Double>] = []
+    var highlightedMaskPoint: Int?
 }
 
 /// サーフェス群をテクスチャ付きで透視ワープ描画し、必要ならアウトラインとハンドルを重ねる。
@@ -48,7 +56,10 @@ final class QuadRenderer {
     private let quadPipeline: MTLRenderPipelineState
     private let overlayPipeline: MTLRenderPipelineState
     private let sampler: MTLSamplerState
+    /// マスクが無い面に束ねる 1×1 の白。
+    private let whiteTexture: MTLTexture
 
+    private static let maskColor = SIMD4<Float>(0.35, 0.9, 1.0, 1.0)
     private static let selectedColor = SIMD4<Float>(1.0, 0.62, 0.12, 1.0)
     private static let unselectedColor = SIMD4<Float>(0.75, 0.55, 0.25, 0.7)
     private static let highlightColor = SIMD4<Float>(1.0, 1.0, 1.0, 1.0)
@@ -108,6 +119,17 @@ final class QuadRenderer {
             throw RendererError.defaultLibraryMissing
         }
         self.sampler = sampler
+
+        let whiteDescriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r8Unorm, width: 1, height: 1, mipmapped: false)
+        whiteDescriptor.usage = [.shaderRead]
+        whiteDescriptor.storageMode = .shared
+        guard let white = device.makeTexture(descriptor: whiteDescriptor) else {
+            throw RendererError.defaultLibraryMissing
+        }
+        var pixel: UInt8 = 255
+        white.replace(region: MTLRegionMake2D(0, 0, 1, 1), mipmapLevel: 0, withBytes: &pixel, bytesPerRow: 1)
+        white.label = "White"
+        whiteTexture = white
     }
 
     /// - Parameters:
@@ -144,13 +166,19 @@ final class QuadRenderer {
             inputCrop: item.inputCrop,
             flippedVertically: item.flippedVertically
         )
+        let paramcoords = Homography.homogeneousTextureCoordinates(
+            outputQuad: item.outputQuad,
+            inputCrop: .unitSquare
+        )
         let corners = item.outputQuad.corners
         func vertex(_ index: Int) -> QuadVertex {
             let p = corners[index]
             let t = texcoords[index]
+            let m = paramcoords[index]
             return QuadVertex(
                 position: SIMD2(Float(p.x), Float(p.y)),
-                texcoord: SIMD3(Float(t.x), Float(t.y), Float(t.z))
+                texcoord: SIMD3(Float(t.x), Float(t.y), Float(t.z)),
+                paramcoord: SIMD3(Float(m.x), Float(m.y), Float(m.z))
             )
         }
 
@@ -161,6 +189,7 @@ final class QuadRenderer {
         encoder.setRenderPipelineState(quadPipeline)
         encoder.setVertexBytes(&vertices, length: MemoryLayout<QuadVertex>.stride * vertices.count, index: 0)
         encoder.setFragmentTexture(item.texture, index: 0)
+        encoder.setFragmentTexture(item.maskTexture ?? whiteTexture, index: 1)
         encoder.setFragmentSamplerState(sampler, index: 0)
         encoder.setFragmentBytes(&opacity, length: MemoryLayout<Float>.size, index: 0)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: vertices.count)
@@ -188,6 +217,27 @@ final class QuadRenderer {
             }
             encoder.setVertexBytes(&outline, length: MemoryLayout<OverlayVertex>.stride * outline.count, index: 0)
             encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: outline.count)
+        }
+
+        // マスクの多角形
+        for polygon in overlay.maskPolygons where polygon.count >= 2 {
+            var line = (polygon + [polygon[0]]).map {
+                OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.maskColor)
+            }
+            encoder.setVertexBytes(&line, length: MemoryLayout<OverlayVertex>.stride * line.count, index: 0)
+            encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: line.count)
+        }
+        if !overlay.maskHandles.isEmpty {
+            var handles = overlay.maskHandles.enumerated().map { index, p in
+                OverlayVertex(
+                    position: SIMD2(Float(p.x), Float(p.y)),
+                    color: index == overlay.highlightedMaskPoint ? Self.highlightColor : Self.maskColor
+                )
+            }
+            pointSize = 8 * scale
+            encoder.setVertexBytes(&handles, length: MemoryLayout<OverlayVertex>.stride * handles.count, index: 0)
+            encoder.setVertexBytes(&pointSize, length: MemoryLayout<Float>.size, index: 1)
+            encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: handles.count)
         }
 
         // ハンドル
@@ -220,7 +270,8 @@ extension MappingState {
                 inputCrop: surface.inputCrop,
                 texture: texture,
                 flippedVertically: surface.isFlippedVertically,
-                opacity: Float(surface.opacity)
+                opacity: Float(surface.opacity),
+                maskTexture: maskTexture(for: surface)
             )
         }
     }

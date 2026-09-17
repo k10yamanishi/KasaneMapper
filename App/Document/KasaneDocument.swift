@@ -222,6 +222,17 @@ final class KasaneDocument: NSDocument {
         outputManager.closeAll()
     }
 
+    /// マスク編集モードの切り替え。マスクが無ければ新しいマスクを描き始める。
+    @objc func toggleMaskEditing(_ sender: Any?) {
+        if state.activeMaskIndex != nil {
+            state.endMaskEditing()
+        } else if let surface = state.selectedSurface, !surface.masks.isEmpty {
+            state.beginMaskEditing(maskIndex: 0)
+        } else {
+            state.beginNewMask()
+        }
+    }
+
     override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
         let selected = state.selectedSurface
         switch item.action {
@@ -229,6 +240,9 @@ final class KasaneDocument: NSDocument {
             (item as? NSMenuItem)?.state = (selected?.isFlippedVertically ?? false) ? .on : .off
             return selected != nil
         case #selector(useTestPattern(_:)):
+            return selected != nil
+        case #selector(toggleMaskEditing(_:)):
+            (item as? NSMenuItem)?.state = state.activeMaskIndex != nil ? .on : .off
             return selected != nil
         case #selector(deleteSurface(_:)):
             return selected != nil && state.surfaces.count > 1

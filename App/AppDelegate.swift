@@ -177,6 +177,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         surfaceMenu.addItem(withTitle: L("Reset Corners"), action: #selector(MappingCanvasView.resetQuad(_:)), keyEquivalent: "r")
         let resetCrop = surfaceMenu.addItem(withTitle: L("Reset Crop"), action: #selector(InputCanvasView.resetCrop(_:)), keyEquivalent: "r")
         resetCrop.keyEquivalentModifierMask = [.command, .shift]
+        surfaceMenu.addItem(.separator())
+        let maskItem = surfaceMenu.addItem(withTitle: L("Edit Mask"), action: #selector(KasaneDocument.toggleMaskEditing(_:)), keyEquivalent: "m")
+        maskItem.keyEquivalentModifierMask = [.command, .shift]
         let surfaceItem = NSMenuItem()
         surfaceItem.submenu = surfaceMenu
         mainMenu.addItem(surfaceItem)

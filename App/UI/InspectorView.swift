@@ -9,6 +9,7 @@ struct InspectorView: View {
     @State private var nameDraft = ""
     @State private var opacityDragStart: Surface?
     @State private var volumeDragStart: MediaSource?
+    @State private var featherDragStart: Surface?
     @State private var audioDevices: [AudioOutputDevice] = []
 
     private var state: MappingState { observation.state }
@@ -162,6 +163,75 @@ struct InspectorView: View {
                     Text("Registered outputs and connected displays. Turn the fullscreen window on or off from the Output menu.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                }
+
+                Section("Masks") {
+                    ForEach(Array(surface.masks.enumerated()), id: \.offset) { index, mask in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text("Mask \(index + 1)")
+                                if !mask.isUsable {
+                                    Text("(needs 3+ points)")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Button(state.activeMaskIndex == index ? "Done" : "Edit") {
+                                    if state.activeMaskIndex == index {
+                                        state.endMaskEditing()
+                                    } else {
+                                        state.beginMaskEditing(maskIndex: index)
+                                    }
+                                }
+                                .buttonStyle(.bordered)
+                                .controlSize(.small)
+                                Button(role: .destructive) {
+                                    state.deleteMask(at: index)
+                                } label: {
+                                    Image(systemName: "trash")
+                                }
+                                .buttonStyle(.borderless)
+                                .help("Delete Mask")
+                            }
+                            Toggle("Invert", isOn: Binding(
+                                get: { mask.isInverted },
+                                set: { value in
+                                    state.updateSelectedSurface(actionName: L("Invert Mask")) { $0.masks[index].isInverted = value }
+                                }
+                            ))
+                            HStack {
+                                Text("Feather")
+                                Slider(
+                                    value: Binding(
+                                        get: { mask.feather },
+                                        set: { value in
+                                            var updated = surface
+                                            updated.masks[index].feather = value
+                                            state.previewSurface(updated)
+                                        }
+                                    ),
+                                    in: 0...0.2,
+                                    onEditingChanged: { editing in
+                                        if editing {
+                                            featherDragStart = state.selectedSurface
+                                        } else if let start = featherDragStart, let current = state.selectedSurface, current.id == start.id {
+                                            state.updateSurface(current, undoingFrom: start, actionName: L("Change Feather"))
+                                            featherDragStart = nil
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    Button("Draw New Mask") {
+                        state.beginNewMask()
+                    }
+                    if state.activeMaskIndex != nil {
+                        Text("Click in the output pane to add points. Drag points to move them, Delete removes one, Return finishes.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
 
                 Section("Geometry") {
