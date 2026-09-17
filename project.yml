@@ -1,0 +1,51 @@
+name: KasaneMapper
+
+options:
+  bundleIdPrefix: com.kasanemapper
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+    ENABLE_HARDENED_RUNTIME: YES
+
+packages:
+  KasaneCore:
+    path: Packages/KasaneCore
+
+targets:
+  KasaneMapper:
+    type: application
+    platform: macOS
+    sources:
+      - path: App
+        excludes:
+          - "Info.plist"
+    dependencies:
+      - package: KasaneCore
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleName: Kasane Mapper
+        CFBundleDisplayName: Kasane Mapper
+        CFBundleShortVersionString: "0.1.0"
+        CFBundleVersion: "1"
+        NSPrincipalClass: NSApplication
+        NSHighResolutionCapable: true
+        LSApplicationCategoryType: public.app-category.video
+        NSHumanReadableCopyright: "© 2026 Kasane Mapper"
+    settings:
+      base:
+        PRODUCT_NAME: "Kasane Mapper"
+        PRODUCT_BUNDLE_IDENTIFIER: com.kasanemapper.app
+        MTL_ENABLE_DEBUG_INFO: INCLUDE_SOURCE
+        MTL_FAST_MATH: YES
+    scheme:
+      testTargets:
+        - package: KasaneCore/KasaneCoreTests

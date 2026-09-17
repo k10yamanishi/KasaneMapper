@@ -1,0 +1,117 @@
+# Kasane Mapper 制作方針
+
+最終更新: 2026-09-17
+
+## 1. 概要と決定事項
+
+- **プロダクト**: macOS 向けプロジェクションマッピングソフト。MadMapper 相当の機能を段階的に実装する。
+- **名前**: Kasane Mapper（重ね）。サーフェスやメディアを「重ねる」操作と、襲の色目（重ね色）に由来。
+  - フォルダ名 / Xcode プロジェクト名 / スキーム名: `KasaneMapper`
+  - 表示名: `Kasane Mapper`
+  - バンドル ID の仮置き: `com.kasanemapper.app`（正式なドメインが決まったら変更）
+- **対象環境**: Apple Silicon Mac、macOS 14 以降。Intel は非対応。
+- **配布形態**: Mac App Store ではなく Developer ID + 公証の DMG 配布。Syphon や全画面制御がサンドボックスと相性が悪いため。
+- **開発言語 / 描画**: Swift 6 + Metal。キャンバスは AppKit、パネル類は SwiftUI。
+
+## 2. ゴールとスコープ
+
+最初のゴールは「自分の現場で使える MVP」。MadMapper の全機能を最初から追わず、以下の順で積み上げる。
+
+| フェーズ | 内容 | 完了条件 |
+| --- | --- | --- |
+| Phase 0 PoC | Quad の 4 隅ドラッグワープ、外部ディスプレイ全画面、動画と Syphon のテクスチャ化 | 実プロジェクターで四角を合わせられる |
+| Phase 1 MVP | 画像 / 動画 / Syphon / テストパターン入力、Quad サーフェス、複数ディスプレイ出力、保存と読込、Undo、Input / Output 2 ペイン UI、矢印キー微調整 | 1 案件を Kasane Mapper だけで回せる |
+| Phase 2 | グリッド / ベジェのメッシュワープ、ポリゴンマスク、色補正とブレンドモード、エッジブレンド、NDI、カメラ、HAP、Syphon 出力 | 複数プロジェクターの現場に耐える |
+| Phase 3 | ISF / シェーダー素材、OSC / MIDI ラーン、キューとシーンのフェード、DMX / LED マッピング、カメラを使った自動キャリブレーション | MadMapper の主要機能をカバー |
+
+## 3. 技術選定
+
+### 言語・フレームワーク
+
+- **Swift 6 + Metal** をネイティブで使う。
+- マッピングキャンバスは `MTKView`（AppKit の `NSView`）。マウス操作の精度と高頻度の再描画が必要なため。
+- インスペクタやメディアライブラリなどのパネルは SwiftUI。`NSHostingView` で AppKit に埋め込む。
+- 代替案として openFrameworks を検討したが、macOS では OpenGL が非推奨で UI の作り込みも難しいため見送り。
+
+### 要素技術
+
+| 用途 | 採用技術 | 備考 |
+| --- | --- | --- |
+| 動画再生 | AVFoundation + `CVMetalTextureCache` | ハードウェアデコード、ゼロコピーでテクスチャ化 |
+| HAP コーデック | HapInAVFoundation (Vidvox, BSD) | Phase 2。業界標準なので必須 |
+| Syphon 入出力 | Syphon Framework (BSD) | Metal 対応済み |
+| NDI | NDI SDK (C API) | EULA とロゴ表記要件を確認 |
+| カメラ | AVCaptureSession | Phase 2 |
+| OSC | Network.framework で自前実装、または OSCKit | Phase 3 |
+| MIDI | CoreMIDI | Phase 3 |
+| DMX / Art-Net | UDP 自前実装 | Phase 3 |
+| ジェネレーティブ素材 | 独自 Metal シェーダー。ISF は SPIRV-Cross で MSL へ変換 | Phase 3 |
+| 自動更新 | Sparkle (MIT) | 配布時 |
+| プロジェクト保存 | `Codable` → JSON、メディアは相対パス参照 | |
+| Undo | `NSUndoManager` | |
+| Xcode プロジェクト生成 | XcodeGen (`project.yml`) | `.xcodeproj` は Git 管理しない |
+
+## 4. アーキテクチャ
+
+パイプラインは Source → Surface → Output の 3 層。
+
+```
+Sources  (毎フレーム MTLTexture を供給: 画像 / 動画 / Syphon / NDI / カメラ / テストパターン)
+   │
+Surfaces (形状 + ワープ + 入力クロップ + マスク + 色補正 + 不透明度 + 重ね順。Source と Output を ID で参照)
+   │
+Outputs  (ディスプレイ 1 台につき NSWindow 1 枚 + CAMetalLayer。属する Surface を z 順で描く)
+```
+
+- **Source**: プロトコルで抽象化し、`texture(at:)` のような形で現在フレームを返す。
+- **Surface**: 形状は Quad から始め、Mesh / Circle / Triangle を追加。入力側のクロップは Source の UV 空間で持つ。
+- **Output**: ディスプレイは UUID (`CGDisplayCreateUUIDFromDisplayID`) で記憶し、再接続に耐える。出力ウィンドウごとに `CADisplayLink` を持ち、リフレッシュレート差に対応。
+- **エディタ**: MadMapper と同じ Input / Output の 2 ペイン。左で入力素材のクロップ、右で出力側のワープを編集。
+- **モジュール分割**:
+  - `KasaneCore`（Swift Package）: データモデルと数学。AppKit / Metal に依存しない純粋 Swift。テスト対象。
+  - `KasaneMapper`（App ターゲット）: AppKit / Metal / SwiftUI。レンダリングと UI。
+  - 将来: `KasaneSources`（入力デバイス群）、`KasaneControl`（OSC / MIDI / DMX）。
+
+## 5. 数学まわりのメモ
+
+- **透視ワープ**: 単位正方形 → 4 点のホモグラフィ `H` を Heckbert の閉形式で求める（`KasaneCore.Homography`）。
+  頂点シェーダーへは `H⁻¹ · (x, y, 1) = (u·w, v·w, w)` を同次テクスチャ座標として渡し、フラグメントで `uv = tc.xy / tc.z`。
+  単純な 2 三角形 + 線形 UV では対角線に沿って歪むので、この方式を守る。
+- **メッシュワープ**: 制御点グリッドを Catmull-Rom または双三次ベジェで評価して密なメッシュに落とす。
+- **マスク**: ポリゴンをステンシルに描くか、マスクテクスチャに描いてフラグメントで乗算。
+- **エッジブレンド**: 出力段でガンマ補正済みのランプを掛ける。
+
+## 6. 先に潰す難所
+
+1. 全画面出力が Dock / メニューバー / Spaces に負ける問題。`NSWindow.Level` と `collectionBehavior` の組み合わせを PoC で確定させる。
+2. ディスプレイごとのリフレッシュレート差。出力ごとの `CADisplayLink`。
+3. 動画のフレーム供給と描画ループの同期。`AVPlayerItemVideoOutput` のポーリング方式で開始。
+4. Metal のテスト。数学は純粋関数として `KasaneCore` に置いてユニットテスト、描画はスナップショット比較。
+5. ライセンス確認: NDI SDK EULA、Syphon / HAP は BSD、Sparkle は MIT。
+
+## 7. 参考にする OSS
+
+- ofxPiMapper (openFrameworks, MIT): データモデルと操作感。
+- MapMap (Qt, GPL): Input / Output 2 ペインの実装例。コードは参照のみ、流用しない。
+- Splash (C++, GPL): 複数プロジェクターのブレンド処理。同上。
+
+## 8. 開発環境
+
+- プロジェクトの場所: `~/Developer/KasaneMapper`（iCloud 同期外。書類フォルダには置かない）。
+- Xcode 26.x、Swift 6.3、macOS 26。Metal Toolchain は `xcodebuild -downloadComponent MetalToolchain` で別途取得。
+- XcodeGen 2.46 (`brew install xcodegen`)。
+- セットアップ手順は `README.md` を参照。
+
+## 9. 未決事項
+
+- 正式なバンドル ID とドメイン。
+- LED / DMX 機能の優先度（Phase 3 のまま後回しでよいか）。
+- 自動キャリブレーション（構造化光）を本当にやるか。
+- UI の見た目の方向性。ダーク基調で MadMapper と差別化したい。
+
+## 10. 直近のタスク
+
+1. Phase 0: 四隅ワープ付きキャンバス（雛形に含む）。
+2. Phase 0: 外部ディスプレイへの全画面出力ウィンドウ。
+3. Phase 0: AVFoundation の動画をテクスチャ化して Quad に貼る。
+4. Phase 0: Syphon クライアントの組み込み。
