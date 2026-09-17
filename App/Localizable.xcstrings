@@ -421,12 +421,32 @@
         }
       }
     },
+    "Move Crop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クロップの移動"
+          }
+        }
+      }
+    },
     "Move Crop Corner": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "クロップの角の移動"
+          }
+        }
+      }
+    },
+    "Move Surface": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーフェスの移動"
           }
         }
       }
@@ -511,12 +531,32 @@
         }
       }
     },
+    "Nudge Crop": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クロップの微調整"
+          }
+        }
+      }
+    },
     "Nudge Crop Corner": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "クロップの角の微調整"
+          }
+        }
+      }
+    },
+    "Nudge Surface": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーフェスの微調整"
           }
         }
       }

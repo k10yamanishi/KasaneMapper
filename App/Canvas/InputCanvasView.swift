@@ -13,6 +13,8 @@ final class InputCanvasView: MTKView, MappingStateObserver {
     private var draggingCorner: Int?
     private var hoveredCorner: Int?
     private var dragStartSurface: Surface?
+    private var isMovingCrop = false
+    private var lastDragPoint: CGPoint = .zero
 
     /// ハンドルの当たり判定半径 (ポイント)。
     private let hitRadius: CGFloat = 14
@@ -103,27 +105,62 @@ final class InputCanvasView: MTKView, MappingStateObserver {
         if let index = cornerIndex(of: crop, near: point) {
             draggingCorner = index
             dragStartSurface = state.selectedSurface
-            needsDisplay = true
+        } else if crop.contains(ndc(from: point)) {
+            // 枠の内側を掴んだら全体を動かす
+            isMovingCrop = true
+            dragStartSurface = state.selectedSurface
+            lastDragPoint = point
+            NSCursor.closedHand.set()
         }
+        needsDisplay = true
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let index = draggingCorner, var surface = state.selectedSurface, let fit = currentFit else { return }
+        guard var surface = state.selectedSurface, let fit = currentFit else { return }
         let point = convert(event.locationInWindow, from: nil)
-        var uv = uv(fromNDC: ndc(from: point), fit: fit)
-        uv.x = min(max(uv.x, 0), 1)
-        uv.y = min(max(uv.y, 0), 1)
-        surface.inputCrop[index] = uv
-        state.previewSurface(surface)
+
+        if let index = draggingCorner {
+            var uv = uv(fromNDC: ndc(from: point), fit: fit)
+            uv.x = min(max(uv.x, 0), 1)
+            uv.y = min(max(uv.y, 0), 1)
+            surface.inputCrop[index] = uv
+            state.previewSurface(surface)
+        } else if isMovingCrop {
+            let delta = uv(fromNDC: ndc(from: point), fit: fit) - uv(fromNDC: ndc(from: lastDragPoint), fit: fit)
+            lastDragPoint = point
+            surface.inputCrop = Self.translate(surface.inputCrop, by: delta)
+            state.previewSurface(surface)
+        }
     }
 
     override func mouseUp(with event: NSEvent) {
         if let start = dragStartSurface, let current = state.selectedSurface, current.id == start.id {
-            state.updateSurface(current, undoingFrom: start, actionName: L("Move Crop Corner"))
+            let actionName = isMovingCrop ? L("Move Crop") : L("Move Crop Corner")
+            state.updateSurface(current, undoingFrom: start, actionName: actionName)
         }
         dragStartSurface = nil
         draggingCorner = nil
+        isMovingCrop = false
+        updateCursor(at: convert(event.locationInWindow, from: nil))
         needsDisplay = true
+    }
+
+    /// クロップ全体を動かす。はみ出さないように移動量を素材の範囲 (0...1) に収める。
+    private static func translate(_ crop: Quad, by delta: SIMD2<Double>) -> Quad {
+        let box = crop.boundingBox
+        let dx = min(max(delta.x, -box.min.x), 1 - box.max.x)
+        let dy = min(max(delta.y, -box.min.y), 1 - box.max.y)
+        return crop.translated(by: SIMD2(dx, dy))
+    }
+
+    private func updateCursor(at point: CGPoint) {
+        if hoveredCorner != nil {
+            NSCursor.crosshair.set()
+        } else if let crop = currentCropNDC, crop.contains(ndc(from: point)) {
+            NSCursor.openHand.set()
+        } else {
+            NSCursor.arrow.set()
+        }
     }
 
     override func mouseMoved(with event: NSEvent) {
@@ -133,6 +170,7 @@ final class InputCanvasView: MTKView, MappingStateObserver {
             hoveredCorner = index
             needsDisplay = true
         }
+        updateCursor(at: point)
     }
 
     override func mouseExited(with event: NSEvent) {
@@ -140,11 +178,11 @@ final class InputCanvasView: MTKView, MappingStateObserver {
             hoveredCorner = nil
             needsDisplay = true
         }
+        NSCursor.arrow.set()
     }
 
     override func keyDown(with event: NSEvent) {
         guard let key = event.charactersIgnoringModifiers?.unicodeScalars.first,
-              let index = draggingCorner ?? hoveredCorner,
               var surface = state.selectedSurface,
               let fit = currentFit
         else {
@@ -164,12 +202,19 @@ final class InputCanvasView: MTKView, MappingStateObserver {
             return
         }
 
-        let current = viewPoint(from: ndc(fromUV: surface.inputCrop[index], fit: fit))
-        var uv = uv(fromNDC: ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y)), fit: fit)
-        uv.x = min(max(uv.x, 0), 1)
-        uv.y = min(max(uv.y, 0), 1)
-        surface.inputCrop[index] = uv
-        state.updateSurface(surface, undoingFrom: state.selectedSurface ?? surface, actionName: L("Nudge Crop Corner"))
+        if let index = draggingCorner ?? hoveredCorner {
+            let current = viewPoint(from: ndc(fromUV: surface.inputCrop[index], fit: fit))
+            var uv = uv(fromNDC: ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y)), fit: fit)
+            uv.x = min(max(uv.x, 0), 1)
+            uv.y = min(max(uv.y, 0), 1)
+            surface.inputCrop[index] = uv
+            state.updateSurface(surface, undoingFrom: state.selectedSurface ?? surface, actionName: L("Nudge Crop Corner"))
+        } else {
+            let origin = viewPoint(from: ndc(fromUV: surface.inputCrop.p0, fit: fit))
+            let moved = uv(fromNDC: ndc(from: CGPoint(x: origin.x + delta.x, y: origin.y + delta.y)), fit: fit)
+            surface.inputCrop = Self.translate(surface.inputCrop, by: moved - surface.inputCrop.p0)
+            state.updateSurface(surface, undoingFrom: state.selectedSurface ?? surface, actionName: L("Nudge Crop"))
+        }
     }
 
     // MARK: - Geometry

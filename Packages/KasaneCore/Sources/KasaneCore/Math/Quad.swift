@@ -71,6 +71,20 @@ public struct Quad: Sendable, Equatable, Codable {
         return p0 + r * t
     }
 
+    /// 全ての頂点を平行移動した四角形。
+    public func translated(by delta: SIMD2<Double>) -> Quad {
+        Quad(p0: p0 + delta, p1: p1 + delta, p2: p2 + delta, p3: p3 + delta)
+    }
+
+    /// 各軸の最小値と最大値。
+    public var boundingBox: (min: SIMD2<Double>, max: SIMD2<Double>) {
+        let c = corners
+        return (
+            SIMD2(c.map(\.x).min()!, c.map(\.y).min()!),
+            SIMD2(c.map(\.x).max()!, c.map(\.y).max()!)
+        )
+    }
+
     /// 点が四角形の内側 (辺上を含む) にあるか。凸四角形を前提とする。
     public func contains(_ point: SIMD2<Double>) -> Bool {
         let c = corners

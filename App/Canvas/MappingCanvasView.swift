@@ -15,6 +15,10 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     private var hoveredCorner: Int?
     /// ドラッグ開始時のサーフェス。確定時に Undo を登録するために持つ。
     private var dragStartSurface: Surface?
+    /// 面の内側を掴んで全体を動かしている最中か。
+    private var isMovingSurface = false
+    /// 直前のドラッグ位置 (ビュー座標)。全体移動の差分に使う。
+    private var lastDragPoint: CGPoint = .zero
 
     /// 動画や画像のファイルがドロップされたときに呼ばれる。
     var onOpenMedia: (@MainActor (URL) -> Void)?
@@ -172,7 +176,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             return
         }
 
-        // 3. 内側クリックで選択 (手前のものを優先)
+        // 3. 内側クリックで選択し、そのままドラッグで全体を動かす (手前のものを優先)
         let ndcPoint = fromStage(ndc(from: point))
         let hit = candidates.reversed().first { surface in
             if case .quad(let quad) = surface.shape {
@@ -182,6 +186,10 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         }
         if let hit {
             state.select(hit.id)
+            isMovingSurface = true
+            dragStartSurface = state.selectedSurface
+            lastDragPoint = point
+            NSCursor.closedHand.set()
         }
         needsDisplay = true
     }
@@ -193,18 +201,28 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let index = draggingCorner, var quad = selectedQuad else { return }
         let point = convert(event.locationInWindow, from: nil)
-        quad[index] = fromStage(ndc(from: point))
-        previewSelectedQuad(quad)
+        guard var quad = selectedQuad else { return }
+
+        if let index = draggingCorner {
+            quad[index] = fromStage(ndc(from: point))
+            previewSelectedQuad(quad)
+        } else if isMovingSurface {
+            let delta = fromStage(ndc(from: point)) - fromStage(ndc(from: lastDragPoint))
+            lastDragPoint = point
+            previewSelectedQuad(quad.translated(by: delta))
+        }
     }
 
     override func mouseUp(with event: NSEvent) {
         if let start = dragStartSurface, let current = state.selectedSurface, current.id == start.id {
-            state.updateSurface(current, undoingFrom: start, actionName: L("Move Corner"))
+            let actionName = isMovingSurface ? L("Move Surface") : L("Move Corner")
+            state.updateSurface(current, undoingFrom: start, actionName: actionName)
         }
         dragStartSurface = nil
         draggingCorner = nil
+        isMovingSurface = false
+        updateCursor(at: convert(event.locationInWindow, from: nil))
         needsDisplay = true
     }
 
@@ -215,12 +233,25 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             hoveredCorner = index
             needsDisplay = true
         }
+        updateCursor(at: point)
     }
 
     override func mouseExited(with event: NSEvent) {
         if hoveredCorner != nil {
             hoveredCorner = nil
             needsDisplay = true
+        }
+        NSCursor.arrow.set()
+    }
+
+    /// ハンドルの上では十字、面の内側では手のひら、それ以外は矢印。
+    private func updateCursor(at point: CGPoint) {
+        if hoveredCorner != nil {
+            NSCursor.crosshair.set()
+        } else if let quad = selectedQuad, quad.contains(fromStage(ndc(from: point))) {
+            NSCursor.openHand.set()
+        } else {
+            NSCursor.arrow.set()
         }
     }
 
@@ -246,12 +277,12 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             break
         }
 
-        guard let index = draggingCorner ?? hoveredCorner, let quad = selectedQuad else {
+        guard let quad = selectedQuad else {
             super.keyDown(with: event)
             return
         }
 
-        // 矢印キーで 1px (Shift で 10px) 微調整。
+        // 矢印キーで 1px (Shift で 10px) 微調整。ハンドルに乗っていればその角、そうでなければ面全体。
         let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
         var delta = CGPoint.zero
         switch Int(key.value) {
@@ -264,10 +295,17 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             return
         }
 
-        let current = viewPoint(from: toStage(quad[index]))
-        var nudged = quad
-        nudged[index] = fromStage(ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y)))
-        state.updateSelectedSurface(actionName: L("Nudge Corner")) { $0.shape = .quad(nudged) }
+        if let index = draggingCorner ?? hoveredCorner {
+            let current = viewPoint(from: toStage(quad[index]))
+            var nudged = quad
+            nudged[index] = fromStage(ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y)))
+            state.updateSelectedSurface(actionName: L("Nudge Corner")) { $0.shape = .quad(nudged) }
+        } else {
+            let origin = viewPoint(from: toStage(quad.p0))
+            let moved = fromStage(ndc(from: CGPoint(x: origin.x + delta.x, y: origin.y + delta.y)))
+            let nudged = quad.translated(by: moved - quad.p0)
+            state.updateSelectedSurface(actionName: L("Nudge Surface")) { $0.shape = .quad(nudged) }
+        }
     }
 
     // MARK: - Drag & Drop
