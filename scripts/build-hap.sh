@@ -21,4 +21,5 @@ xcodebuild -project "$SRC/HapInAVFoundation.xcodeproj" -target HapInAVFoundation
 # プロジェクトは Sparkle をリンクしているが使っていないので、-dead_strip_dylibs で参照を落とす。
 # snappy と squish の dylib は使うので残り、アプリに同梱する。
 echo "Built: $OUT/HapInAVFoundation.framework"
-otool -l "$OUT/HapInAVFoundation.framework/HapInAVFoundation" | grep -A2 "LC_BUILD_VERSION" | grep -E "minos" | sed 's/^ */  /'
+# 情報表示だけなので、見つからなくても失敗にしない
+otool -l "$OUT/HapInAVFoundation.framework/HapInAVFoundation" | grep -A2 "LC_BUILD_VERSION" | grep -E "minos" | sed 's/^ */  /' || true

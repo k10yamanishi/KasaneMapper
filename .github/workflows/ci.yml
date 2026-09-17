@@ -29,10 +29,10 @@ jobs:
           xcodebuild -version
       - name: Install XcodeGen
         run: brew install xcodegen
-      - name: Build Syphon and HAP frameworks
-        run: |
-          scripts/build-syphon.sh
-          scripts/build-hap.sh
+      - name: Build Syphon framework
+        run: scripts/build-syphon.sh
+      - name: Build HAP framework
+        run: scripts/build-hap.sh
       - name: Generate project
         run: xcodegen generate
       - name: Build app

@@ -20,4 +20,5 @@ xcodebuild -project "$SRC/Syphon.xcodeproj" -target Syphon -configuration Releas
   -quiet build
 
 echo "Built: $OUT/Syphon.framework"
-otool -l "$OUT/Syphon.framework/Syphon" | grep -A2 "LC_BUILD_VERSION" | grep -E "minos|sdk" | sed 's/^ */  /'
+# 情報表示だけなので、見つからなくても失敗にしない
+otool -l "$OUT/Syphon.framework/Syphon" | grep -A2 "LC_BUILD_VERSION" | grep -E "minos|sdk" | sed 's/^ */  /' || true
