@@ -11,6 +11,8 @@ final class KasaneDocument: NSDocument {
 
     let state: MappingState
     let outputManager: OutputManager
+    /// SwiftUI 用の監視オブジェクト。
+    let observation: StateObservation
 
     private var isLoading = false
     private var loadWarnings: [String] = []
@@ -22,6 +24,7 @@ final class KasaneDocument: NSDocument {
         let services = AppServices.shared!
         state = MappingState(testPattern: services.testPatternSource)
         outputManager = OutputManager(state: state, renderer: services.renderer)
+        observation = StateObservation(state: state, outputs: outputManager)
         super.init()
 
         state.undoManager = undoManager
@@ -30,8 +33,11 @@ final class KasaneDocument: NSDocument {
             self.updateChangeCount(.changeDone)
         }
         outputManager.onChange = { [weak self] in
-            guard let self, !self.isLoading else { return }
-            self.updateChangeCount(.changeDone)
+            guard let self else { return }
+            self.observation.outputsDidChange()
+            if !self.isLoading {
+                self.updateChangeCount(.changeDone)
+            }
         }
     }
 

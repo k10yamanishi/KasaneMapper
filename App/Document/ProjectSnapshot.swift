@@ -22,10 +22,14 @@ enum ProjectSnapshot {
         }
 
         let outputDisplays = outputs.savedOutputs
+        let outputIDs = Set(outputDisplays.map(\.id))
         let surfaces = state.surfaces.enumerated().map { index, surface -> Surface in
             var saved = surface
             saved.zIndex = index
-            saved.outputID = outputDisplays.first?.id
+            // 存在しない出力への割り当ては「全出力」に戻す
+            if let id = saved.outputID, !outputIDs.contains(id) {
+                saved.outputID = nil
+            }
             return saved
         }
 

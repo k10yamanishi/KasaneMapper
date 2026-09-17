@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import KasaneCore
 
@@ -142,6 +143,29 @@ struct InspectorView: View {
                     }
                 }
 
+                Section("Output") {
+                    Picker("Output", selection: Binding(
+                        get: { surface.outputID },
+                        set: { id in
+                            state.updateSelectedSurface(actionName: "Assign Output") { $0.outputID = id }
+                        }
+                    )) {
+                        Text("All Outputs").tag(UUID?.none)
+                        ForEach(observation.outputs.savedOutputs) { output in
+                            Text(output.name).tag(Optional(output.id))
+                        }
+                        if let id = surface.outputID, observation.outputs.output(id: id) == nil {
+                            Text("Missing Output").tag(Optional(id))
+                        }
+                    }
+                    .labelsHidden()
+                    if observation.outputs.savedOutputs.isEmpty {
+                        Text("Output メニューでディスプレイを開くと、ここで割り当てられます。")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
                 Section("Geometry") {
                     Button("Reset Output Corners") {
                         state.updateSelectedSurface(actionName: "Reset Corners") { $0.shape = .quad(MappingState.defaultQuad) }
@@ -159,6 +183,11 @@ struct InspectorView: View {
     }
 
     private func commitName() {
+        defer {
+            DispatchQueue.main.async {
+                NSApp.keyWindow?.makeFirstResponder(nil)
+            }
+        }
         let trimmed = nameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed != state.selectedSurface?.name else { return }
         state.updateSelectedSurface(actionName: "Rename Surface") { $0.name = trimmed }

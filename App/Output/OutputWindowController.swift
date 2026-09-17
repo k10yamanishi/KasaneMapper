@@ -15,10 +15,13 @@ final class OutputWindow: NSWindow {
 final class OutputView: MTKView, MappingStateObserver {
     private let state: MappingState
     private let renderer: QuadRenderer
+    /// この出力の `OutputDisplay.id`。サーフェスの割り当てと照合する。
+    let outputID: UUID
 
-    init(frame: CGRect, state: MappingState, renderer: QuadRenderer) {
+    init(frame: CGRect, state: MappingState, renderer: QuadRenderer, outputID: UUID) {
         self.state = state
         self.renderer = renderer
+        self.outputID = outputID
         super.init(frame: frame, device: renderer.device)
 
         colorPixelFormat = .bgra8Unorm
@@ -35,7 +38,7 @@ final class OutputView: MTKView, MappingStateObserver {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        renderer.draw(items: state.drawItems(), overlay: nil, in: self)
+        renderer.draw(items: state.drawItems(for: outputID), overlay: nil, in: self)
     }
 
     func mappingStateDidChange(_ state: MappingState) {
@@ -55,9 +58,11 @@ final class OutputView: MTKView, MappingStateObserver {
 @MainActor
 final class OutputWindowController: NSWindowController {
     let display: DisplayInfo
+    let outputID: UUID
 
-    init(display: DisplayInfo, screen: NSScreen, state: MappingState, renderer: QuadRenderer) {
+    init(display: DisplayInfo, outputID: UUID, screen: NSScreen, state: MappingState, renderer: QuadRenderer) {
         self.display = display
+        self.outputID = outputID
 
         let window = OutputWindow(
             contentRect: screen.frame,
@@ -82,7 +87,8 @@ final class OutputWindowController: NSWindowController {
         let view = OutputView(
             frame: NSRect(origin: .zero, size: screen.frame.size),
             state: state,
-            renderer: renderer
+            renderer: renderer,
+            outputID: outputID
         )
         view.autoresizingMask = [.width, .height]
         window.contentView = view

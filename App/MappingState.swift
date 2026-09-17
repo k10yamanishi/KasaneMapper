@@ -34,6 +34,13 @@ final class MappingState {
     private var detachedRuntimes: [UUID: any TextureSource] = [:]
     private(set) var selectedSurfaceID: UUID?
 
+    /// OUTPUT ペインで編集中の出力。nil なら全サーフェスを表示する。保存しない。
+    var editingOutputID: UUID? {
+        didSet {
+            if oldValue != editingOutputID { notifyObservers() }
+        }
+    }
+
     private let observers = NSHashTable<AnyObject>.weakObjects()
 
     init(testPattern: TestPatternSource) {
@@ -66,6 +73,12 @@ final class MappingState {
 
     func index(of surfaceID: UUID) -> Int? {
         surfaces.firstIndex { $0.id == surfaceID }
+    }
+
+    /// その出力に描くサーフェスか。出力が未割り当て (nil) のサーフェスは全出力に描く。
+    func surface(_ surface: Surface, appearsOn outputID: UUID?) -> Bool {
+        guard let outputID else { return true }
+        return surface.outputID == nil || surface.outputID == outputID
     }
 
     func select(_ surfaceID: UUID?) {

@@ -15,6 +15,8 @@ final class OutputManager: NSObject {
 
     /// ユーザー操作で出力の構成が変わったときに呼ばれる。書類の変更フラグに使う。
     var onChange: (@MainActor () -> Void)?
+    /// 出力の構成 (接続状態を含む) が変わったときに投げる。object はこの OutputManager。
+    static let didChangeNotification = Notification.Name("KasaneOutputManagerDidChange")
 
     init(state: MappingState, renderer: QuadRenderer) {
         self.state = state
@@ -46,6 +48,10 @@ final class OutputManager: NSObject {
         desired.values.sorted { $0.name < $1.name }
     }
 
+    func output(id: UUID) -> OutputDisplay? {
+        desired.values.first { $0.id == id }
+    }
+
     // MARK: - User actions
 
     func toggle(_ display: DisplayInfo) {
@@ -57,6 +63,7 @@ final class OutputManager: NSObject {
             openWindow(for: display)
         }
         onChange?()
+        postDidChange()
     }
 
     func closeAll() {
@@ -66,6 +73,7 @@ final class OutputManager: NSObject {
             closeWindow(for: key)
         }
         onChange?()
+        postDidChange()
     }
 
     // MARK: - Persistence
@@ -80,6 +88,7 @@ final class OutputManager: NSObject {
             uniquingKeysWith: { first, _ in first }
         )
         openDesiredConnected()
+        postDidChange()
     }
 
     /// 書類を閉じるときに呼ぶ。ウィンドウだけ閉じ、変更フラグは触らない。
@@ -92,9 +101,12 @@ final class OutputManager: NSObject {
     // MARK: - Windows
 
     private func openWindow(for display: DisplayInfo) {
-        guard controllers[display.key] == nil, let screen = display.screen else { return }
+        guard controllers[display.key] == nil, let screen = display.screen,
+              let output = desired[display.key]
+        else { return }
         let controller = OutputWindowController(
             display: display,
+            outputID: output.id,
             screen: screen,
             state: state,
             renderer: renderer
@@ -129,6 +141,11 @@ final class OutputManager: NSObject {
             }
         }
         openDesiredConnected()
+        postDidChange()
+    }
+
+    private func postDidChange() {
+        NotificationCenter.default.post(name: Self.didChangeNotification, object: self)
     }
 }
 

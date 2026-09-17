@@ -31,6 +31,8 @@ struct SurfaceDrawItem {
 
 /// エディタ用のオーバーレイ。
 struct OverlaySpec {
+    /// 出力の範囲を示す枠。エディタのプレビューで使う。
+    var stage: Quad?
     /// アウトラインを描く Quad と、選択中かどうか。
     var outlines: [(quad: Quad, isSelected: Bool)] = []
     /// ハンドルを描く Quad (選択中のもの)。
@@ -50,6 +52,7 @@ final class QuadRenderer {
     private static let selectedColor = SIMD4<Float>(1.0, 0.62, 0.12, 1.0)
     private static let unselectedColor = SIMD4<Float>(0.75, 0.55, 0.25, 0.7)
     private static let highlightColor = SIMD4<Float>(1.0, 1.0, 1.0, 1.0)
+    private static let stageColor = SIMD4<Float>(0.5, 0.5, 0.55, 0.6)
 
     init(device: MTLDevice, pixelFormat: MTLPixelFormat) throws {
         self.device = device
@@ -168,6 +171,15 @@ final class QuadRenderer {
         var pointSize: Float = 1
         encoder.setVertexBytes(&pointSize, length: MemoryLayout<Float>.size, index: 1)
 
+        // 出力範囲の枠
+        if let stage = overlay.stage {
+            var frame = [stage.p0, stage.p1, stage.p2, stage.p3, stage.p0].map {
+                OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.stageColor)
+            }
+            encoder.setVertexBytes(&frame, length: MemoryLayout<OverlayVertex>.stride * frame.count, index: 0)
+            encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: frame.count)
+        }
+
         // アウトライン。選択中のものは最後に描いて手前に出す。
         for (quad, isSelected) in overlay.outlines.sorted(by: { !$0.isSelected && $1.isSelected }) {
             let color = isSelected ? Self.selectedColor : Self.unselectedColor
@@ -195,19 +207,27 @@ final class QuadRenderer {
 }
 
 extension MappingState {
-    /// 表示中のサーフェスを描画用に並べる (奥から手前)。
-    func drawItems() -> [SurfaceDrawItem] {
+    /// 指定した出力に描くサーフェスを描画用に並べる (奥から手前)。`outputID` が nil なら全サーフェス。
+    /// - Parameter transform: 出力 NDC を描画先の座標に写す (エディタのプレビュー枠用)。
+    func drawItems(for outputID: UUID?, transform: (SIMD2<Double>) -> SIMD2<Double> = { $0 }) -> [SurfaceDrawItem] {
         surfaces.compactMap { surface in
-            guard surface.isVisible, case .quad(let quad) = surface.shape,
+            guard surface.isVisible, self.surface(surface, appearsOn: outputID),
+                  case .quad(let quad) = surface.shape,
                   let texture = texture(for: surface)
             else { return nil }
             return SurfaceDrawItem(
-                outputQuad: quad,
+                outputQuad: quad.mapped(transform),
                 inputCrop: surface.inputCrop,
                 texture: texture,
                 flippedVertically: surface.isFlippedVertically,
                 opacity: Float(surface.opacity)
             )
         }
+    }
+}
+
+extension Quad {
+    func mapped(_ transform: (SIMD2<Double>) -> SIMD2<Double>) -> Quad {
+        Quad(p0: transform(p0), p1: transform(p1), p2: transform(p2), p3: transform(p3))
     }
 }

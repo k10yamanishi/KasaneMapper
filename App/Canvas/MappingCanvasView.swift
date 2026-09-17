@@ -18,6 +18,11 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
     /// 動画ファイルがドロップされたときに呼ばれる。
     var onOpenVideo: (@MainActor (URL) -> Void)?
+    /// 編集中の出力のアスペクト比 (幅 / 高さ)。nil なら 16:9 とみなす。
+    var outputAspectRatio: (@MainActor () -> Double?)?
+
+    /// 出力の枠の周囲に空ける余白 (NDC の比率)。
+    private let stageMargin = 0.95
 
     /// ハンドルの当たり判定半径 (ポイント)。
     private let hitRadius: CGFloat = 14
@@ -54,14 +59,57 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     // MARK: - Drawing
 
     override func draw(_ dirtyRect: NSRect) {
+        let outputID = state.editingOutputID
         var overlay = OverlaySpec()
-        overlay.outlines = state.surfaces.compactMap { surface in
+        overlay.stage = stageQuad
+        overlay.outlines = visibleSurfaces.compactMap { surface in
             guard case .quad(let quad) = surface.shape else { return nil }
-            return (quad, surface.id == state.selectedSurfaceID)
+            return (quad.mapped(toStage), surface.id == state.selectedSurfaceID)
         }
-        overlay.handlesQuad = selectedQuad
+        overlay.handlesQuad = selectedQuad?.mapped(toStage)
         overlay.highlightedCorner = draggingCorner ?? hoveredCorner
-        renderer.draw(items: state.drawItems(), overlay: overlay, in: self)
+        renderer.draw(items: state.drawItems(for: outputID, transform: toStage), overlay: overlay, in: self)
+    }
+
+    // MARK: - Stage (出力範囲のプレビュー枠)
+
+    /// 編集中の出力のアスペクト比で、ビューに収まる枠 (NDC)。
+    private var stageQuad: Quad {
+        let aspect = outputAspectRatio?() ?? (16.0 / 9.0)
+        guard bounds.width > 0, bounds.height > 0 else {
+            return Quad(p0: [-1, 1], p1: [1, 1], p2: [1, -1], p3: [-1, -1])
+        }
+        let viewAspect = Double(bounds.width / bounds.height)
+        var halfWidth = stageMargin
+        var halfHeight = stageMargin
+        if aspect > viewAspect {
+            halfHeight = stageMargin * viewAspect / aspect
+        } else {
+            halfWidth = stageMargin * aspect / viewAspect
+        }
+        return Quad(
+            p0: [-halfWidth, halfHeight],
+            p1: [halfWidth, halfHeight],
+            p2: [halfWidth, -halfHeight],
+            p3: [-halfWidth, -halfHeight]
+        )
+    }
+
+    /// 出力 NDC → ビュー NDC (枠の中に縮める)。
+    private func toStage(_ p: SIMD2<Double>) -> SIMD2<Double> {
+        let stage = stageQuad
+        return SIMD2(p.x * stage.p1.x, p.y * stage.p0.y)
+    }
+
+    /// ビュー NDC → 出力 NDC。
+    private func fromStage(_ p: SIMD2<Double>) -> SIMD2<Double> {
+        let stage = stageQuad
+        return SIMD2(p.x / stage.p1.x, p.y / stage.p0.y)
+    }
+
+    /// 編集中の出力に載っているサーフェス (奥から手前)。
+    private var visibleSurfaces: [Surface] {
+        state.surfaces.filter { state.surface($0, appearsOn: state.editingOutputID) }
     }
 
     override func layout() {
@@ -107,14 +155,17 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
 
+        let candidates = visibleSurfaces
+
         // 1. 選択中のサーフェスのハンドル
-        if let quad = selectedQuad, let index = cornerIndex(of: quad, near: point) {
+        if let selected = state.selectedSurface, candidates.contains(where: { $0.id == selected.id }),
+           let quad = selectedQuad, let index = cornerIndex(of: quad, near: point) {
             beginDrag(corner: index)
             return
         }
 
         // 2. 他のサーフェスのハンドル: 選択してそのままドラッグ
-        for surface in state.surfaces.reversed() where surface.id != state.selectedSurfaceID {
+        for surface in candidates.reversed() where surface.id != state.selectedSurfaceID {
             guard case .quad(let quad) = surface.shape, let index = cornerIndex(of: quad, near: point) else { continue }
             state.select(surface.id)
             beginDrag(corner: index)
@@ -122,8 +173,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         }
 
         // 3. 内側クリックで選択 (手前のものを優先)
-        let ndcPoint = ndc(from: point)
-        let hit = state.surfaces.reversed().first { surface in
+        let ndcPoint = fromStage(ndc(from: point))
+        let hit = candidates.reversed().first { surface in
             if case .quad(let quad) = surface.shape {
                 return quad.contains(ndcPoint)
             }
@@ -144,7 +195,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     override func mouseDragged(with event: NSEvent) {
         guard let index = draggingCorner, var quad = selectedQuad else { return }
         let point = convert(event.locationInWindow, from: nil)
-        quad[index] = ndc(from: point)
+        quad[index] = fromStage(ndc(from: point))
         previewSelectedQuad(quad)
     }
 
@@ -213,9 +264,9 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             return
         }
 
-        let current = viewPoint(from: quad[index])
+        let current = viewPoint(from: toStage(quad[index]))
         var nudged = quad
-        nudged[index] = ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y))
+        nudged[index] = fromStage(ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y)))
         state.updateSelectedSurface(actionName: "Nudge Corner") { $0.shape = .quad(nudged) }
     }
 
@@ -257,10 +308,11 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         )
     }
 
+    /// `quad` は出力 NDC。枠の変換を通してビュー座標で当たり判定する。
     private func cornerIndex(of quad: Quad, near point: CGPoint) -> Int? {
         var best: (index: Int, distance: CGFloat)?
         for (index, corner) in quad.corners.enumerated() {
-            let p = viewPoint(from: corner)
+            let p = viewPoint(from: toStage(corner))
             let d = hypot(p.x - point.x, p.y - point.y)
             if d <= hitRadius, best.map({ d < $0.distance }) ?? true {
                 best = (index, d)

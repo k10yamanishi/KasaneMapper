@@ -5,14 +5,17 @@ import SwiftUI
 ///
 /// 左にサーフェスと素材のサイドバー、中央に Input | Output のキャンバス、右にインスペクタの 3 列構成。
 @MainActor
-final class MainWindowController: NSWindowController, MappingStateObserver, NSToolbarDelegate {
+final class MainWindowController: NSWindowController, MappingStateObserver, NSToolbarDelegate, NSMenuDelegate {
     private let state: MappingState
+    private let outputManager: OutputManager
     private let observation: StateObservation
     private var outputCanvas: MappingCanvasView?
+    private let outputPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
 
     init(document: KasaneDocument) {
         state = document.state
-        observation = StateObservation(state: document.state)
+        outputManager = document.outputManager
+        observation = document.observation
 
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1400, height: 800),
@@ -37,6 +40,10 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         outputCanvas.onOpenVideo = { [weak document] url in
             document?.loadVideo(url: url)
         }
+        outputCanvas.outputAspectRatio = { [weak self] in
+            guard let self, let id = self.state.editingOutputID, let output = self.outputManager.output(id: id) else { return nil }
+            return Double(output.pixelWidth) / Double(max(output.pixelHeight, 1))
+        }
         self.outputCanvas = outputCanvas
 
         let editorSplit = NSSplitViewController()
@@ -45,7 +52,13 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         let inputItem = NSSplitViewItem(viewController: PaneViewController(title: "INPUT", canvas: inputCanvas))
         inputItem.canCollapse = true
         inputItem.minimumThickness = 200
-        let outputItem = NSSplitViewItem(viewController: PaneViewController(title: "OUTPUT", canvas: outputCanvas))
+        outputPopUp.controlSize = .small
+        outputPopUp.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        outputPopUp.menu?.delegate = self
+        outputPopUp.target = self
+        outputPopUp.action = #selector(selectEditingOutput(_:))
+        rebuildOutputPopUp()
+        let outputItem = NSSplitViewItem(viewController: PaneViewController(title: "OUTPUT", canvas: outputCanvas, accessory: outputPopUp))
         outputItem.canCollapse = true
         outputItem.minimumThickness = 300
         editorSplit.addSplitViewItem(inputItem)
@@ -73,6 +86,12 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         window.makeFirstResponder(outputCanvas)
 
         state.addObserver(self)
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(outputsDidChange(_:)),
+            name: OutputManager.didChangeNotification,
+            object: outputManager
+        )
     }
 
     @available(*, unavailable)
@@ -94,6 +113,43 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
 
     func mappingStateDidChange(_ state: MappingState) {
         synchronizeWindowTitleWithDocumentName()
+        syncOutputPopUpSelection()
+    }
+
+    // MARK: - Output selection (OUTPUT ペインの見出し)
+
+    @objc private func outputsDidChange(_ notification: Notification) {
+        // 編集中の出力が消えたら「全出力」に戻す
+        if let id = state.editingOutputID, outputManager.output(id: id) == nil {
+            state.editingOutputID = nil
+        }
+        rebuildOutputPopUp()
+        outputCanvas?.needsDisplay = true
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        rebuildOutputPopUp()
+    }
+
+    private func rebuildOutputPopUp() {
+        outputPopUp.removeAllItems()
+        outputPopUp.addItem(withTitle: "All Outputs")
+        for output in outputManager.savedOutputs {
+            outputPopUp.addItem(withTitle: "\(output.name)  \(output.pixelWidth)×\(output.pixelHeight)")
+            outputPopUp.lastItem?.representedObject = output.id
+        }
+        syncOutputPopUpSelection()
+    }
+
+    private func syncOutputPopUpSelection() {
+        let index = outputPopUp.itemArray.firstIndex { ($0.representedObject as? UUID) == state.editingOutputID } ?? 0
+        if outputPopUp.indexOfSelectedItem != index {
+            outputPopUp.selectItem(at: index)
+        }
+    }
+
+    @objc private func selectEditingOutput(_ sender: NSPopUpButton) {
+        state.editingOutputID = sender.selectedItem?.representedObject as? UUID
     }
 
     // MARK: - Toolbar

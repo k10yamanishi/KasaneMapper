@@ -5,10 +5,13 @@ import AppKit
 final class PaneViewController: NSViewController {
     private let headerTitle: String
     private let canvas: NSView
+    private let accessory: NSView?
 
-    init(title: String, canvas: NSView) {
+    /// - Parameter accessory: 見出しの右端に置く部品 (出力の選択など)。
+    init(title: String, canvas: NSView, accessory: NSView? = nil) {
         self.headerTitle = title
         self.canvas = canvas
+        self.accessory = accessory
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -30,17 +33,27 @@ final class PaneViewController: NSViewController {
         container.addSubview(header)
         container.addSubview(canvas)
 
-        NSLayoutConstraint.activate([
+        var constraints = [
             header.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 10),
-            header.topAnchor.constraint(equalTo: container.topAnchor, constant: 6),
-            header.heightAnchor.constraint(equalToConstant: 16),
+            header.centerYAnchor.constraint(equalTo: container.topAnchor, constant: 14),
 
-            canvas.topAnchor.constraint(equalTo: header.bottomAnchor, constant: 6),
+            canvas.topAnchor.constraint(equalTo: container.topAnchor, constant: 28),
             canvas.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             canvas.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             canvas.bottomAnchor.constraint(equalTo: container.bottomAnchor),
-        ])
+        ]
 
+        if let accessory {
+            accessory.translatesAutoresizingMaskIntoConstraints = false
+            container.addSubview(accessory)
+            constraints += [
+                accessory.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -8),
+                accessory.centerYAnchor.constraint(equalTo: header.centerYAnchor),
+                accessory.leadingAnchor.constraint(greaterThanOrEqualTo: header.trailingAnchor, constant: 8),
+            ]
+        }
+
+        NSLayoutConstraint.activate(constraints)
         view = container
     }
 }

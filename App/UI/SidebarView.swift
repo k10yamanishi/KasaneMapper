@@ -168,7 +168,13 @@ private struct SurfaceRow: View {
     }
 
     private func commitRename() {
-        defer { isEditing = false }
+        defer {
+            isEditing = false
+            // 編集欄にフォーカスが残ると Edit > Undo が欄側の Undo を見てしまうので、ウィンドウに戻す
+            DispatchQueue.main.async {
+                NSApp.keyWindow?.makeFirstResponder(nil)
+            }
+        }
         let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, trimmed != surface.name else { return }
         var updated = surface
