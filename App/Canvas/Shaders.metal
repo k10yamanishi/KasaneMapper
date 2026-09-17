@@ -1,7 +1,7 @@
 #include <metal_stdlib>
 using namespace metal;
 
-// MARK: - Quad (透視ワープ)
+// MARK: - Surface (透視ワープ)
 
 struct QuadVertex {
     float2 position;   // NDC
@@ -24,10 +24,13 @@ vertex QuadVaryings quad_vertex(uint vid [[vertex_id]],
 
 fragment float4 quad_fragment(QuadVaryings in [[stage_in]],
                               texture2d<float> source [[texture(0)]],
-                              sampler smp [[sampler(0)]]) {
+                              sampler smp [[sampler(0)]],
+                              constant float &opacity [[buffer(0)]]) {
     // w で割ることで射影的に正しい UV になる。
     float2 uv = in.texcoord.xy / in.texcoord.z;
-    return source.sample(smp, uv);
+    float4 color = source.sample(smp, uv);
+    color.a *= opacity;
+    return color;
 }
 
 // MARK: - Overlay (アウトラインとハンドル)

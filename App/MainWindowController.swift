@@ -43,8 +43,12 @@ final class MainWindowController: NSWindowController, MappingStateObserver {
     }
 
     override func windowTitle(forDocumentDisplayName displayName: String) -> String {
-        var title = "\(displayName) – \(state.source.displayName)"
-        if state.source.isPaused {
+        var title = displayName
+        if let surface = state.selectedSurface {
+            let sourceName = surface.sourceID.flatMap { state.source(id: $0)?.name } ?? "No Source"
+            title += " – \(surface.name): \(sourceName)"
+        }
+        if state.isPlaybackPaused {
             title += " (Paused)"
         }
         return title

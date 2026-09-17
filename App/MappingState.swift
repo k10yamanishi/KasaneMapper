@@ -1,4 +1,5 @@
 import Foundation
+import Metal
 import KasaneCore
 
 /// 状態変化の通知を受け取る側。弱参照で保持されるので登録解除は不要。
@@ -7,9 +8,9 @@ protocol MappingStateObserver: AnyObject {
     func mappingStateDidChange(_ state: MappingState)
 }
 
-/// 1 つの書類の編集状態。エディタと出力ウィンドウが共有する。
+/// 1 つの書類の編集状態。サーフェス一覧、素材ライブラリ、選択を持つ。
 ///
-/// Quad と反転は Undo に載せ、素材の差し替えは Undo に載せずに書類の変更フラグだけ立てる。
+/// サーフェスの編集は Undo に載せ、素材ライブラリへの追加は Undo に載せずに変更フラグだけ立てる。
 @MainActor
 final class MappingState {
     static let defaultQuad = Quad(
@@ -21,34 +22,26 @@ final class MappingState {
 
     /// Undo の登録先。書類が持つ UndoManager を差し込む。
     weak var undoManager: UndoManager?
-    /// Undo に載せない変更 (素材の差し替えなど) が起きたときに呼ばれる。
+    /// Undo に載せない変更 (素材の追加など) が起きたときに呼ばれる。
     var onNonUndoableChange: (@MainActor () -> Void)?
 
-    /// 出力 NDC 上の 4 隅。
-    private(set) var quad: Quad = MappingState.defaultQuad {
-        didSet { notifyObservers() }
-    }
-
-    /// 素材を上下反転して貼るか。OpenGL 由来の Syphon サーバーなどで使う。
-    private(set) var flipVertically = false {
-        didSet { notifyObservers() }
-    }
-
-    /// Quad に貼る素材。差し替えると前の素材は停止される。
-    var source: any TextureSource {
-        didSet {
-            if oldValue !== source {
-                oldValue.stop()
-            }
-            notifyObservers()
-            onNonUndoableChange?()
-        }
-    }
+    /// 描画順 (奥から手前)。保存時は添字を zIndex にする。
+    private(set) var surfaces: [Surface] = []
+    /// 素材ライブラリ。
+    private(set) var sources: [MediaSource] = []
+    private var runtimeSources: [UUID: any TextureSource] = [:]
+    private(set) var selectedSurfaceID: UUID?
 
     private let observers = NSHashTable<AnyObject>.weakObjects()
 
-    init(initialSource: any TextureSource) {
-        source = initialSource
+    init(testPattern: TestPatternSource) {
+        let media = MediaSource(name: "Test Pattern", kind: .testPattern)
+        sources = [media]
+        runtimeSources[media.id] = testPattern
+
+        let surface = Surface(name: "Surface 1", sourceID: media.id, shape: .quad(Self.defaultQuad))
+        surfaces = [surface]
+        selectedSurfaceID = surface.id
     }
 
     func addObserver(_ observer: MappingStateObserver) {
@@ -59,64 +52,195 @@ final class MappingState {
         observers.remove(observer)
     }
 
-    // MARK: - Quad
+    // MARK: - Surfaces
 
-    /// ドラッグ中の一時的な更新。Undo には載せない。確定時に `applyQuad` を呼ぶ。
-    func previewQuad(_ newQuad: Quad) {
-        if quad != newQuad {
-            quad = newQuad
-        }
+    var selectedSurface: Surface? {
+        selectedSurfaceID.flatMap { surface(id: $0) }
     }
 
-    /// Quad を確定し、`oldQuad` へ戻す Undo を登録する。
-    func applyQuad(_ newQuad: Quad, undoingFrom oldQuad: Quad, actionName: String = "Move Corner") {
-        if oldQuad != newQuad {
+    func surface(id: UUID) -> Surface? {
+        surfaces.first { $0.id == id }
+    }
+
+    func index(of surfaceID: UUID) -> Int? {
+        surfaces.firstIndex { $0.id == surfaceID }
+    }
+
+    func select(_ surfaceID: UUID?) {
+        guard surfaceID != selectedSurfaceID else { return }
+        selectedSurfaceID = surfaceID
+        notifyObservers()
+    }
+
+    /// ドラッグ中の一時的な更新。Undo には載せない。確定時に `updateSurface` を呼ぶ。
+    func previewSurface(_ surface: Surface) {
+        guard let index = index(of: surface.id), surfaces[index] != surface else { return }
+        surfaces[index] = surface
+        notifyObservers()
+    }
+
+    /// サーフェスを確定し、`old` へ戻す Undo を登録する。
+    func updateSurface(_ surface: Surface, undoingFrom old: Surface, actionName: String) {
+        if old != surface {
             undoManager?.registerUndo(withTarget: self) { target in
                 MainActor.assumeIsolated {
-                    target.applyQuad(oldQuad, undoingFrom: newQuad, actionName: actionName)
+                    target.updateSurface(old, undoingFrom: surface, actionName: actionName)
                 }
             }
             undoManager?.setActionName(actionName)
         }
-        if quad != newQuad {
-            quad = newQuad
-        }
+        previewSurface(surface)
     }
 
-    func resetQuad() {
-        applyQuad(Self.defaultQuad, undoingFrom: quad, actionName: "Reset Corners")
+    /// 選択中のサーフェスを変更して確定する。
+    func updateSelectedSurface(actionName: String, _ change: (inout Surface) -> Void) {
+        guard let old = selectedSurface else { return }
+        var new = old
+        change(&new)
+        updateSurface(new, undoingFrom: old, actionName: actionName)
     }
 
-    // MARK: - Flip
+    @discardableResult
+    func addSurface() -> Surface {
+        let surface = Surface(
+            name: "Surface \(surfaces.count + 1)",
+            sourceID: selectedSurface?.sourceID ?? sources.first?.id,
+            shape: .quad(Self.defaultQuad)
+        )
+        insert(surface, at: surfaces.count, actionName: "Add Surface")
+        select(surface.id)
+        return surface
+    }
 
-    func setFlipVertically(_ flag: Bool) {
-        guard flag != flipVertically else { return }
+    func insert(_ surface: Surface, at index: Int, actionName: String) {
         undoManager?.registerUndo(withTarget: self) { target in
             MainActor.assumeIsolated {
-                target.setFlipVertically(!flag)
+                target.remove(surfaceID: surface.id, actionName: actionName)
             }
         }
-        undoManager?.setActionName("Flip Vertically")
-        flipVertically = flag
+        undoManager?.setActionName(actionName)
+        surfaces.insert(surface, at: min(index, surfaces.count))
+        notifyObservers()
     }
 
-    func toggleFlip() {
-        setFlipVertically(!flipVertically)
+    func remove(surfaceID: UUID, actionName: String = "Delete Surface") {
+        guard let index = index(of: surfaceID) else { return }
+        let surface = surfaces[index]
+        undoManager?.registerUndo(withTarget: self) { target in
+            MainActor.assumeIsolated {
+                target.insert(surface, at: index, actionName: actionName)
+                target.select(surface.id)
+            }
+        }
+        undoManager?.setActionName(actionName)
+        surfaces.remove(at: index)
+        if selectedSurfaceID == surfaceID {
+            selectedSurfaceID = surfaces.indices.contains(index) ? surfaces[index].id : surfaces.last?.id
+        }
+        notifyObservers()
+    }
+
+    /// 描画順を変える。`newIndex` が大きいほど手前。
+    func move(surfaceID: UUID, to newIndex: Int, actionName: String = "Reorder Surface") {
+        guard let index = index(of: surfaceID) else { return }
+        let clamped = max(0, min(newIndex, surfaces.count - 1))
+        guard clamped != index else { return }
+        undoManager?.registerUndo(withTarget: self) { target in
+            MainActor.assumeIsolated {
+                target.move(surfaceID: surfaceID, to: index, actionName: actionName)
+            }
+        }
+        undoManager?.setActionName(actionName)
+        let surface = surfaces.remove(at: index)
+        surfaces.insert(surface, at: clamped)
+        notifyObservers()
+    }
+
+    // MARK: - Sources
+
+    func source(id: UUID) -> MediaSource? {
+        sources.first { $0.id == id }
+    }
+
+    func runtimeSource(for sourceID: UUID?) -> (any TextureSource)? {
+        sourceID.flatMap { runtimeSources[$0] }
+    }
+
+    func texture(for surface: Surface) -> MTLTexture? {
+        runtimeSource(for: surface.sourceID)?.currentTexture()
+    }
+
+    var testPatternSourceID: UUID? {
+        sources.first {
+            if case .testPattern = $0.kind { return true }
+            return false
+        }?.id
+    }
+
+    /// ライブラリに素材を加える。Undo には載せない。
+    func addSource(_ media: MediaSource, runtime: (any TextureSource)?) {
+        sources.append(media)
+        if let runtime {
+            runtimeSources[media.id] = runtime
+        }
+        notifyObservers()
+        onNonUndoableChange?()
+    }
+
+    /// ライブラリに加えて、選択中のサーフェスに割り当てる。
+    func addSourceAndAssign(_ media: MediaSource, runtime: any TextureSource) {
+        addSource(media, runtime: runtime)
+        assignSource(media.id, toSelectedSurface: ())
+    }
+
+    func assignSource(_ sourceID: UUID, toSelectedSurface: Void) {
+        updateSelectedSurface(actionName: "Change Source") { $0.sourceID = sourceID }
+    }
+
+    /// 表示中のサーフェスのどれかが動画などのライブ素材を使っていれば true。
+    var isLive: Bool {
+        surfaces.contains { surface in
+            surface.isVisible && (runtimeSource(for: surface.sourceID)?.isLive ?? false)
+        }
+    }
+
+    func stopAllSources() {
+        for source in runtimeSources.values {
+            source.stop()
+        }
     }
 
     // MARK: - Playback
 
+    private var liveSources: [any TextureSource] {
+        runtimeSources.values.filter { $0.isLive }
+    }
+
+    var isPlaybackPaused: Bool {
+        let live = liveSources
+        return !live.isEmpty && live.allSatisfy { $0.isPaused }
+    }
+
+    /// 動いている素材があれば全て止め、全て止まっていれば全て再開する。
     func togglePlayback() {
-        source.setPaused(!source.isPaused)
+        let live = liveSources
+        let shouldPause = live.contains { !$0.isPaused }
+        for source in live {
+            source.setPaused(shouldPause)
+        }
         notifyObservers()
     }
 
     // MARK: - Loading
 
-    /// 読み込み時に Undo を登録せず直接設定する。
-    func load(quad: Quad, flipVertically: Bool) {
-        self.quad = quad
-        self.flipVertically = flipVertically
+    /// 読み込み時に Undo を登録せず丸ごと差し替える。
+    func load(surfaces: [Surface], sources: [MediaSource], runtimes: [UUID: any TextureSource]) {
+        stopAllSources()
+        self.surfaces = surfaces
+        self.sources = sources
+        runtimeSources = runtimes
+        selectedSurfaceID = surfaces.first?.id
+        notifyObservers()
     }
 
     private func notifyObservers() {

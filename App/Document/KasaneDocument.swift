@@ -20,7 +20,7 @@ final class KasaneDocument: NSDocument {
 
     override init() {
         let services = AppServices.shared!
-        state = MappingState(initialSource: services.testPatternSource)
+        state = MappingState(testPattern: services.testPatternSource)
         outputManager = OutputManager(state: state, renderer: services.renderer)
         super.init()
 
@@ -51,7 +51,7 @@ final class KasaneDocument: NSDocument {
 
     override func close() {
         outputManager.shutDown()
-        state.source.stop()
+        state.stopAllSources()
         super.close()
     }
 
@@ -126,7 +126,8 @@ final class KasaneDocument: NSDocument {
 
     func loadVideo(url: URL) {
         do {
-            state.source = try VideoSource(url: url, device: AppServices.shared.device)
+            let video = try VideoSource(url: url, device: AppServices.shared.device)
+            state.addSourceAndAssign(ProjectSnapshot.media(for: video), runtime: video)
         } catch {
             presentError(error)
         }
@@ -145,7 +146,7 @@ final class KasaneDocument: NSDocument {
             }
             return
         }
-        state.source = source
+        state.addSourceAndAssign(ProjectSnapshot.media(for: source), runtime: source)
     }
 
     // MARK: - Actions (responder chain)
@@ -162,7 +163,8 @@ final class KasaneDocument: NSDocument {
     }
 
     @objc func useTestPattern(_ sender: Any?) {
-        state.source = AppServices.shared.testPatternSource
+        guard let id = state.testPatternSourceID else { return }
+        state.assignSource(id, toSelectedSurface: ())
     }
 
     @objc func togglePlayback(_ sender: Any?) {
@@ -170,7 +172,26 @@ final class KasaneDocument: NSDocument {
     }
 
     @objc func toggleFlip(_ sender: Any?) {
-        state.toggleFlip()
+        state.updateSelectedSurface(actionName: "Flip Vertically") { $0.isFlippedVertically.toggle() }
+    }
+
+    @objc func addSurface(_ sender: Any?) {
+        state.addSurface()
+    }
+
+    @objc func deleteSurface(_ sender: Any?) {
+        guard let id = state.selectedSurfaceID else { return }
+        state.remove(surfaceID: id)
+    }
+
+    @objc func bringSurfaceForward(_ sender: Any?) {
+        guard let id = state.selectedSurfaceID, let index = state.index(of: id) else { return }
+        state.move(surfaceID: id, to: index + 1)
+    }
+
+    @objc func sendSurfaceBackward(_ sender: Any?) {
+        guard let id = state.selectedSurfaceID, let index = state.index(of: id) else { return }
+        state.move(surfaceID: id, to: index - 1)
     }
 
     @objc func closeAllOutputs(_ sender: Any?) {
@@ -178,12 +199,27 @@ final class KasaneDocument: NSDocument {
     }
 
     override func validateUserInterfaceItem(_ item: any NSValidatedUserInterfaceItem) -> Bool {
-        if item.action == #selector(toggleFlip(_:)), let menuItem = item as? NSMenuItem {
-            menuItem.state = state.flipVertically ? .on : .off
-        }
-        if item.action == #selector(closeAllOutputs(_:)) {
+        let selected = state.selectedSurface
+        switch item.action {
+        case #selector(toggleFlip(_:)):
+            (item as? NSMenuItem)?.state = (selected?.isFlippedVertically ?? false) ? .on : .off
+            return selected != nil
+        case #selector(useTestPattern(_:)):
+            return selected != nil
+        case #selector(deleteSurface(_:)):
+            return selected != nil && state.surfaces.count > 1
+        case #selector(bringSurfaceForward(_:)):
+            guard let id = selected?.id, let index = state.index(of: id) else { return false }
+            return index < state.surfaces.count - 1
+        case #selector(sendSurfaceBackward(_:)):
+            guard let id = selected?.id, let index = state.index(of: id) else { return false }
+            return index > 0
+        case #selector(closeAllOutputs(_:)):
             return outputManager.hasOutputs
+        case #selector(togglePlayback(_:)):
+            return state.isLive || state.isPlaybackPaused
+        default:
+            return super.validateUserInterfaceItem(item)
         }
-        return super.validateUserInterfaceItem(item)
     }
 }

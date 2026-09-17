@@ -91,3 +91,27 @@ public struct Homography: Sendable, Equatable {
         Homography(matrix: lhs.matrix * rhs.matrix)
     }
 }
+
+extension Homography {
+    /// 出力 Quad の各頂点に与える同次テクスチャ座標 `(u·w, v·w, w)`。
+    ///
+    /// 単位正方形 → `inputCrop` (素材 UV) と 単位正方形 → `outputQuad` (出力 NDC) の 2 つの射影を合成する。
+    /// 合成も射影変換なので、頂点ごとの同次座標を線形補間して `uv = xy / z` とすれば画面全体で正しい。
+    /// - Parameter flippedVertically: true なら v を 1 - v にする (同次座標のまま `v'·w = w - v·w`)。
+    public static func homogeneousTextureCoordinates(
+        outputQuad: Quad,
+        inputCrop: Quad,
+        flippedVertically: Bool = false
+    ) -> [SIMD3<Double>] {
+        let toCrop = squareToQuad(inputCrop)
+        let fromOutput = squareToQuad(outputQuad).inverse
+        let combined = Homography(matrix: toCrop.matrix * fromOutput.matrix)
+        return outputQuad.corners.map { corner in
+            var t = combined.applyHomogeneous(corner)
+            if flippedVertically {
+                t.y = t.z - t.y
+            }
+            return t
+        }
+    }
+}

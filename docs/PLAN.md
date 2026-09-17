@@ -124,7 +124,8 @@ Phase 1 完了分:
 5. NSDocument ベースの保存と読込 (`.kasane` = JSON の `MappingProject`)。Quad、素材（種類と相対パス / Syphon の app 名 + サーバー名）、出力ディスプレイの UUID、反転フラグ。ディスプレイ再接続時に出力を自動復帰。
 6. Undo: Quad の移動 / 微調整 / リセットと上下反転を書類の UndoManager に登録。素材の差し替えは Undo に載せず変更フラグのみ。
 
+8. 複数サーフェスと素材ライブラリ。`MappingState` がサーフェス配列 (奥→手前) と `MediaSource` 一覧 + 実行時 `TextureSource` を持つ。選択、追加 / 削除 / 並べ替え、素材割り当て、反転はすべて Undo 対応。描画はアルファブレンドで不透明度に対応 (UI は未実装)。入力クロップは `Homography.homogeneousTextureCoordinates` で数式のみ実装済み。
+
 次 (Phase 1):
-7. Input / Output の 2 ペイン UI と入力側クロップ。
-8. 複数サーフェス、重ね順、不透明度。
+7. Input / Output の 2 ペイン UI と入力側クロップの編集。左サイドバーにサーフェスと素材の一覧、右にインスペクタ (不透明度、素材、名前) の 3 列構成に決定。
 9. 動画の音声出力の扱い（ミュート解除、出力デバイス選択）。

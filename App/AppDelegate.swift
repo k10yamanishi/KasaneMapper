@@ -23,8 +23,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         syphonMenu = SyphonMenuController(
             device: AppServices.shared.device,
             currentServerUUID: { [weak self] in
-                (self?.currentDocument?.state.source as? SyphonSource)
-                    .flatMap { SyphonSource.uuid(of: $0.serverDescription) }
+                guard let state = self?.currentDocument?.state else { return nil }
+                let source = state.runtimeSource(for: state.selectedSurface?.sourceID) as? SyphonSource
+                return source.flatMap { SyphonSource.uuid(of: $0.serverDescription) }
             },
             onSelectServer: { [weak self] description in
                 self?.currentDocument?.connectSyphon(serverDescription: description)
@@ -161,6 +162,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // Surface
         let surfaceMenu = NSMenu(title: "Surface")
+        let addSurface = surfaceMenu.addItem(withTitle: "Add Surface", action: #selector(KasaneDocument.addSurface(_:)), keyEquivalent: "n")
+        addSurface.keyEquivalentModifierMask = [.command, .shift]
+        surfaceMenu.addItem(withTitle: "Delete Surface", action: #selector(KasaneDocument.deleteSurface(_:)), keyEquivalent: "\u{8}")
+        surfaceMenu.addItem(.separator())
+        surfaceMenu.addItem(withTitle: "Bring Forward", action: #selector(KasaneDocument.bringSurfaceForward(_:)), keyEquivalent: "]")
+        surfaceMenu.addItem(withTitle: "Send Backward", action: #selector(KasaneDocument.sendSurfaceBackward(_:)), keyEquivalent: "[")
+        surfaceMenu.addItem(.separator())
         surfaceMenu.addItem(withTitle: "Reset Corners", action: #selector(MappingCanvasView.resetQuad(_:)), keyEquivalent: "r")
         let surfaceItem = NSMenuItem()
         surfaceItem.submenu = surfaceMenu

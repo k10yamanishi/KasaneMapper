@@ -76,8 +76,49 @@ struct HomographyTests {
     }
 }
 
+@Suite("Texture coordinates")
+struct TextureCoordinateTests {
+    let output = Quad(p0: [-0.8, 0.6], p1: [0.7, 0.9], p2: [0.5, -0.7], p3: [-0.6, -0.4])
+
+    @Test("クロップなしなら各頂点の UV は単位正方形の角")
+    func noCrop() {
+        let coords = Homography.homogeneousTextureCoordinates(outputQuad: output, inputCrop: .unitSquare)
+        for (t, uv) in zip(coords, Quad.unitUVs) {
+            #expect(t.z > 0)
+            #expect(distance(SIMD2(t.x / t.z, t.y / t.z), uv) < 1e-10)
+        }
+    }
+
+    @Test("クロップありなら各頂点の UV はクロップの角")
+    func withCrop() {
+        let crop = Quad(p0: [0.1, 0.2], p1: [0.9, 0.15], p2: [0.85, 0.8], p3: [0.2, 0.9])
+        let coords = Homography.homogeneousTextureCoordinates(outputQuad: output, inputCrop: crop)
+        for (t, expected) in zip(coords, crop.corners) {
+            #expect(t.z > 0)
+            #expect(distance(SIMD2(t.x / t.z, t.y / t.z), expected) < 1e-10)
+        }
+    }
+
+    @Test("上下反転は v を 1 - v にする")
+    func flipped() {
+        let coords = Homography.homogeneousTextureCoordinates(outputQuad: output, inputCrop: .unitSquare, flippedVertically: true)
+        for (t, uv) in zip(coords, Quad.unitUVs) {
+            #expect(distance(SIMD2(t.x / t.z, t.y / t.z), SIMD2(uv.x, 1 - uv.y)) < 1e-10)
+        }
+    }
+}
+
 @Suite("Quad")
 struct QuadTests {
+    @Test("内外判定")
+    func containment() {
+        let q = Quad(p0: [-0.8, 0.6], p1: [0.7, 0.9], p2: [0.5, -0.7], p3: [-0.6, -0.4])
+        #expect(q.contains([0, 0]))
+        #expect(q.contains(q.p0))
+        #expect(!q.contains([0.9, 0.9]))
+        #expect(!q.contains([-0.9, -0.9]))
+    }
+
     @Test("凸判定")
     func convexity() {
         #expect(Quad.unitSquare.isConvex)

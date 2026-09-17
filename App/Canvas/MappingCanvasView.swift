@@ -3,9 +3,9 @@ import MetalKit
 import UniformTypeIdentifiers
 import KasaneCore
 
-/// Phase 0 のマッピングキャンバス。
+/// 出力側のマッピングキャンバス。
 ///
-/// テストパターンを 1 枚の Quad に貼り、4 隅をドラッグして透視ワープする。
+/// 全サーフェスを出力 NDC で描き、選択中のサーフェスの 4 隅をドラッグして透視ワープする。
 /// 座標は出力 NDC (-1...1、y 上向き) で `MappingState` に持ち、出力ウィンドウと共有する。
 @MainActor
 final class MappingCanvasView: MTKView, MappingStateObserver {
@@ -13,8 +13,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     private let renderer: QuadRenderer
     private var draggingCorner: Int?
     private var hoveredCorner: Int?
-    /// ドラッグ開始時の Quad。確定時に Undo を登録するために持つ。
-    private var dragStartQuad: Quad?
+    /// ドラッグ開始時のサーフェス。確定時に Undo を登録するために持つ。
+    private var dragStartSurface: Surface?
 
     /// 動画ファイルがドロップされたときに呼ばれる。
     var onOpenVideo: (@MainActor (URL) -> Void)?
@@ -29,7 +29,6 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
         colorPixelFormat = .bgra8Unorm
         clearColor = MTLClearColor(red: 0.09, green: 0.09, blue: 0.10, alpha: 1)
-
         preferredFramesPerSecond = 60
         registerForDraggedTypes([.fileURL])
 
@@ -52,22 +51,17 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
     override var acceptsFirstResponder: Bool { true }
 
-    private var quad: Quad {
-        get { state.quad }
-        set { state.previewQuad(newValue) }
-    }
-
     // MARK: - Drawing
 
     override func draw(_ dirtyRect: NSRect) {
-        renderer.draw(
-            quad: quad,
-            texture: state.source.currentTexture(),
-            flipped: state.flipVertically,
-            highlightedCorner: draggingCorner ?? hoveredCorner,
-            showOverlay: true,
-            in: self
-        )
+        var overlay = OverlaySpec()
+        overlay.outlines = state.surfaces.compactMap { surface in
+            guard case .quad(let quad) = surface.shape else { return nil }
+            return (quad, surface.id == state.selectedSurfaceID)
+        }
+        overlay.handlesQuad = selectedQuad
+        overlay.highlightedCorner = draggingCorner ?? hoveredCorner
+        renderer.draw(items: state.drawItems(), overlay: overlay, in: self)
     }
 
     override func layout() {
@@ -80,46 +74,92 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         needsDisplay = true
     }
 
-    /// 静止画なら必要なときだけ、動画なら連続的に描く。
+    /// 静止画だけなら必要なときだけ、ライブ素材があれば連続的に描く。
     private func applyRenderMode() {
-        let live = state.source.isLive
+        let live = state.isLive
         isPaused = !live
         enableSetNeedsDisplay = !live
+    }
+
+    // MARK: - Selection helpers
+
+    private var selectedQuad: Quad? {
+        if case .quad(let quad)? = state.selectedSurface?.shape {
+            return quad
+        }
+        return nil
+    }
+
+    private func previewSelectedQuad(_ quad: Quad) {
+        guard var surface = state.selectedSurface else { return }
+        surface.shape = .quad(quad)
+        state.previewSurface(surface)
     }
 
     // MARK: - Actions
 
     @objc func resetQuad(_ sender: Any?) {
-        state.resetQuad()
+        state.updateSelectedSurface(actionName: "Reset Corners") { $0.shape = .quad(MappingState.defaultQuad) }
     }
 
     // MARK: - Mouse
 
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
-        draggingCorner = cornerIndex(near: point)
-        dragStartQuad = draggingCorner != nil ? state.quad : nil
+
+        // 1. 選択中のサーフェスのハンドル
+        if let quad = selectedQuad, let index = cornerIndex(of: quad, near: point) {
+            beginDrag(corner: index)
+            return
+        }
+
+        // 2. 他のサーフェスのハンドル: 選択してそのままドラッグ
+        for surface in state.surfaces.reversed() where surface.id != state.selectedSurfaceID {
+            guard case .quad(let quad) = surface.shape, let index = cornerIndex(of: quad, near: point) else { continue }
+            state.select(surface.id)
+            beginDrag(corner: index)
+            return
+        }
+
+        // 3. 内側クリックで選択 (手前のものを優先)
+        let ndcPoint = ndc(from: point)
+        let hit = state.surfaces.reversed().first { surface in
+            if case .quad(let quad) = surface.shape {
+                return quad.contains(ndcPoint)
+            }
+            return false
+        }
+        if let hit {
+            state.select(hit.id)
+        }
+        needsDisplay = true
+    }
+
+    private func beginDrag(corner: Int) {
+        draggingCorner = corner
+        dragStartSurface = state.selectedSurface
         needsDisplay = true
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let index = draggingCorner else { return }
+        guard let index = draggingCorner, var quad = selectedQuad else { return }
         let point = convert(event.locationInWindow, from: nil)
         quad[index] = ndc(from: point)
+        previewSelectedQuad(quad)
     }
 
     override func mouseUp(with event: NSEvent) {
-        if let start = dragStartQuad {
-            state.applyQuad(state.quad, undoingFrom: start)
+        if let start = dragStartSurface, let current = state.selectedSurface, current.id == start.id {
+            state.updateSurface(current, undoingFrom: start, actionName: "Move Corner")
         }
-        dragStartQuad = nil
+        dragStartSurface = nil
         draggingCorner = nil
         needsDisplay = true
     }
 
     override func mouseMoved(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
-        let index = cornerIndex(near: point)
+        let index = selectedQuad.flatMap { cornerIndex(of: $0, near: point) }
         if index != hoveredCorner {
             hoveredCorner = index
             needsDisplay = true
@@ -141,19 +181,21 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             return
         }
 
-        // Esc で全ての出力ウィンドウを閉じる。
-        if key.value == 0x1B {
+        switch key.value {
+        case 0x1B: // Esc: 全ての出力ウィンドウを閉じる
             NSApp.sendAction(#selector(KasaneDocument.closeAllOutputs(_:)), to: nil, from: self)
             return
-        }
-
-        // Space で再生 / 一時停止。
-        if key.value == 0x20 {
+        case 0x20: // Space: 再生 / 一時停止
             NSApp.sendAction(#selector(KasaneDocument.togglePlayback(_:)), to: nil, from: self)
             return
+        case 0x7F, 0x08, UInt32(NSDeleteFunctionKey): // Delete: 選択中のサーフェスを削除
+            NSApp.sendAction(#selector(KasaneDocument.deleteSurface(_:)), to: nil, from: self)
+            return
+        default:
+            break
         }
 
-        guard let index = draggingCorner ?? hoveredCorner else {
+        guard let index = draggingCorner ?? hoveredCorner, let quad = selectedQuad else {
             super.keyDown(with: event)
             return
         }
@@ -172,9 +214,9 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         }
 
         let current = viewPoint(from: quad[index])
-        var nudged = state.quad
+        var nudged = quad
         nudged[index] = ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y))
-        state.applyQuad(nudged, undoingFrom: state.quad, actionName: "Nudge Corner")
+        state.updateSelectedSurface(actionName: "Nudge Corner") { $0.shape = .quad(nudged) }
     }
 
     // MARK: - Drag & Drop
@@ -215,7 +257,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         )
     }
 
-    private func cornerIndex(near point: CGPoint) -> Int? {
+    private func cornerIndex(of quad: Quad, near point: CGPoint) -> Int? {
         var best: (index: Int, distance: CGFloat)?
         for (index, corner) in quad.corners.enumerated() {
             let p = viewPoint(from: corner)

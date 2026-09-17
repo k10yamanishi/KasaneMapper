@@ -71,6 +71,22 @@ public struct Quad: Sendable, Equatable, Codable {
         return p0 + r * t
     }
 
+    /// 点が四角形の内側 (辺上を含む) にあるか。凸四角形を前提とする。
+    public func contains(_ point: SIMD2<Double>) -> Bool {
+        let c = corners
+        var positive = false
+        var negative = false
+        for i in 0..<4 {
+            let a = c[i]
+            let b = c[(i + 1) % 4]
+            let cross = (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x)
+            if cross > 1e-12 { positive = true }
+            if cross < -1e-12 { negative = true }
+            if positive && negative { return false }
+        }
+        return true
+    }
+
     /// 全ての内角が同じ向きに回っていれば凸。
     public var isConvex: Bool {
         let c = corners

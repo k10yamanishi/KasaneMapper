@@ -3,8 +3,6 @@ import KasaneCore
 import Syphon
 
 /// 編集状態 (`MappingState` + `OutputManager`) と保存形式 (`MappingProject`) の相互変換。
-///
-/// いまはサーフェス 1 枚だけを扱う。複数サーフェスは Phase 1 後半で対応する。
 @MainActor
 enum ProjectSnapshot {
     static func makeProject(
@@ -13,16 +11,25 @@ enum ProjectSnapshot {
         outputs: OutputManager,
         relativeTo base: URL?
     ) -> MappingProject {
-        let source = mediaSource(for: state.source, relativeTo: base)
+        let sources = state.sources.map { media -> MediaSource in
+            var saved = media
+            // 動画は実行時に絶対パスで持っているので、保存時に書類からの相対パスへ直す
+            if case .video = media.kind, let video = state.runtimeSource(for: media.id) as? VideoSource {
+                let path = base.map { RelativePath.make(from: video.url, relativeTo: $0) } ?? video.url.path
+                saved.kind = .video(path: path)
+            }
+            return saved
+        }
+
         let outputDisplays = outputs.savedOutputs
-        let surface = Surface(
-            name: "Surface 1",
-            sourceID: source.id,
-            outputID: outputDisplays.first?.id,
-            shape: .quad(state.quad),
-            isFlippedVertically: state.flipVertically
-        )
-        return MappingProject(name: name, sources: [source], surfaces: [surface], outputs: outputDisplays)
+        let surfaces = state.surfaces.enumerated().map { index, surface -> Surface in
+            var saved = surface
+            saved.zIndex = index
+            saved.outputID = outputDisplays.first?.id
+            return saved
+        }
+
+        return MappingProject(name: name, sources: sources, surfaces: surfaces, outputs: outputDisplays)
     }
 
     /// プロジェクトを編集状態へ適用する。出力ウィンドウは呼び出し側が `OutputManager.restore` で復元する。
@@ -34,58 +41,51 @@ enum ProjectSnapshot {
         services: AppServices
     ) -> [String] {
         var warnings: [String] = []
+        var sources: [MediaSource] = []
+        var runtimes: [UUID: any TextureSource] = [:]
 
-        guard let surface = project.surfaces.first else {
-            state.load(quad: MappingState.defaultQuad, flipVertically: false)
-            state.source = services.testPatternSource
-            return warnings
+        for media in project.sources {
+            sources.append(media)
+            if let runtime = makeRuntime(for: media, relativeTo: base, services: services, warnings: &warnings) {
+                runtimes[media.id] = runtime
+            }
         }
 
-        var quad = MappingState.defaultQuad
-        if case .quad(let saved) = surface.shape {
-            quad = saved
+        // テストパターンは常に使えるようにしておく
+        let hasTestPattern = sources.contains {
+            if case .testPattern = $0.kind { return true }
+            return false
         }
-        state.load(quad: quad, flipVertically: surface.isFlippedVertically)
-
-        let media = project.sources.first { $0.id == surface.sourceID } ?? project.sources.first
-        state.source = makeSource(media, relativeTo: base, services: services, warnings: &warnings)
-
-        if project.surfaces.count > 1 {
-            warnings.append("複数サーフェスはまだ未対応のため、最初の 1 枚だけを読み込みました。")
+        if !hasTestPattern {
+            let media = MediaSource(name: "Test Pattern", kind: .testPattern)
+            sources.append(media)
+            runtimes[media.id] = services.testPatternSource
         }
+
+        var surfaces = project.surfaces.sorted { $0.zIndex < $1.zIndex }
+        if surfaces.isEmpty {
+            surfaces = [Surface(name: "Surface 1", sourceID: sources.first?.id, shape: .quad(MappingState.defaultQuad))]
+        }
+
+        state.load(surfaces: surfaces, sources: sources, runtimes: runtimes)
         return warnings
     }
 
-    // MARK: - Sources
+    // MARK: - Runtime sources
 
-    static func mediaSource(for source: any TextureSource, relativeTo base: URL?) -> MediaSource {
-        if let video = source as? VideoSource {
-            let path = base.map { RelativePath.make(from: video.url, relativeTo: $0) } ?? video.url.path
-            return MediaSource(name: video.displayName, kind: .video(path: path))
-        }
-        if let syphon = source as? SyphonSource {
-            let appName = syphon.serverDescription[SyphonServerDescriptionAppNameKey] as? String ?? ""
-            let serverName = syphon.serverDescription[SyphonServerDescriptionNameKey] as? String ?? ""
-            return MediaSource(name: syphon.displayName, kind: .syphon(appName: appName, serverName: serverName))
-        }
-        return MediaSource(name: "Test Pattern", kind: .testPattern)
-    }
-
-    private static func makeSource(
-        _ media: MediaSource?,
+    private static func makeRuntime(
+        for media: MediaSource,
         relativeTo base: URL?,
         services: AppServices,
         warnings: inout [String]
-    ) -> any TextureSource {
-        guard let media else { return services.testPatternSource }
-
+    ) -> (any TextureSource)? {
         switch media.kind {
         case .testPattern:
             return services.testPatternSource
 
         case .image(let path):
             warnings.append("静止画はまだ未対応です: \(path)")
-            return services.testPatternSource
+            return nil
 
         case .video(let path):
             let url = RelativePath.resolve(path, relativeTo: base)
@@ -93,7 +93,7 @@ enum ProjectSnapshot {
                 return try VideoSource(url: url, device: services.device)
             } catch {
                 warnings.append(error.localizedDescription)
-                return services.testPatternSource
+                return nil
             }
 
         case .syphon(let appName, let serverName):
@@ -107,8 +107,20 @@ enum ProjectSnapshot {
                     return source
                 }
             }
-            warnings.append("Syphon サーバーが見つかりません: \(appName) – \(serverName)。テストパターンに置き換えました。")
-            return services.testPatternSource
+            warnings.append("Syphon サーバーが見つかりません: \(appName) – \(serverName)")
+            return nil
         }
+    }
+
+    // MARK: - Media descriptions
+
+    static func media(for video: VideoSource) -> MediaSource {
+        MediaSource(name: video.displayName, kind: .video(path: video.url.path))
+    }
+
+    static func media(for syphon: SyphonSource) -> MediaSource {
+        let appName = syphon.serverDescription[SyphonServerDescriptionAppNameKey] as? String ?? ""
+        let serverName = syphon.serverDescription[SyphonServerDescriptionNameKey] as? String ?? ""
+        return MediaSource(name: syphon.displayName, kind: .syphon(appName: appName, serverName: serverName))
     }
 }

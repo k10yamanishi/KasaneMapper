@@ -20,7 +20,25 @@ enum RendererError: Error {
     case functionMissing(String)
 }
 
-/// 1 枚の Quad にテクスチャを透視ワープ描画し、その上にアウトラインとハンドルを重ねる。
+/// 描画する 1 枚分の情報。
+struct SurfaceDrawItem {
+    var outputQuad: Quad
+    var inputCrop: Quad
+    var texture: MTLTexture
+    var flippedVertically: Bool
+    var opacity: Float
+}
+
+/// エディタ用のオーバーレイ。
+struct OverlaySpec {
+    /// アウトラインを描く Quad と、選択中かどうか。
+    var outlines: [(quad: Quad, isSelected: Bool)] = []
+    /// ハンドルを描く Quad (選択中のもの)。
+    var handlesQuad: Quad?
+    var highlightedCorner: Int?
+}
+
+/// サーフェス群をテクスチャ付きで透視ワープ描画し、必要ならアウトラインとハンドルを重ねる。
 @MainActor
 final class QuadRenderer {
     let device: MTLDevice
@@ -29,7 +47,8 @@ final class QuadRenderer {
     private let overlayPipeline: MTLRenderPipelineState
     private let sampler: MTLSamplerState
 
-    private static let outlineColor = SIMD4<Float>(1.0, 0.62, 0.12, 1.0)
+    private static let selectedColor = SIMD4<Float>(1.0, 0.62, 0.12, 1.0)
+    private static let unselectedColor = SIMD4<Float>(0.75, 0.55, 0.25, 0.7)
     private static let highlightColor = SIMD4<Float>(1.0, 1.0, 1.0, 1.0)
 
     init(device: MTLDevice, pixelFormat: MTLPixelFormat) throws {
@@ -51,11 +70,22 @@ final class QuadRenderer {
             return f
         }
 
+        func enableAlphaBlending(_ attachment: MTLRenderPipelineColorAttachmentDescriptor) {
+            attachment.isBlendingEnabled = true
+            attachment.rgbBlendOperation = .add
+            attachment.alphaBlendOperation = .add
+            attachment.sourceRGBBlendFactor = .sourceAlpha
+            attachment.sourceAlphaBlendFactor = .sourceAlpha
+            attachment.destinationRGBBlendFactor = .oneMinusSourceAlpha
+            attachment.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+        }
+
         let quadDescriptor = MTLRenderPipelineDescriptor()
-        quadDescriptor.label = "Quad"
+        quadDescriptor.label = "Surface"
         quadDescriptor.vertexFunction = try function("quad_vertex")
         quadDescriptor.fragmentFunction = try function("quad_fragment")
         quadDescriptor.colorAttachments[0].pixelFormat = pixelFormat
+        enableAlphaBlending(quadDescriptor.colorAttachments[0])
         quadPipeline = try device.makeRenderPipelineState(descriptor: quadDescriptor)
 
         let overlayDescriptor = MTLRenderPipelineDescriptor()
@@ -63,6 +93,7 @@ final class QuadRenderer {
         overlayDescriptor.vertexFunction = try function("overlay_vertex")
         overlayDescriptor.fragmentFunction = try function("overlay_fragment")
         overlayDescriptor.colorAttachments[0].pixelFormat = pixelFormat
+        enableAlphaBlending(overlayDescriptor.colorAttachments[0])
         overlayPipeline = try device.makeRenderPipelineState(descriptor: overlayDescriptor)
 
         let samplerDescriptor = MTLSamplerDescriptor()
@@ -77,18 +108,9 @@ final class QuadRenderer {
     }
 
     /// - Parameters:
-    ///   - texture: Quad に貼るテクスチャ。nil なら Quad 本体は描かない。
-    ///   - flipped: テクスチャを上下反転して貼るか。
-    ///   - highlightedCorner: 強調表示するハンドルの添字。
-    ///   - showOverlay: アウトラインとハンドルを描くか。出力ウィンドウでは false。
-    func draw(
-        quad: Quad,
-        texture: MTLTexture?,
-        flipped: Bool,
-        highlightedCorner: Int?,
-        showOverlay: Bool,
-        in view: MTKView
-    ) {
+    ///   - items: 奥から手前の順。
+    ///   - overlay: エディタのアウトラインとハンドル。出力ウィンドウでは nil。
+    func draw(items: [SurfaceDrawItem], overlay: OverlaySpec?, in view: MTKView) {
         guard let drawable = view.currentDrawable,
               let passDescriptor = view.currentRenderPassDescriptor,
               let commandBuffer = commandQueue.makeCommandBuffer(),
@@ -98,12 +120,12 @@ final class QuadRenderer {
         commandBuffer.label = "Canvas frame"
         encoder.label = "Canvas"
 
-        if let texture {
-            encodeQuad(quad, texture: texture, flipped: flipped, with: encoder)
+        for item in items {
+            encodeSurface(item, with: encoder)
         }
-        if showOverlay {
+        if let overlay {
             let scale = Float(view.window?.backingScaleFactor ?? 2)
-            encodeOverlay(quad, highlightedCorner: highlightedCorner, scale: scale, with: encoder)
+            encodeOverlay(overlay, scale: scale, with: encoder)
         }
 
         encoder.endEncoding()
@@ -113,16 +135,16 @@ final class QuadRenderer {
 
     // MARK: - Encoding
 
-    private func encodeQuad(_ quad: Quad, texture: MTLTexture, flipped: Bool, with encoder: MTLRenderCommandEncoder) {
-        // 単位正方形 (uv) → NDC の射影変換。その逆で各頂点の同次テクスチャ座標を求める。
-        let inverse = Homography.squareToQuad(quad).inverse
-
-        func vertex(_ p: SIMD2<Double>) -> QuadVertex {
-            var t = inverse.applyHomogeneous(p)
-            if flipped {
-                // v' = 1 - v を同次座標のまま行う: v'·w = w - v·w
-                t.y = t.z - t.y
-            }
+    private func encodeSurface(_ item: SurfaceDrawItem, with encoder: MTLRenderCommandEncoder) {
+        let texcoords = Homography.homogeneousTextureCoordinates(
+            outputQuad: item.outputQuad,
+            inputCrop: item.inputCrop,
+            flippedVertically: item.flippedVertically
+        )
+        let corners = item.outputQuad.corners
+        func vertex(_ index: Int) -> QuadVertex {
+            let p = corners[index]
+            let t = texcoords[index]
             return QuadVertex(
                 position: SIMD2(Float(p.x), Float(p.y)),
                 texcoord: SIMD3(Float(t.x), Float(t.y), Float(t.z))
@@ -130,37 +152,62 @@ final class QuadRenderer {
         }
 
         // triangleStrip 用の順序: p0, p1, p3, p2
-        var vertices = [vertex(quad.p0), vertex(quad.p1), vertex(quad.p3), vertex(quad.p2)]
+        var vertices = [vertex(0), vertex(1), vertex(3), vertex(2)]
+        var opacity = item.opacity
 
         encoder.setRenderPipelineState(quadPipeline)
         encoder.setVertexBytes(&vertices, length: MemoryLayout<QuadVertex>.stride * vertices.count, index: 0)
-        encoder.setFragmentTexture(texture, index: 0)
+        encoder.setFragmentTexture(item.texture, index: 0)
         encoder.setFragmentSamplerState(sampler, index: 0)
+        encoder.setFragmentBytes(&opacity, length: MemoryLayout<Float>.size, index: 0)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: vertices.count)
     }
 
-    private func encodeOverlay(_ quad: Quad, highlightedCorner: Int?, scale: Float, with encoder: MTLRenderCommandEncoder) {
+    private func encodeOverlay(_ overlay: OverlaySpec, scale: Float, with encoder: MTLRenderCommandEncoder) {
         encoder.setRenderPipelineState(overlayPipeline)
-
-        // アウトライン
-        var outline = [quad.p0, quad.p1, quad.p2, quad.p3, quad.p0].map {
-            OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.outlineColor)
-        }
         var pointSize: Float = 1
-        encoder.setVertexBytes(&outline, length: MemoryLayout<OverlayVertex>.stride * outline.count, index: 0)
         encoder.setVertexBytes(&pointSize, length: MemoryLayout<Float>.size, index: 1)
-        encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: outline.count)
+
+        // アウトライン。選択中のものは最後に描いて手前に出す。
+        for (quad, isSelected) in overlay.outlines.sorted(by: { !$0.isSelected && $1.isSelected }) {
+            let color = isSelected ? Self.selectedColor : Self.unselectedColor
+            var outline = [quad.p0, quad.p1, quad.p2, quad.p3, quad.p0].map {
+                OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: color)
+            }
+            encoder.setVertexBytes(&outline, length: MemoryLayout<OverlayVertex>.stride * outline.count, index: 0)
+            encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: outline.count)
+        }
 
         // ハンドル
-        var handles = quad.corners.enumerated().map { index, p in
-            OverlayVertex(
-                position: SIMD2(Float(p.x), Float(p.y)),
-                color: index == highlightedCorner ? Self.highlightColor : Self.outlineColor
+        if let quad = overlay.handlesQuad {
+            var handles = quad.corners.enumerated().map { index, p in
+                OverlayVertex(
+                    position: SIMD2(Float(p.x), Float(p.y)),
+                    color: index == overlay.highlightedCorner ? Self.highlightColor : Self.selectedColor
+                )
+            }
+            pointSize = 10 * scale
+            encoder.setVertexBytes(&handles, length: MemoryLayout<OverlayVertex>.stride * handles.count, index: 0)
+            encoder.setVertexBytes(&pointSize, length: MemoryLayout<Float>.size, index: 1)
+            encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: handles.count)
+        }
+    }
+}
+
+extension MappingState {
+    /// 表示中のサーフェスを描画用に並べる (奥から手前)。
+    func drawItems() -> [SurfaceDrawItem] {
+        surfaces.compactMap { surface in
+            guard surface.isVisible, case .quad(let quad) = surface.shape,
+                  let texture = texture(for: surface)
+            else { return nil }
+            return SurfaceDrawItem(
+                outputQuad: quad,
+                inputCrop: surface.inputCrop,
+                texture: texture,
+                flippedVertically: surface.isFlippedVertically,
+                opacity: Float(surface.opacity)
             )
         }
-        pointSize = 10 * scale
-        encoder.setVertexBytes(&handles, length: MemoryLayout<OverlayVertex>.stride * handles.count, index: 0)
-        encoder.setVertexBytes(&pointSize, length: MemoryLayout<Float>.size, index: 1)
-        encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: handles.count)
     }
 }

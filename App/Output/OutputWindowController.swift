@@ -35,14 +35,7 @@ final class OutputView: MTKView, MappingStateObserver {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        renderer.draw(
-            quad: state.quad,
-            texture: state.source.currentTexture(),
-            flipped: state.flipVertically,
-            highlightedCorner: nil,
-            showOverlay: false,
-            in: self
-        )
+        renderer.draw(items: state.drawItems(), overlay: nil, in: self)
     }
 
     func mappingStateDidChange(_ state: MappingState) {
@@ -50,9 +43,9 @@ final class OutputView: MTKView, MappingStateObserver {
         needsDisplay = true
     }
 
-    /// 静止画なら必要なときだけ、動画なら連続的に描く。
+    /// 静止画だけなら必要なときだけ、ライブ素材があれば連続的に描く。
     private func applyRenderMode() {
-        let live = state.source.isLive
+        let live = state.isLive
         isPaused = !live
         enableSetNeedsDisplay = !live
     }
