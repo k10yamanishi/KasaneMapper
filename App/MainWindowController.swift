@@ -44,6 +44,10 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
             guard let self, let id = self.state.editingOutputID, let output = self.outputManager.output(id: id) else { return nil }
             return Double(output.pixelWidth) / Double(max(output.pixelHeight, 1))
         }
+        outputCanvas.outputEdgeBlend = { [weak self] in
+            guard let self, let id = self.state.editingOutputID else { return nil }
+            return self.outputManager.output(id: id)?.edgeBlend
+        }
         self.outputCanvas = outputCanvas
 
         let editorSplit = NSSplitViewController()

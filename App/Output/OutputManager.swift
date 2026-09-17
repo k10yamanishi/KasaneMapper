@@ -80,6 +80,16 @@ final class OutputManager: NSObject {
         didChange()
     }
 
+    /// 登録済みの出力の設定 (エッジブレンドなど) を変える。
+    func updateOutput(id: UUID, _ change: (inout OutputDisplay) -> Void) {
+        guard let key = registered.first(where: { $0.value.id == id })?.key, var output = registered[key] else { return }
+        change(&output)
+        guard output != registered[key] else { return }
+        registered[key] = output
+        controllers[key]?.apply(edgeBlend: output.edgeBlend)
+        didChange()
+    }
+
     /// 割り当て先として登録だけする (ウィンドウは開かない)。登録済みならそれを返す。
     @discardableResult
     func register(_ display: DisplayInfo) -> OutputDisplay {
@@ -185,6 +195,7 @@ final class OutputManager: NSObject {
             renderer: renderer
         )
         controllers[display.key] = controller
+        controller.apply(edgeBlend: output.edgeBlend)
         controller.present()
     }
 

@@ -40,6 +40,27 @@ struct SurfaceParams {
     }
 }
 
+/// シェーダー側 `EdgeBlendParams` と同じレイアウト (float × 6 + float2 = 32 bytes)。
+struct EdgeBlendParams {
+    var left: Float
+    var right: Float
+    var top: Float
+    var bottom: Float
+    var gamma: Float
+    var power: Float
+    var scale: SIMD2<Float>
+
+    init(_ blend: EdgeBlend, scale: SIMD2<Float>) {
+        left = Float(blend.left)
+        right = Float(blend.right)
+        top = Float(blend.top)
+        bottom = Float(blend.bottom)
+        gamma = Float(max(blend.gamma, 0.1))
+        power = Float(max(blend.power, 0.1))
+        self.scale = scale
+    }
+}
+
 /// 描画する 1 枚分の情報。
 struct SurfaceDrawItem {
     var geometry: SurfaceGeometry
@@ -76,6 +97,8 @@ final class QuadRenderer {
     /// ブレンドモードごとのパイプライン。フラグメントは α を掛けた色を返す前提。
     private let surfacePipelines: [BlendMode: MTLRenderPipelineState]
     private let overlayPipeline: MTLRenderPipelineState
+    /// 出力全体に乗算する縁の減光。
+    private let edgeBlendPipeline: MTLRenderPipelineState
     private let sampler: MTLSamplerState
     /// マスクが無い面に束ねる 1×1 の白。
     private let whiteTexture: MTLTexture
@@ -148,6 +171,19 @@ final class QuadRenderer {
         }
         surfacePipelines = pipelines
 
+        let edgeDescriptor = MTLRenderPipelineDescriptor()
+        edgeDescriptor.label = "Edge blend"
+        edgeDescriptor.vertexFunction = try function("edge_blend_vertex")
+        edgeDescriptor.fragmentFunction = try function("edge_blend_fragment")
+        edgeDescriptor.colorAttachments[0].pixelFormat = pixelFormat
+        edgeDescriptor.colorAttachments[0].isBlendingEnabled = true
+        edgeDescriptor.colorAttachments[0].rgbBlendOperation = .add
+        edgeDescriptor.colorAttachments[0].sourceRGBBlendFactor = .zero
+        edgeDescriptor.colorAttachments[0].destinationRGBBlendFactor = .sourceColor
+        edgeDescriptor.colorAttachments[0].sourceAlphaBlendFactor = .zero
+        edgeDescriptor.colorAttachments[0].destinationAlphaBlendFactor = .one
+        edgeBlendPipeline = try device.makeRenderPipelineState(descriptor: edgeDescriptor)
+
         let overlayDescriptor = MTLRenderPipelineDescriptor()
         overlayDescriptor.label = "Overlay"
         overlayDescriptor.vertexFunction = try function("overlay_vertex")
@@ -182,7 +218,14 @@ final class QuadRenderer {
     ///   - items: 奥から手前の順。
     ///   - overlay: エディタのアウトラインとハンドル。出力ウィンドウでは nil。
     ///   - positionScale: 出力 NDC をビューに縮める係数。出力ウィンドウでは (1, 1)。
-    func draw(items: [SurfaceDrawItem], overlay: OverlaySpec?, positionScale: SIMD2<Float> = SIMD2(1, 1), in view: MTKView) {
+    ///   - edgeBlend: 出力の縁の減光。nil なら掛けない。
+    func draw(
+        items: [SurfaceDrawItem],
+        overlay: OverlaySpec?,
+        positionScale: SIMD2<Float> = SIMD2(1, 1),
+        edgeBlend: EdgeBlend? = nil,
+        in view: MTKView
+    ) {
         guard let drawable = view.currentDrawable,
               let passDescriptor = view.currentRenderPassDescriptor,
               let commandBuffer = commandQueue.makeCommandBuffer(),
@@ -194,6 +237,13 @@ final class QuadRenderer {
 
         for item in items {
             encodeSurface(item, positionScale: positionScale, with: encoder)
+        }
+        if let edgeBlend, edgeBlend.isActive {
+            var params = EdgeBlendParams(edgeBlend, scale: positionScale)
+            encoder.setRenderPipelineState(edgeBlendPipeline)
+            encoder.setVertexBytes(&params, length: MemoryLayout<EdgeBlendParams>.stride, index: 0)
+            encoder.setFragmentBytes(&params, length: MemoryLayout<EdgeBlendParams>.stride, index: 0)
+            encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         }
         if let overlay {
             let scale = Float(view.window?.backingScaleFactor ?? 2)

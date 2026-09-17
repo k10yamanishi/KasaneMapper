@@ -1,5 +1,32 @@
 import Foundation
 
+/// 隣のプロジェクターと重なる縁をなだらかに暗くする設定。幅は出力の幅 / 高さに対する比率。
+public struct EdgeBlend: Codable, Sendable, Equatable {
+    public var left: Double
+    public var right: Double
+    public var top: Double
+    public var bottom: Double
+    /// 明るさの補正 (プロジェクターのガンマ)。
+    public var gamma: Double
+    /// カーブの鋭さ。1 で直線、大きいほど S 字が強くなる。
+    public var power: Double
+
+    public init(left: Double = 0, right: Double = 0, top: Double = 0, bottom: Double = 0, gamma: Double = 2.2, power: Double = 2) {
+        self.left = left
+        self.right = right
+        self.top = top
+        self.bottom = bottom
+        self.gamma = gamma
+        self.power = power
+    }
+
+    public static let none = EdgeBlend()
+
+    public var isActive: Bool {
+        left > 0 || right > 0 || top > 0 || bottom > 0
+    }
+}
+
 /// 出力先ディスプレイ (= プロジェクター)。
 ///
 /// 書類に登録された出力。`isEnabled` が true のときだけ全画面ウィンドウを開く。
@@ -13,6 +40,8 @@ public struct OutputDisplay: Codable, Identifiable, Sendable, Equatable {
     public var pixelHeight: Int
     /// 全画面ウィンドウを開いているか。
     public var isEnabled: Bool
+    /// エッジブレンド。
+    public var edgeBlend: EdgeBlend
 
     public init(
         id: UUID = UUID(),
@@ -20,7 +49,8 @@ public struct OutputDisplay: Codable, Identifiable, Sendable, Equatable {
         displayUUID: String? = nil,
         pixelWidth: Int,
         pixelHeight: Int,
-        isEnabled: Bool = true
+        isEnabled: Bool = true,
+        edgeBlend: EdgeBlend = .none
     ) {
         self.id = id
         self.name = name
@@ -28,10 +58,11 @@ public struct OutputDisplay: Codable, Identifiable, Sendable, Equatable {
         self.pixelWidth = pixelWidth
         self.pixelHeight = pixelHeight
         self.isEnabled = isEnabled
+        self.edgeBlend = edgeBlend
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, displayUUID, pixelWidth, pixelHeight, isEnabled
+        case id, name, displayUUID, pixelWidth, pixelHeight, isEnabled, edgeBlend
     }
 
     /// 古い書類には isEnabled が無いので、登録されていれば表示中とみなす。
@@ -43,5 +74,6 @@ public struct OutputDisplay: Codable, Identifiable, Sendable, Equatable {
         pixelWidth = try container.decode(Int.self, forKey: .pixelWidth)
         pixelHeight = try container.decode(Int.self, forKey: .pixelHeight)
         isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
+        edgeBlend = try container.decodeIfPresent(EdgeBlend.self, forKey: .edgeBlend) ?? .none
     }
 }

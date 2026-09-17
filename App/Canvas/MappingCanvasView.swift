@@ -29,6 +29,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     var onOpenMedia: (@MainActor (URL) -> Void)?
     /// 編集中の出力のアスペクト比 (幅 / 高さ)。nil なら 16:9 とみなす。
     var outputAspectRatio: (@MainActor () -> Double?)?
+    /// 編集中の出力のエッジブレンド。nil なら描かない。
+    var outputEdgeBlend: (@MainActor () -> EdgeBlend?)?
 
     /// ハンドルの当たり判定半径 (ポイント)。
     private let hitRadius: CGFloat = 14
@@ -98,7 +100,13 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         }
 
         let scale = SIMD2(Float(stage.p1.x), Float(stage.p0.y))
-        renderer.draw(items: state.drawItems(for: outputID), overlay: overlay, positionScale: scale, in: self)
+        renderer.draw(
+            items: state.drawItems(for: outputID),
+            overlay: overlay,
+            positionScale: scale,
+            edgeBlend: outputEdgeBlend?(),
+            in: self
+        )
     }
 
     override func layout() {

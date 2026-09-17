@@ -18,6 +18,20 @@ struct InspectorView: View {
         let _ = observation.revision
         if let surface = state.selectedSurface {
             Form {
+                if let outputID = state.editingOutputID, let output = observation.outputs.output(id: outputID) {
+                    Section("Editing Output: \(output.name)") {
+                        EdgeBlendSlider(title: "Left", outputs: observation.outputs, output: output, keyPath: \.edgeBlend.left, range: 0...0.5)
+                        EdgeBlendSlider(title: "Right", outputs: observation.outputs, output: output, keyPath: \.edgeBlend.right, range: 0...0.5)
+                        EdgeBlendSlider(title: "Top", outputs: observation.outputs, output: output, keyPath: \.edgeBlend.top, range: 0...0.5)
+                        EdgeBlendSlider(title: "Bottom", outputs: observation.outputs, output: output, keyPath: \.edgeBlend.bottom, range: 0...0.5)
+                        EdgeBlendSlider(title: "Blend Gamma", outputs: observation.outputs, output: output, keyPath: \.edgeBlend.gamma, range: 1...3)
+                        EdgeBlendSlider(title: "Blend Curve", outputs: observation.outputs, output: output, keyPath: \.edgeBlend.power, range: 1...4)
+                        Text("Edge blend darkens the edges of this output so overlapping projectors match.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
                 Section("Surface") {
                     TextField("Name", text: $nameDraft)
                         .onSubmit { commitName() }
@@ -371,6 +385,35 @@ private struct SurfaceValueSlider: View {
                         dragStart = nil
                     }
                 }
+            )
+        }
+    }
+}
+
+
+/// 出力の数値 (エッジブレンド) をスライダーで編集する。出力の設定は Undo に載せず、書類の変更として扱う。
+private struct EdgeBlendSlider: View {
+    let title: LocalizedStringKey
+    let outputs: OutputManager
+    let output: OutputDisplay
+    let keyPath: WritableKeyPath<OutputDisplay, Double>
+    let range: ClosedRange<Double>
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title)
+                Spacer()
+                Text(output[keyPath: keyPath], format: .number.precision(.fractionLength(2)))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            Slider(
+                value: Binding(
+                    get: { output[keyPath: keyPath] },
+                    set: { value in outputs.updateOutput(id: output.id) { $0[keyPath: keyPath] = value } }
+                ),
+                in: range
             )
         }
     }

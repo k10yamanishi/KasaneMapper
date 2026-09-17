@@ -136,3 +136,44 @@ fragment float4 mask_composite_fragment(MaskQuadVaryings in [[stage_in]],
                                         sampler smp [[sampler(0)]]) {
     return float4(layer.sample(smp, in.uv).r);
 }
+
+// MARK: - Edge blend (出力の縁をなだらかに暗くする)
+
+struct EdgeBlendParams {
+    float left, right, top, bottom;  // 幅の比率 (0 なら無し)
+    float gamma;
+    float power;
+    float2 scale;                    // エディタのプレビュー枠に縮めるための係数
+};
+
+struct EdgeBlendVaryings {
+    float4 position [[position]];
+    float2 uv;                       // 出力の左上が (0, 0)
+};
+
+vertex EdgeBlendVaryings edge_blend_vertex(uint vid [[vertex_id]],
+                                           constant EdgeBlendParams &params [[buffer(0)]]) {
+    const float2 positions[4] = { float2(-1, -1), float2(1, -1), float2(-1, 1), float2(1, 1) };
+    float2 p = positions[vid];
+    EdgeBlendVaryings out;
+    out.position = float4(p * params.scale, 0.0, 1.0);
+    out.uv = float2((p.x + 1.0) * 0.5, 1.0 - (p.y + 1.0) * 0.5);
+    return out;
+}
+
+// Bourke のカーブ: 0.5 を境にした S 字をガンマで持ち上げる
+static float edge_ramp(float t, float power, float gamma) {
+    t = clamp(t, 0.0, 1.0);
+    float f = t < 0.5 ? 0.5 * pow(2.0 * t, power) : 1.0 - 0.5 * pow(2.0 * (1.0 - t), power);
+    return pow(f, 1.0 / gamma);
+}
+
+fragment float4 edge_blend_fragment(EdgeBlendVaryings in [[stage_in]],
+                                    constant EdgeBlendParams &params [[buffer(0)]]) {
+    float factor = 1.0;
+    if (params.left > 0.0)   factor *= edge_ramp(in.uv.x / params.left, params.power, params.gamma);
+    if (params.right > 0.0)  factor *= edge_ramp((1.0 - in.uv.x) / params.right, params.power, params.gamma);
+    if (params.top > 0.0)    factor *= edge_ramp(in.uv.y / params.top, params.power, params.gamma);
+    if (params.bottom > 0.0) factor *= edge_ramp((1.0 - in.uv.y) / params.bottom, params.power, params.gamma);
+    return float4(factor, factor, factor, 1.0);
+}

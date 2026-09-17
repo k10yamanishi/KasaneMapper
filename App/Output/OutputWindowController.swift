@@ -17,6 +17,10 @@ final class OutputView: MTKView, MappingStateObserver {
     private let renderer: QuadRenderer
     /// この出力の `OutputDisplay.id`。サーフェスの割り当てと照合する。
     let outputID: UUID
+    /// 現在のエッジブレンド。OutputManager が更新する。
+    var edgeBlend: EdgeBlend = .none {
+        didSet { if oldValue != edgeBlend { needsDisplay = true } }
+    }
 
     init(frame: CGRect, state: MappingState, renderer: QuadRenderer, outputID: UUID) {
         self.state = state
@@ -38,7 +42,7 @@ final class OutputView: MTKView, MappingStateObserver {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        renderer.draw(items: state.drawItems(for: outputID), overlay: nil, positionScale: SIMD2(1, 1), in: self)
+        renderer.draw(items: state.drawItems(for: outputID), overlay: nil, positionScale: SIMD2(1, 1), edgeBlend: edgeBlend, in: self)
     }
 
     func mappingStateDidChange(_ state: MappingState) {
@@ -107,5 +111,9 @@ final class OutputWindowController: NSWindowController {
     /// 解像度や配置が変わったときにディスプレイへ追従させる。
     func fit(to screen: NSScreen) {
         window?.setFrame(screen.frame, display: true)
+    }
+
+    func apply(edgeBlend: EdgeBlend) {
+        (window?.contentView as? OutputView)?.edgeBlend = edgeBlend
     }
 }

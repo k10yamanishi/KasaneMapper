@@ -141,12 +141,42 @@
         }
       }
     },
+    "Blend Curve": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カーブ"
+          }
+        }
+      }
+    },
+    "Blend Gamma": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブレンドのガンマ"
+          }
+        }
+      }
+    },
     "Blend Mode": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "ブレンド"
+          }
+        }
+      }
+    },
+    "Bottom": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下"
           }
         }
       }
@@ -481,6 +511,16 @@
         }
       }
     },
+    "Edge blend darkens the edges of this output so overlapping projectors match.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エッジブレンドはこの出力の縁を暗くして、隣のプロジェクターとの重なりをなじませます。"
+          }
+        }
+      }
+    },
     "Edit": {
       "localizations": {
         "ja": {
@@ -507,6 +547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "編集する出力"
+          }
+        }
+      }
+    },
+    "Editing Output: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "編集中の出力: %@"
           }
         }
       }
@@ -657,6 +707,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "マスクの反転"
+          }
+        }
+      }
+    },
+    "Left": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左"
           }
         }
       }
@@ -1161,6 +1221,16 @@
         }
       }
     },
+    "Right": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右"
+          }
+        }
+      }
+    },
     "Rows: %lld": {
       "localizations": {
         "ja": {
@@ -1397,6 +1467,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "サイドバーを表示/非表示"
+          }
+        }
+      }
+    },
+    "Top": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上"
           }
         }
       }
