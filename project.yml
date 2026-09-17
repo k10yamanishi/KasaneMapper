@@ -44,11 +44,20 @@ targets:
         LSApplicationCategoryType: public.app-category.video
         NSHumanReadableCopyright: "© 2026 Kasane Mapper"
         CFBundleDocumentTypes:
-          - CFBundleTypeName: Movie
-            CFBundleTypeRole: Viewer
-            LSHandlerRank: Alternate
+          - CFBundleTypeName: Kasane Mapper Project
+            CFBundleTypeRole: Editor
+            LSHandlerRank: Owner
             LSItemContentTypes:
-              - public.movie
+              - com.kasanemapper.project
+            NSDocumentClass: $(PRODUCT_MODULE_NAME).KasaneDocument
+        UTExportedTypeDeclarations:
+          - UTTypeIdentifier: com.kasanemapper.project
+            UTTypeDescription: Kasane Mapper Project
+            UTTypeConformsTo:
+              - public.json
+            UTTypeTagSpecification:
+              public.filename-extension:
+                - kasane
     settings:
       base:
         PRODUCT_NAME: "Kasane Mapper"

@@ -21,13 +21,15 @@ open KasaneMapper.xcodeproj
 `.xcodeproj` と `External/build/` は Git 管理しない。`project.yml` を編集したら `xcodegen generate` を再実行する。
 Syphon を更新したら `scripts/build-syphon.sh` を実行する。
 
-## 使い方 (Phase 0)
+## 使い方
 
-- **File > Open Video…** (⌘O)、キャンバスへのドラッグ＆ドロップ、Finder の「このアプリケーションで開く」のいずれかで動画を読み込む。ループ再生、音声はミュート。
+- プロジェクトは `.kasane` (JSON) として **File > Save** (⌘S) で保存し、**File > Open…** (⌘O) や Finder のダブルクリックで開く。動画は書類からの相対パスで記録されるので、書類と同じフォルダ以下に置くとフォルダごと移動できる。
+- Quad の移動と上下反転は **Edit > Undo / Redo** (⌘Z / ⌘⇧Z) で戻せる。未保存の変更があるとウィンドウを閉じるときに確認が出る。
+- **File > Import Video…** (⌘I)、キャンバスへのドラッグ＆ドロップ、Finder の「このアプリケーションで開く」のいずれかで動画を読み込む。ループ再生、音声はミュート。
 - **Source > Syphon** に他アプリの Syphon サーバーが並ぶ。選ぶとその映像を貼る。「Publish Test Pattern Server」で自分がテスト用サーバーになり、他アプリや自分自身から受信を試せる。
 - **Source > Test Pattern** (⌘T) で位置合わせ用パターンに戻す。Space で再生 / 一時停止。⌘⇧F で上下反転 (OpenGL 製 Syphon サーバーが逆さまに届くとき用)。
 - キャンバスの 4 隅をドラッグして透視ワープ。矢印キーで 1px、Shift 付きで 10px の微調整。Cmd+R でリセット。
-- **Output** メニューで出力先ディスプレイを選ぶと、そのディスプレイ全面に出力する (⌘⌥1〜9 でも切替)。
+- **Output** メニューで出力先ディスプレイを選ぶと、そのディスプレイ全面に出力する (⌘⌥1〜9 でも切替)。選んだディスプレイは書類に保存され、開き直したときや再接続時に自動で復帰する。
 - Esc または ⌘⇧W で全ての出力を閉じる。
 
 ## コアロジックのテスト
@@ -53,9 +55,11 @@ codesign が失敗することがある。同期フォルダには戻さない�
 KasaneMapper/
 ├── App/                    アプリ本体 (AppKit + Metal)
 │   ├── main.swift
-│   ├── AppDelegate.swift
+│   ├── AppDelegate.swift   メニューと起動処理
+│   ├── AppServices.swift   Metal デバイスとレンダラーの共有
 │   ├── MainWindowController.swift
-│   ├── MappingState.swift  エディタと出力が共有する状態
+│   ├── MappingState.swift  書類の編集状態 (Undo 対応)
+│   ├── Document/           NSDocument (.kasane の読み書き)
 │   ├── Canvas/             マッピングキャンバスとレンダラー、Metal シェーダー
 │   ├── Sources/            素材 (テストパターン、動画、Syphon)
 │   └── Output/             出力ウィンドウとディスプレイ管理

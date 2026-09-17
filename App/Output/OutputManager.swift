@@ -1,23 +1,25 @@
 import AppKit
 import KasaneCore
 
-/// 出力ウィンドウの生成と破棄、ディスプレイ構成の変化への追従、Output メニューの中身を担当する。
+/// 1 つの書類に属する出力ウィンドウの集合。
+///
+/// 「開いておきたい出力」をディスプレイの UUID で覚えておき、抜き差しされても再接続時に自動で復帰する。
 @MainActor
-final class OutputManager: NSObject, NSMenuDelegate {
+final class OutputManager: NSObject {
     private let state: MappingState
     private let renderer: QuadRenderer
-    private var controllers: [CGDirectDisplayID: OutputWindowController] = [:]
+    /// key: `DisplayInfo.key`
+    private var controllers: [String: OutputWindowController] = [:]
+    /// 開いておきたい出力。接続されていないディスプレイの分も含む。
+    private var desired: [String: OutputDisplay] = [:]
 
-    /// メニューバーの「Output」メニュー。開くたびに現在のディスプレイ一覧で作り直す。
-    let menu = NSMenu(title: "Output")
+    /// ユーザー操作で出力の構成が変わったときに呼ばれる。書類の変更フラグに使う。
+    var onChange: (@MainActor () -> Void)?
 
     init(state: MappingState, renderer: QuadRenderer) {
         self.state = state
         self.renderer = renderer
         super.init()
-
-        menu.delegate = self
-        rebuildMenu()
 
         NotificationCenter.default.addObserver(
             self,
@@ -27,104 +29,122 @@ final class OutputManager: NSObject, NSMenuDelegate {
         )
     }
 
-    // MARK: - Outputs
+    // MARK: - Queries
 
-    var activeDisplayIDs: Set<CGDirectDisplayID> {
-        Set(controllers.keys)
-    }
+    var hasOutputs: Bool { !desired.isEmpty }
 
     func isActive(_ display: DisplayInfo) -> Bool {
-        controllers[display.id] != nil
+        controllers[display.key] != nil
     }
 
+    func isDesired(_ display: DisplayInfo) -> Bool {
+        desired[display.key] != nil
+    }
+
+    /// 保存用。名前順。
+    var savedOutputs: [OutputDisplay] {
+        desired.values.sorted { $0.name < $1.name }
+    }
+
+    // MARK: - User actions
+
     func toggle(_ display: DisplayInfo) {
-        if isActive(display) {
-            close(display.id)
+        if isDesired(display) {
+            desired[display.key] = nil
+            closeWindow(for: display.key)
         } else {
-            open(display)
+            desired[display.key] = display.asOutputDisplay(keeping: nil)
+            openWindow(for: display)
+        }
+        onChange?()
+    }
+
+    func closeAll() {
+        guard !desired.isEmpty || !controllers.isEmpty else { return }
+        desired.removeAll()
+        for key in Array(controllers.keys) {
+            closeWindow(for: key)
+        }
+        onChange?()
+    }
+
+    // MARK: - Persistence
+
+    /// 保存データから復元する。変更フラグは立てない。
+    func restore(_ outputs: [OutputDisplay]) {
+        for key in Array(controllers.keys) {
+            closeWindow(for: key)
+        }
+        desired = Dictionary(
+            outputs.map { ($0.displayUUID ?? "name-\($0.name)", $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        openDesiredConnected()
+    }
+
+    /// 書類を閉じるときに呼ぶ。ウィンドウだけ閉じ、変更フラグは触らない。
+    func shutDown() {
+        for key in Array(controllers.keys) {
+            closeWindow(for: key)
         }
     }
 
-    func open(_ display: DisplayInfo) {
-        guard controllers[display.id] == nil, let screen = display.screen else { return }
+    // MARK: - Windows
+
+    private func openWindow(for display: DisplayInfo) {
+        guard controllers[display.key] == nil, let screen = display.screen else { return }
         let controller = OutputWindowController(
             display: display,
             screen: screen,
             state: state,
             renderer: renderer
         )
-        controllers[display.id] = controller
+        controllers[display.key] = controller
         controller.present()
     }
 
-    func close(_ displayID: CGDirectDisplayID) {
-        guard let controller = controllers.removeValue(forKey: displayID) else { return }
-        controller.close()
+    private func closeWindow(for key: String) {
+        controllers.removeValue(forKey: key)?.close()
     }
 
-    func closeAll() {
-        for id in Array(controllers.keys) {
-            close(id)
+    private func openDesiredConnected() {
+        for display in DisplayInfo.connected() where desired[display.key] != nil && controllers[display.key] == nil {
+            // 再接続時は最新の名前とサイズで上書きする (ID は保持)
+            desired[display.key] = display.asOutputDisplay(keeping: desired[display.key])
+            openWindow(for: display)
         }
     }
-
-    // MARK: - Display changes
 
     @objc private func screensDidChange(_ notification: Notification) {
-        let connected = Dictionary(uniqueKeysWithValues: DisplayInfo.connected().map { ($0.id, $0) })
-        for (id, controller) in controllers {
-            if let display = connected[id], let screen = display.screen {
+        let connected = Dictionary(
+            DisplayInfo.connected().map { ($0.key, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        for (key, controller) in controllers {
+            if let display = connected[key], let screen = display.screen {
                 controller.fit(to: screen)
             } else {
-                // 抜かれたディスプレイの出力は閉じる。再接続時の自動復帰は Phase 1 で扱う。
-                close(id)
+                // 抜かれたディスプレイの出力は閉じるが、desired には残して再接続時に復帰させる
+                closeWindow(for: key)
             }
         }
-        rebuildMenu()
+        openDesiredConnected()
+    }
+}
+
+extension DisplayInfo {
+    /// 保存と照合に使うキー。UUID が取れないディスプレイは ID で代用する。
+    var key: String {
+        uuid ?? "id-\(id)"
     }
 
-    // MARK: - Menu
-
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        rebuildMenu()
-    }
-
-    private func rebuildMenu() {
-        menu.removeAllItems()
-
-        let displays = DisplayInfo.connected()
-        if displays.isEmpty {
-            let item = NSMenuItem(title: "No Displays", action: nil, keyEquivalent: "")
-            item.isEnabled = false
-            menu.addItem(item)
-        }
-
-        for (index, display) in displays.enumerated() {
-            let item = NSMenuItem(
-                title: display.menuTitle,
-                action: #selector(toggleDisplayItem(_:)),
-                keyEquivalent: index < 9 ? String(index + 1) : ""
-            )
-            item.keyEquivalentModifierMask = [.command, .option]
-            item.target = self
-            item.representedObject = display
-            item.state = isActive(display) ? .on : .off
-            menu.addItem(item)
-        }
-
-        menu.addItem(.separator())
-
-        let closeItem = NSMenuItem(
-            title: "Close All Outputs",
-            action: #selector(AppDelegate.closeAllOutputs(_:)),
-            keyEquivalent: "w"
+    func asOutputDisplay(keeping existing: OutputDisplay?) -> OutputDisplay {
+        OutputDisplay(
+            id: existing?.id ?? UUID(),
+            name: name,
+            displayUUID: uuid,
+            pixelWidth: pixelWidth,
+            pixelHeight: pixelHeight
         )
-        closeItem.keyEquivalentModifierMask = [.command, .shift]
-        menu.addItem(closeItem)
-    }
-
-    @objc private func toggleDisplayItem(_ sender: NSMenuItem) {
-        guard let display = sender.representedObject as? DisplayInfo else { return }
-        toggle(display)
     }
 }

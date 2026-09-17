@@ -14,7 +14,8 @@ struct MappingProjectTests {
             outputID: output.id,
             shape: .quad(Quad(p0: [-0.5, 0.5], p1: [0.5, 0.6], p2: [0.4, -0.5], p3: [-0.6, -0.4])),
             opacity: 0.8,
-            zIndex: 2
+            zIndex: 2,
+            isFlippedVertically: true
         )
         let project = MappingProject(name: "Demo", sources: [source], surfaces: [surface], outputs: [output])
 

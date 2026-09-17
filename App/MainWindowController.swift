@@ -1,11 +1,12 @@
 import AppKit
 
+/// 書類のメインウィンドウ。マッピングキャンバスを持つ。
 @MainActor
 final class MainWindowController: NSWindowController, MappingStateObserver {
     private let state: MappingState
 
-    init(state: MappingState, renderer: QuadRenderer, openVideo: @escaping @MainActor (URL) -> Void) {
-        self.state = state
+    init(document: KasaneDocument) {
+        state = document.state
 
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1100, height: 700),
@@ -15,18 +16,25 @@ final class MainWindowController: NSWindowController, MappingStateObserver {
         )
         window.minSize = NSSize(width: 640, height: 400)
         window.center()
-        window.setFrameAutosaveName("MainWindow")
 
         super.init(window: window)
 
-        let canvas = MappingCanvasView(frame: window.contentLayoutRect, state: state, renderer: renderer)
+        shouldCloseDocument = true
+        windowFrameAutosaveName = "MainWindow"
+
+        let canvas = MappingCanvasView(
+            frame: window.contentLayoutRect,
+            state: state,
+            renderer: AppServices.shared.renderer
+        )
         canvas.autoresizingMask = [.width, .height]
-        canvas.onOpenVideo = openVideo
+        canvas.onOpenVideo = { [weak document] url in
+            document?.loadVideo(url: url)
+        }
         window.contentView = canvas
         window.makeFirstResponder(canvas)
 
         state.addObserver(self)
-        updateTitle()
     }
 
     @available(*, unavailable)
@@ -34,15 +42,15 @@ final class MainWindowController: NSWindowController, MappingStateObserver {
         fatalError("init(coder:) is not supported")
     }
 
-    func mappingStateDidChange(_ state: MappingState) {
-        updateTitle()
-    }
-
-    private func updateTitle() {
-        var title = "Kasane Mapper – \(state.source.displayName)"
+    override func windowTitle(forDocumentDisplayName displayName: String) -> String {
+        var title = "\(displayName) – \(state.source.displayName)"
         if state.source.isPaused {
             title += " (Paused)"
         }
-        window?.title = title
+        return title
+    }
+
+    func mappingStateDidChange(_ state: MappingState) {
+        synchronizeWindowTitleWithDocumentName()
     }
 }

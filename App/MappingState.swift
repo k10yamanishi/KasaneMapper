@@ -7,10 +7,9 @@ protocol MappingStateObserver: AnyObject {
     func mappingStateDidChange(_ state: MappingState)
 }
 
-/// エディタと出力ウィンドウが共有する編集状態。
+/// 1 つの書類の編集状態。エディタと出力ウィンドウが共有する。
 ///
-/// 変更は必ずこのクラスのプロパティ経由で行い、観測者へ通知する。
-/// Phase 1 で `MappingProject` 全体を持つ形に育てる。
+/// Quad と反転は Undo に載せ、素材の差し替えは Undo に載せずに書類の変更フラグだけ立てる。
 @MainActor
 final class MappingState {
     static let defaultQuad = Quad(
@@ -20,8 +19,18 @@ final class MappingState {
         p3: [-0.6, -0.6]
     )
 
+    /// Undo の登録先。書類が持つ UndoManager を差し込む。
+    weak var undoManager: UndoManager?
+    /// Undo に載せない変更 (素材の差し替えなど) が起きたときに呼ばれる。
+    var onNonUndoableChange: (@MainActor () -> Void)?
+
     /// 出力 NDC 上の 4 隅。
-    var quad: Quad = MappingState.defaultQuad {
+    private(set) var quad: Quad = MappingState.defaultQuad {
+        didSet { notifyObservers() }
+    }
+
+    /// 素材を上下反転して貼るか。OpenGL 由来の Syphon サーバーなどで使う。
+    private(set) var flipVertically = false {
         didSet { notifyObservers() }
     }
 
@@ -32,12 +41,8 @@ final class MappingState {
                 oldValue.stop()
             }
             notifyObservers()
+            onNonUndoableChange?()
         }
-    }
-
-    /// 素材を上下反転して貼るか。OpenGL 由来の Syphon サーバーなどで使う。
-    var flipVertically = false {
-        didSet { notifyObservers() }
     }
 
     private let observers = NSHashTable<AnyObject>.weakObjects()
@@ -54,17 +59,64 @@ final class MappingState {
         observers.remove(observer)
     }
 
+    // MARK: - Quad
+
+    /// ドラッグ中の一時的な更新。Undo には載せない。確定時に `applyQuad` を呼ぶ。
+    func previewQuad(_ newQuad: Quad) {
+        if quad != newQuad {
+            quad = newQuad
+        }
+    }
+
+    /// Quad を確定し、`oldQuad` へ戻す Undo を登録する。
+    func applyQuad(_ newQuad: Quad, undoingFrom oldQuad: Quad, actionName: String = "Move Corner") {
+        if oldQuad != newQuad {
+            undoManager?.registerUndo(withTarget: self) { target in
+                MainActor.assumeIsolated {
+                    target.applyQuad(oldQuad, undoingFrom: newQuad, actionName: actionName)
+                }
+            }
+            undoManager?.setActionName(actionName)
+        }
+        if quad != newQuad {
+            quad = newQuad
+        }
+    }
+
     func resetQuad() {
-        quad = Self.defaultQuad
+        applyQuad(Self.defaultQuad, undoingFrom: quad, actionName: "Reset Corners")
+    }
+
+    // MARK: - Flip
+
+    func setFlipVertically(_ flag: Bool) {
+        guard flag != flipVertically else { return }
+        undoManager?.registerUndo(withTarget: self) { target in
+            MainActor.assumeIsolated {
+                target.setFlipVertically(!flag)
+            }
+        }
+        undoManager?.setActionName("Flip Vertically")
+        flipVertically = flag
     }
 
     func toggleFlip() {
-        flipVertically.toggle()
+        setFlipVertically(!flipVertically)
     }
+
+    // MARK: - Playback
 
     func togglePlayback() {
         source.setPaused(!source.isPaused)
         notifyObservers()
+    }
+
+    // MARK: - Loading
+
+    /// 読み込み時に Undo を登録せず直接設定する。
+    func load(quad: Quad, flipVertically: Bool) {
+        self.quad = quad
+        self.flipVertically = flipVertically
     }
 
     private func notifyObservers() {

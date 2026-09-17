@@ -120,9 +120,11 @@ Outputs  (ディスプレイ 1 台につき NSWindow 1 枚 + CAMetalLayer。属�
 
 Phase 0 はここまでで完了。
 
+Phase 1 完了分:
+5. NSDocument ベースの保存と読込 (`.kasane` = JSON の `MappingProject`)。Quad、素材（種類と相対パス / Syphon の app 名 + サーバー名）、出力ディスプレイの UUID、反転フラグ。ディスプレイ再接続時に出力を自動復帰。
+6. Undo: Quad の移動 / 微調整 / リセットと上下反転を書類の UndoManager に登録。素材の差し替えは Undo に載せず変更フラグのみ。
+
 次 (Phase 1):
-5. プロジェクトの保存と読込。Quad、素材（種類とパス / Syphon サーバー名）、出力ディスプレイの UUID、反転フラグを JSON に。ディスプレイ再接続時の自動復帰。
-6. Undo (NSUndoManager) を Quad 編集に付ける。
 7. Input / Output の 2 ペイン UI と入力側クロップ。
 8. 複数サーフェス、重ね順、不透明度。
 9. 動画の音声出力の扱い（ミュート解除、出力デバイス選択）。

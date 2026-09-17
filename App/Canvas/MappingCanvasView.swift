@@ -13,6 +13,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     private let renderer: QuadRenderer
     private var draggingCorner: Int?
     private var hoveredCorner: Int?
+    /// ドラッグ開始時の Quad。確定時に Undo を登録するために持つ。
+    private var dragStartQuad: Quad?
 
     /// 動画ファイルがドロップされたときに呼ばれる。
     var onOpenVideo: (@MainActor (URL) -> Void)?
@@ -52,7 +54,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
     private var quad: Quad {
         get { state.quad }
-        set { state.quad = newValue }
+        set { state.previewQuad(newValue) }
     }
 
     // MARK: - Drawing
@@ -96,6 +98,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
         draggingCorner = cornerIndex(near: point)
+        dragStartQuad = draggingCorner != nil ? state.quad : nil
         needsDisplay = true
     }
 
@@ -106,6 +109,10 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     }
 
     override func mouseUp(with event: NSEvent) {
+        if let start = dragStartQuad {
+            state.applyQuad(state.quad, undoingFrom: start)
+        }
+        dragStartQuad = nil
         draggingCorner = nil
         needsDisplay = true
     }
@@ -136,13 +143,13 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
         // Esc で全ての出力ウィンドウを閉じる。
         if key.value == 0x1B {
-            NSApp.sendAction(#selector(AppDelegate.closeAllOutputs(_:)), to: nil, from: self)
+            NSApp.sendAction(#selector(KasaneDocument.closeAllOutputs(_:)), to: nil, from: self)
             return
         }
 
         // Space で再生 / 一時停止。
         if key.value == 0x20 {
-            NSApp.sendAction(#selector(AppDelegate.togglePlayback(_:)), to: nil, from: self)
+            NSApp.sendAction(#selector(KasaneDocument.togglePlayback(_:)), to: nil, from: self)
             return
         }
 
@@ -165,7 +172,9 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         }
 
         let current = viewPoint(from: quad[index])
-        quad[index] = ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y))
+        var nudged = state.quad
+        nudged[index] = ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y))
+        state.applyQuad(nudged, undoingFrom: state.quad, actionName: "Nudge Corner")
     }
 
     // MARK: - Drag & Drop

@@ -15,6 +15,8 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
     /// 大きいほど手前。
     public var zIndex: Int
     public var isVisible: Bool
+    /// 素材を上下反転して貼るか (OpenGL 由来の Syphon など)。
+    public var isFlippedVertically: Bool
 
     public init(
         id: UUID = UUID(),
@@ -25,7 +27,8 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         inputCrop: Quad = .unitSquare,
         opacity: Double = 1,
         zIndex: Int = 0,
-        isVisible: Bool = true
+        isVisible: Bool = true,
+        isFlippedVertically: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -36,6 +39,7 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         self.opacity = opacity
         self.zIndex = zIndex
         self.isVisible = isVisible
+        self.isFlippedVertically = isFlippedVertically
     }
 }
 

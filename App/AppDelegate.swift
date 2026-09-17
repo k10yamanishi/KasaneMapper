@@ -1,141 +1,79 @@
 import AppKit
-import Metal
 import UniformTypeIdentifiers
-import Syphon
 
 @MainActor
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
-    private var state: MappingState!
-    private var renderer: QuadRenderer!
-    private var testPatternSource: TestPatternSource!
-    private var outputManager: OutputManager!
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var outputMenu: OutputMenuController!
     private var syphonMenu: SyphonMenuController!
-    private var mainWindowController: MainWindowController?
 
-    /// 起動完了前に Finder などから渡されたファイル。
-    private var pendingURLs: [URL] = []
+    private var currentDocument: KasaneDocument? {
+        NSDocumentController.shared.currentDocument as? KasaneDocument
+    }
 
-    func applicationDidFinishLaunching(_ notification: Notification) {
-        guard let device = MTLCreateSystemDefaultDevice() else {
-            fatalError("Metal is not supported on this machine")
-        }
+    func applicationWillFinishLaunching(_ notification: Notification) {
         do {
-            renderer = try QuadRenderer(device: device, pixelFormat: .bgra8Unorm)
-            testPatternSource = try TestPatternSource(device: device)
+            AppServices.shared = try AppServices()
         } catch {
             fatalError("Failed to set up Metal: \(error)")
         }
-        state = MappingState(initialSource: testPatternSource)
-        outputManager = OutputManager(state: state, renderer: renderer)
+
+        outputMenu = OutputMenuController { [weak self] in
+            self?.currentDocument?.outputManager
+        }
         syphonMenu = SyphonMenuController(
-            device: device,
+            device: AppServices.shared.device,
             currentServerUUID: { [weak self] in
-                (self?.state.source as? SyphonSource).flatMap { SyphonSource.uuid(of: $0.serverDescription) }
+                (self?.currentDocument?.state.source as? SyphonSource)
+                    .flatMap { SyphonSource.uuid(of: $0.serverDescription) }
             },
             onSelectServer: { [weak self] description in
-                self?.connectSyphon(serverDescription: description)
+                self?.currentDocument?.connectSyphon(serverDescription: description)
             }
         )
 
-        NSApp.setActivationPolicy(.regular)
         NSApp.mainMenu = makeMainMenu()
+    }
 
-        let controller = MainWindowController(state: state, renderer: renderer) { [weak self] url in
-            self?.loadVideo(url: url)
-        }
-        controller.showWindow(nil)
-        mainWindowController = controller
-
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
-
-        if let url = pendingURLs.last {
-            pendingURLs.removeAll()
-            loadVideo(url: url)
-        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        true
+        false
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        outputManager?.closeAll()
         syphonMenu?.stopTestServer()
-        state?.source.stop()
     }
 
     /// Finder の「このアプリケーションで開く」や `open -a` から。
+    /// `.kasane` は書類として開き、動画は最前面の書類に読み込む。
     func application(_ application: NSApplication, open urls: [URL]) {
-        guard state != nil else {
-            pendingURLs.append(contentsOf: urls)
-            return
-        }
-        if let url = urls.last {
-            loadVideo(url: url)
+        for url in urls {
+            if url.pathExtension.lowercased() == "kasane" {
+                NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
+                    if let error {
+                        NSApp.presentError(error)
+                    }
+                }
+            } else if let type = UTType(filenameExtension: url.pathExtension), type.conforms(to: .movie) {
+                openMovie(url)
+            }
         }
     }
 
-    // MARK: - Sources
-
-    func loadVideo(url: URL) {
+    private func openMovie(_ url: URL) {
+        if let document = currentDocument {
+            document.loadVideo(url: url)
+            return
+        }
         do {
-            state.source = try VideoSource(url: url, device: renderer.device)
+            let document = try NSDocumentController.shared.openUntitledDocumentAndDisplay(true)
+            (document as? KasaneDocument)?.loadVideo(url: url)
         } catch {
-            let alert = NSAlert()
-            alert.messageText = "動画を開けませんでした"
-            alert.informativeText = error.localizedDescription
-            alert.alertStyle = .warning
-            alert.runModal()
+            NSApp.presentError(error)
         }
-    }
-
-    func connectSyphon(serverDescription: [String: Any]) {
-        guard let source = SyphonSource(serverDescription: serverDescription, device: renderer.device) else {
-            let alert = NSAlert()
-            alert.messageText = "Syphon サーバーに接続できませんでした"
-            alert.informativeText = SyphonSource.displayName(for: serverDescription)
-            alert.alertStyle = .warning
-            alert.runModal()
-            return
-        }
-        state.source = source
-    }
-
-    // MARK: - Actions
-
-    @objc func openVideo(_ sender: Any?) {
-        let panel = NSOpenPanel()
-        panel.title = "動画を開く"
-        panel.allowedContentTypes = [.movie]
-        panel.allowsMultipleSelection = false
-        panel.canChooseDirectories = false
-        if panel.runModal() == .OK, let url = panel.url {
-            loadVideo(url: url)
-        }
-    }
-
-    @objc func useTestPattern(_ sender: Any?) {
-        state.source = testPatternSource
-    }
-
-    @objc func togglePlayback(_ sender: Any?) {
-        state.togglePlayback()
-    }
-
-    @objc func toggleFlip(_ sender: Any?) {
-        state.toggleFlip()
-    }
-
-    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
-        if menuItem.action == #selector(toggleFlip(_:)) {
-            menuItem.state = state.flipVertically ? .on : .off
-        }
-        return true
-    }
-
-    /// メニューの「Close All Outputs」とキャンバスの Esc から呼ばれる。
-    @objc func closeAllOutputs(_ sender: Any?) {
-        outputManager.closeAll()
     }
 
     // MARK: - Menu
@@ -168,16 +106,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
         // File
         let fileMenu = NSMenu(title: "File")
-        fileMenu.addItem(
-            withTitle: "Open Video…",
-            action: #selector(openVideo(_:)),
-            keyEquivalent: "o"
+        fileMenu.addItem(withTitle: "New", action: #selector(NSDocumentController.newDocument(_:)), keyEquivalent: "n")
+        fileMenu.addItem(withTitle: "Open…", action: #selector(NSDocumentController.openDocument(_:)), keyEquivalent: "o")
+
+        // AppKit が「Clear Menu」を持つサブメニューを最近使った書類で埋める
+        let recentMenu = NSMenu(title: "Open Recent")
+        recentMenu.addItem(
+            withTitle: "Clear Menu",
+            action: #selector(NSDocumentController.clearRecentDocuments(_:)),
+            keyEquivalent: ""
         )
+        let recentItem = NSMenuItem(title: "Open Recent", action: nil, keyEquivalent: "")
+        recentItem.submenu = recentMenu
+        fileMenu.addItem(recentItem)
+
+        fileMenu.addItem(.separator())
+        fileMenu.addItem(withTitle: "Close", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        fileMenu.addItem(withTitle: "Save", action: #selector(NSDocument.save(_:)), keyEquivalent: "s")
+        let saveAs = fileMenu.addItem(withTitle: "Save As…", action: #selector(NSDocument.saveAs(_:)), keyEquivalent: "S")
+        saveAs.keyEquivalentModifierMask = [.command, .shift]
+        fileMenu.addItem(withTitle: "Revert to Saved", action: #selector(NSDocument.revertToSaved(_:)), keyEquivalent: "")
+        fileMenu.addItem(.separator())
+        fileMenu.addItem(withTitle: "Import Video…", action: #selector(KasaneDocument.importVideo(_:)), keyEquivalent: "i")
         let fileItem = NSMenuItem()
         fileItem.submenu = fileMenu
         mainMenu.addItem(fileItem)
 
-        // Edit (テキスト入力のコピー & ペーストを効かせるために必要)
+        // Edit
         let editMenu = NSMenu(title: "Edit")
         editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
         editMenu.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
@@ -192,59 +147,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
         // Source
         let sourceMenu = NSMenu(title: "Source")
-        sourceMenu.addItem(
-            withTitle: "Test Pattern",
-            action: #selector(useTestPattern(_:)),
-            keyEquivalent: "t"
-        )
+        sourceMenu.addItem(withTitle: "Test Pattern", action: #selector(KasaneDocument.useTestPattern(_:)), keyEquivalent: "t")
         let syphonItem = NSMenuItem(title: "Syphon", action: nil, keyEquivalent: "")
         syphonItem.submenu = syphonMenu.menu
         sourceMenu.addItem(syphonItem)
         sourceMenu.addItem(.separator())
-        sourceMenu.addItem(
-            withTitle: "Play / Pause",
-            action: #selector(togglePlayback(_:)),
-            keyEquivalent: " "
-        )
-        let flipItem = NSMenuItem(
-            title: "Flip Vertically",
-            action: #selector(toggleFlip(_:)),
-            keyEquivalent: "f"
-        )
+        sourceMenu.addItem(withTitle: "Play / Pause", action: #selector(KasaneDocument.togglePlayback(_:)), keyEquivalent: " ")
+        let flipItem = sourceMenu.addItem(withTitle: "Flip Vertically", action: #selector(KasaneDocument.toggleFlip(_:)), keyEquivalent: "f")
         flipItem.keyEquivalentModifierMask = [.command, .shift]
-        sourceMenu.addItem(flipItem)
         let sourceItem = NSMenuItem()
         sourceItem.submenu = sourceMenu
         mainMenu.addItem(sourceItem)
 
         // Surface
         let surfaceMenu = NSMenu(title: "Surface")
-        surfaceMenu.addItem(
-            withTitle: "Reset Corners",
-            action: #selector(MappingCanvasView.resetQuad(_:)),
-            keyEquivalent: "r"
-        )
+        surfaceMenu.addItem(withTitle: "Reset Corners", action: #selector(MappingCanvasView.resetQuad(_:)), keyEquivalent: "r")
         let surfaceItem = NSMenuItem()
         surfaceItem.submenu = surfaceMenu
         mainMenu.addItem(surfaceItem)
 
-        // Output (中身は OutputManager が接続中のディスプレイから作る)
+        // Output (中身は OutputMenuController が接続中のディスプレイから作る)
         let outputItem = NSMenuItem()
-        outputItem.submenu = outputManager.menu
+        outputItem.submenu = outputMenu.menu
         mainMenu.addItem(outputItem)
 
         // Window
         let windowMenu = NSMenu(title: "Window")
-        windowMenu.addItem(
-            withTitle: "Minimize",
-            action: #selector(NSWindow.performMiniaturize(_:)),
-            keyEquivalent: "m"
-        )
-        windowMenu.addItem(
-            withTitle: "Zoom",
-            action: #selector(NSWindow.performZoom(_:)),
-            keyEquivalent: ""
-        )
+        windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        windowMenu.addItem(.separator())
         let windowItem = NSMenuItem()
         windowItem.submenu = windowMenu
         mainMenu.addItem(windowItem)
