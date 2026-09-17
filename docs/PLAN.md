@@ -128,7 +128,8 @@ Phase 1 完了分:
 
 7. 3 列 UI。`NSSplitViewController` でサイドバー (SwiftUI `SidebarView`) | INPUT / OUTPUT (`NSSplitViewController` 入れ子) | インスペクタ (SwiftUI `InspectorView`)。`StateObservation` (`@Observable`) で `MappingState` の変更を SwiftUI に伝える。INPUT の `InputCanvasView` で入力クロップを 4 隅編集 (上下反転後の見た目で編集できる)。
 
+9. 動画の音声。`MediaSource` にミュート / 音量 / 出力デバイス UID を持ち (既定値付きで後方互換)、`AVPlayer.audioOutputDeviceUniqueID` で出力先を切り替える。デバイス一覧は CoreAudio から列挙 (`AudioOutputDevices`)。
+
 次 (Phase 1):
-9. 動画の音声出力の扱い（ミュート解除、出力デバイス選択）。
 10. サイドバーでのドラッグ並べ替えと名前のインライン編集。素材ライブラリからサーフェスへのドラッグ割り当て。未使用素材の削除。
 11. 出力ごとのサーフェス割り当て (Output タブ) と、出力ウィンドウのプレビュー縮小表示。

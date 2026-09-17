@@ -63,7 +63,7 @@ final class VideoSource: TextureSource {
         self.url = url
         let template = AVPlayerItem(url: url)
         player = AVQueuePlayer()
-        player.isMuted = true // 音声は Phase 1 で扱う
+        player.isMuted = true // 素材の設定が適用されるまでは鳴らさない
         looper = AVPlayerLooper(player: player, templateItem: template)
 
         // ループ用に複製されたアイテムには出力が引き継がれないので、ここで付ける。
@@ -99,6 +99,13 @@ final class VideoSource: TextureSource {
             lastTexture = texture
         }
         return lastTexture
+    }
+
+    /// 素材の音声設定を反映する。
+    func applyAudio(isMuted: Bool, volume: Double, outputDeviceUID: String?) {
+        player.isMuted = isMuted
+        player.volume = Float(min(max(volume, 0), 1))
+        player.audioOutputDeviceUniqueID = outputDeviceUID
     }
 
     func setPaused(_ paused: Bool) {

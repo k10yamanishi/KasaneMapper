@@ -7,6 +7,8 @@ struct InspectorView: View {
 
     @State private var nameDraft = ""
     @State private var opacityDragStart: Surface?
+    @State private var volumeDragStart: MediaSource?
+    @State private var audioDevices: [AudioOutputDevice] = []
 
     private var state: MappingState { observation.state }
 
@@ -79,6 +81,65 @@ struct InspectorView: View {
                             state.updateSelectedSurface(actionName: "Flip Vertically") { $0.isFlippedVertically = value }
                         }
                     ))
+                }
+
+                if let media = surface.sourceID.flatMap({ state.source(id: $0) }), media.hasAudio {
+                    Section("Audio") {
+                        Toggle("Mute", isOn: Binding(
+                            get: { media.isMuted },
+                            set: { value in
+                                state.updateSource(id: media.id, actionName: value ? "Mute" : "Unmute") { $0.isMuted = value }
+                            }
+                        ))
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text("Volume")
+                                Spacer()
+                                Text(media.volume, format: .percent.precision(.fractionLength(0)))
+                                    .monospacedDigit()
+                                    .foregroundStyle(.secondary)
+                            }
+                            Slider(
+                                value: Binding(
+                                    get: { media.volume },
+                                    set: { value in
+                                        var updated = media
+                                        updated.volume = value
+                                        state.previewSource(updated)
+                                    }
+                                ),
+                                in: 0...1,
+                                onEditingChanged: { editing in
+                                    if editing {
+                                        volumeDragStart = state.source(id: media.id)
+                                    } else if let start = volumeDragStart, let current = state.source(id: media.id), current.id == start.id {
+                                        state.updateSource(current, undoingFrom: start, actionName: "Change Volume")
+                                        volumeDragStart = nil
+                                    }
+                                }
+                            )
+                        }
+                        .disabled(media.isMuted)
+
+                        Picker("Output Device", selection: Binding(
+                            get: { media.audioOutputDeviceUID ?? "" },
+                            set: { uid in
+                                state.updateSource(id: media.id, actionName: "Change Audio Device") {
+                                    $0.audioOutputDeviceUID = uid.isEmpty ? nil : uid
+                                }
+                            }
+                        )) {
+                            Text("System Default").tag("")
+                            ForEach(audioDevices) { device in
+                                Text(device.name).tag(device.uid)
+                            }
+                            if let uid = media.audioOutputDeviceUID, !audioDevices.contains(where: { $0.uid == uid }) {
+                                Text("Unavailable (\(uid))").tag(uid)
+                            }
+                        }
+                        .onAppear { audioDevices = AudioOutputDevices.all() }
+                    }
                 }
 
                 Section("Geometry") {

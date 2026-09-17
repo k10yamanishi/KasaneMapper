@@ -182,9 +182,52 @@ final class MappingState {
         sources.append(media)
         if let runtime {
             runtimeSources[media.id] = runtime
+            applySettings(of: media, to: runtime)
         }
         notifyObservers()
         onNonUndoableChange?()
+    }
+
+    /// 素材の設定 (音声など) を変更して確定し、Undo を登録する。
+    func updateSource(_ media: MediaSource, undoingFrom old: MediaSource, actionName: String) {
+        guard let index = sources.firstIndex(where: { $0.id == media.id }) else { return }
+        if old != media {
+            undoManager?.registerUndo(withTarget: self) { target in
+                MainActor.assumeIsolated {
+                    target.updateSource(old, undoingFrom: media, actionName: actionName)
+                }
+            }
+            undoManager?.setActionName(actionName)
+        }
+        guard sources[index] != media else { return }
+        sources[index] = media
+        if let runtime = runtimeSources[media.id] {
+            applySettings(of: media, to: runtime)
+        }
+        notifyObservers()
+    }
+
+    /// ドラッグ中などの一時的な更新。Undo には載せない。
+    func previewSource(_ media: MediaSource) {
+        guard let index = sources.firstIndex(where: { $0.id == media.id }), sources[index] != media else { return }
+        sources[index] = media
+        if let runtime = runtimeSources[media.id] {
+            applySettings(of: media, to: runtime)
+        }
+        notifyObservers()
+    }
+
+    func updateSource(id: UUID, actionName: String, _ change: (inout MediaSource) -> Void) {
+        guard let old = source(id: id) else { return }
+        var new = old
+        change(&new)
+        updateSource(new, undoingFrom: old, actionName: actionName)
+    }
+
+    private func applySettings(of media: MediaSource, to runtime: any TextureSource) {
+        if let video = runtime as? VideoSource {
+            video.applyAudio(isMuted: media.isMuted, volume: media.volume, outputDeviceUID: media.audioOutputDeviceUID)
+        }
     }
 
     /// ライブラリに加えて、選択中のサーフェスに割り当てる。
@@ -239,6 +282,11 @@ final class MappingState {
         self.surfaces = surfaces
         self.sources = sources
         runtimeSources = runtimes
+        for media in sources {
+            if let runtime = runtimes[media.id] {
+                applySettings(of: media, to: runtime)
+            }
+        }
         selectedSurfaceID = surfaces.first?.id
         notifyObservers()
     }

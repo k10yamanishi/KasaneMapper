@@ -25,3 +25,26 @@ struct MappingProjectTests {
         #expect(decoded.formatVersion == MappingProject.currentFormatVersion)
     }
 }
+
+@Suite("MediaSource")
+struct MediaSourceTests {
+    @Test("音声の項目が無い古い JSON は既定値で読める")
+    func decodesWithoutAudioKeys() throws {
+        let json = """
+        {"id":"43218603-8435-4C07-8D90-D3240ED50D6D","name":"clip","kind":{"video":{"path":"clip.mp4"}}}
+        """.data(using: .utf8)!
+        let media = try JSONDecoder().decode(MediaSource.self, from: json)
+        #expect(media.isMuted == true)
+        #expect(media.volume == 1)
+        #expect(media.audioOutputDeviceUID == nil)
+        #expect(media.hasAudio)
+    }
+
+    @Test("音声の項目は往復する")
+    func audioRoundTrip() throws {
+        let media = MediaSource(name: "clip", kind: .video(path: "clip.mp4"), isMuted: false, volume: 0.4, audioOutputDeviceUID: "dev-1")
+        let data = try JSONEncoder().encode(media)
+        let decoded = try JSONDecoder().decode(MediaSource.self, from: data)
+        #expect(decoded == media)
+    }
+}
