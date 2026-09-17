@@ -1,5 +1,6 @@
 import AppKit
 import MetalKit
+import UniformTypeIdentifiers
 import KasaneCore
 
 /// Phase 0 のマッピングキャンバス。
@@ -13,6 +14,9 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     private var draggingCorner: Int?
     private var hoveredCorner: Int?
 
+    /// 動画ファイルがドロップされたときに呼ばれる。
+    var onOpenVideo: (@MainActor (URL) -> Void)?
+
     /// ハンドルの当たり判定半径 (ポイント)。
     private let hitRadius: CGFloat = 14
 
@@ -24,9 +28,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         colorPixelFormat = .bgra8Unorm
         clearColor = MTLClearColor(red: 0.09, green: 0.09, blue: 0.10, alpha: 1)
 
-        // エディタなので必要なときだけ描く。動画再生を入れる段階で連続描画に切り替える。
-        isPaused = true
-        enableSetNeedsDisplay = true
+        preferredFramesPerSecond = 60
+        registerForDraggedTypes([.fileURL])
 
         let tracking = NSTrackingArea(
             rect: .zero,
@@ -37,6 +40,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         addTrackingArea(tracking)
 
         state.addObserver(self)
+        applyRenderMode()
     }
 
     @available(*, unavailable)
@@ -56,6 +60,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     override func draw(_ dirtyRect: NSRect) {
         renderer.draw(
             quad: quad,
+            texture: state.source.currentTexture(),
             highlightedCorner: draggingCorner ?? hoveredCorner,
             showOverlay: true,
             in: self
@@ -68,7 +73,15 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     }
 
     func mappingStateDidChange(_ state: MappingState) {
+        applyRenderMode()
         needsDisplay = true
+    }
+
+    /// 静止画なら必要なときだけ、動画なら連続的に描く。
+    private func applyRenderMode() {
+        let live = state.source.isLive
+        isPaused = !live
+        enableSetNeedsDisplay = !live
     }
 
     // MARK: - Actions
@@ -126,6 +139,12 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             return
         }
 
+        // Space で再生 / 一時停止。
+        if key.value == 0x20 {
+            NSApp.sendAction(#selector(AppDelegate.togglePlayback(_:)), to: nil, from: self)
+            return
+        }
+
         guard let index = draggingCorner ?? hoveredCorner else {
             super.keyDown(with: event)
             return
@@ -146,6 +165,27 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
         let current = viewPoint(from: quad[index])
         quad[index] = ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y))
+    }
+
+    // MARK: - Drag & Drop
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        movieURL(from: sender) != nil ? .copy : []
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        guard let url = movieURL(from: sender) else { return false }
+        onOpenVideo?(url)
+        return true
+    }
+
+    private func movieURL(from info: NSDraggingInfo) -> URL? {
+        let options: [NSPasteboard.ReadingOptionKey: Any] = [
+            .urlReadingFileURLsOnly: true,
+            .urlReadingContentsConformToTypes: [UTType.movie.identifier],
+        ]
+        let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL]
+        return urls?.first
     }
 
     // MARK: - Coordinate helpers

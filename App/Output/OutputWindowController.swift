@@ -24,11 +24,9 @@ final class OutputView: MTKView, MappingStateObserver {
         colorPixelFormat = .bgra8Unorm
         clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
 
-        // 静止画のうちは必要なときだけ描く。動画を入れる段階でディスプレイリンク駆動に切り替える。
-        isPaused = true
-        enableSetNeedsDisplay = true
-
+        preferredFramesPerSecond = 60
         state.addObserver(self)
+        applyRenderMode()
     }
 
     @available(*, unavailable)
@@ -37,11 +35,25 @@ final class OutputView: MTKView, MappingStateObserver {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        renderer.draw(quad: state.quad, highlightedCorner: nil, showOverlay: false, in: self)
+        renderer.draw(
+            quad: state.quad,
+            texture: state.source.currentTexture(),
+            highlightedCorner: nil,
+            showOverlay: false,
+            in: self
+        )
     }
 
     func mappingStateDidChange(_ state: MappingState) {
+        applyRenderMode()
         needsDisplay = true
+    }
+
+    /// 静止画なら必要なときだけ、動画なら連続的に描く。
+    private func applyRenderMode() {
+        let live = state.source.isLive
+        isPaused = !live
+        enableSetNeedsDisplay = !live
     }
 }
 

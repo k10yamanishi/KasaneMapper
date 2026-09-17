@@ -1,12 +1,17 @@
 import AppKit
 import Metal
+import UniformTypeIdentifiers
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    private let state = MappingState()
+    private var state: MappingState!
     private var renderer: QuadRenderer!
+    private var testPatternSource: TestPatternSource!
     private var outputManager: OutputManager!
     private var mainWindowController: MainWindowController?
+
+    /// 起動完了前に Finder などから渡されたファイル。
+    private var pendingURLs: [URL] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard let device = MTLCreateSystemDefaultDevice() else {
@@ -14,19 +19,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         do {
             renderer = try QuadRenderer(device: device, pixelFormat: .bgra8Unorm)
+            testPatternSource = try TestPatternSource(device: device)
         } catch {
-            fatalError("Failed to create renderer: \(error)")
+            fatalError("Failed to set up Metal: \(error)")
         }
+        state = MappingState(initialSource: testPatternSource)
         outputManager = OutputManager(state: state, renderer: renderer)
 
         NSApp.setActivationPolicy(.regular)
         NSApp.mainMenu = makeMainMenu()
 
-        let controller = MainWindowController(state: state, renderer: renderer)
+        let controller = MainWindowController(state: state, renderer: renderer) { [weak self] url in
+            self?.loadVideo(url: url)
+        }
         controller.showWindow(nil)
         mainWindowController = controller
 
         NSApp.activate(ignoringOtherApps: true)
+
+        if let url = pendingURLs.last {
+            pendingURLs.removeAll()
+            loadVideo(url: url)
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -35,9 +49,54 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         outputManager?.closeAll()
+        state?.source.stop()
+    }
+
+    /// Finder の「このアプリケーションで開く」や `open -a` から。
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard state != nil else {
+            pendingURLs.append(contentsOf: urls)
+            return
+        }
+        if let url = urls.last {
+            loadVideo(url: url)
+        }
+    }
+
+    // MARK: - Sources
+
+    func loadVideo(url: URL) {
+        do {
+            state.source = try VideoSource(url: url, device: renderer.device)
+        } catch {
+            let alert = NSAlert()
+            alert.messageText = "動画を開けませんでした"
+            alert.informativeText = error.localizedDescription
+            alert.alertStyle = .warning
+            alert.runModal()
+        }
     }
 
     // MARK: - Actions
+
+    @objc func openVideo(_ sender: Any?) {
+        let panel = NSOpenPanel()
+        panel.title = "動画を開く"
+        panel.allowedContentTypes = [.movie]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        if panel.runModal() == .OK, let url = panel.url {
+            loadVideo(url: url)
+        }
+    }
+
+    @objc func useTestPattern(_ sender: Any?) {
+        state.source = testPatternSource
+    }
+
+    @objc func togglePlayback(_ sender: Any?) {
+        state.togglePlayback()
+    }
 
     /// メニューの「Close All Outputs」とキャンバスの Esc から呼ばれる。
     @objc func closeAllOutputs(_ sender: Any?) {
@@ -72,6 +131,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         appItem.submenu = appMenu
         mainMenu.addItem(appItem)
 
+        // File
+        let fileMenu = NSMenu(title: "File")
+        fileMenu.addItem(
+            withTitle: "Open Video…",
+            action: #selector(openVideo(_:)),
+            keyEquivalent: "o"
+        )
+        let fileItem = NSMenuItem()
+        fileItem.submenu = fileMenu
+        mainMenu.addItem(fileItem)
+
         // Edit (テキスト入力のコピー & ペーストを効かせるために必要)
         let editMenu = NSMenu(title: "Edit")
         editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
@@ -84,6 +154,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let editItem = NSMenuItem()
         editItem.submenu = editMenu
         mainMenu.addItem(editItem)
+
+        // Source
+        let sourceMenu = NSMenu(title: "Source")
+        sourceMenu.addItem(
+            withTitle: "Test Pattern",
+            action: #selector(useTestPattern(_:)),
+            keyEquivalent: "t"
+        )
+        sourceMenu.addItem(.separator())
+        sourceMenu.addItem(
+            withTitle: "Play / Pause",
+            action: #selector(togglePlayback(_:)),
+            keyEquivalent: " "
+        )
+        let sourceItem = NSMenuItem()
+        sourceItem.submenu = sourceMenu
+        mainMenu.addItem(sourceItem)
 
         // Surface
         let surfaceMenu = NSMenu(title: "Surface")

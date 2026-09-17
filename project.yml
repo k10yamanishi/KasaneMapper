@@ -40,6 +40,12 @@ targets:
         NSHighResolutionCapable: true
         LSApplicationCategoryType: public.app-category.video
         NSHumanReadableCopyright: "© 2026 Kasane Mapper"
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Movie
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - public.movie
     settings:
       base:
         PRODUCT_NAME: "Kasane Mapper"

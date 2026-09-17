@@ -63,7 +63,7 @@ Surfaces (形状 + ワープ + 入力クロップ + マスク + 色補正 + 不�
 Outputs  (ディスプレイ 1 台につき NSWindow 1 枚 + CAMetalLayer。属する Surface を z 順で描く)
 ```
 
-- **Source**: プロトコルで抽象化し、`texture(at:)` のような形で現在フレームを返す。
+- **Source**: `TextureSource` プロトコルで抽象化し、`currentTexture()` で現在フレームを返す。`isLive` が true の素材のときだけビューが連続描画する。
 - **Surface**: 形状は Quad から始め、Mesh / Circle / Triangle を追加。入力側のクロップは Source の UV 空間で持つ。
 - **Output**: ディスプレイは UUID (`CGDisplayCreateUUIDFromDisplayID`) で記憶し、再接続に耐える。出力ウィンドウは枠なし・`.screenSaver` レベル・キーにならない設定で、エディタのキーボード操作を奪わない。動画導入時に出力ウィンドウごとの `CADisplayLink` 駆動へ切り替える。
 - **エディタ**: MadMapper と同じ Input / Output の 2 ペイン。左で入力素材のクロップ、右で出力側のワープを編集。
@@ -85,7 +85,7 @@ Outputs  (ディスプレイ 1 台につき NSWindow 1 枚 + CAMetalLayer。属�
 
 1. 全画面出力が Dock / メニューバー / Spaces に負ける問題。`NSWindow.Level` と `collectionBehavior` の組み合わせを PoC で確定させる。
 2. ディスプレイごとのリフレッシュレート差。出力ごとの `CADisplayLink`。
-3. 動画のフレーム供給と描画ループの同期。`AVPlayerItemVideoOutput` のポーリング方式で開始。
+3. 動画のフレーム供給と描画ループの同期。`AVPlayerItemVideoOutput` を描画ごとにポーリングする方式で実装済み。`AVPlayerLooper` が複製するアイテムには出力が引き継がれないので `loopingPlayerItems` それぞれに付ける。
 4. Metal のテスト。数学は純粋関数として `KasaneCore` に置いてユニットテスト、描画はスナップショット比較。
 5. ライセンス確認: NDI SDK EULA、Syphon / HAP は BSD、Sparkle は MIT。
 
@@ -114,8 +114,9 @@ Outputs  (ディスプレイ 1 台につき NSWindow 1 枚 + CAMetalLayer。属�
 完了:
 1. Phase 0: 四隅ワープ付きキャンバス。
 2. Phase 0: 外部ディスプレイへの全画面出力ウィンドウ（Output メニュー、抜き差し追従、Esc で閉じる）。
+3. Phase 0: 動画入力。`TextureSource` で素材を抽象化し、AVFoundation + `CVMetalTextureCache` でゼロコピー。`AVPlayerLooper` でループ。動画中は `MTKView` の内蔵ループで連続描画。
 
 次:
-3. Phase 0: AVFoundation の動画をテクスチャ化して Quad に貼る。出力ウィンドウをディスプレイリンク駆動に切り替える。
-4. Phase 0: Syphon クライアントの組み込み。
-5. Phase 1: 出力ウィンドウのディスプレイ選択をプロジェクトに保存し、再接続時に自動復帰。
+4. Phase 0: Syphon クライアントの組み込み。Syphon-Framework は SwiftPM 非対応なので、サブモジュールの Xcode プロジェクト参照か配布バイナリの埋め込みで組み込む。
+5. Phase 1: 出力ウィンドウのディスプレイ選択と素材をプロジェクトに保存し、再接続時に自動復帰。
+6. Phase 1: 動画の音声出力の扱い（ミュート解除、出力デバイス選択）。

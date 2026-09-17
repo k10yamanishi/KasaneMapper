@@ -20,7 +20,7 @@ enum RendererError: Error {
     case functionMissing(String)
 }
 
-/// 1 枚の Quad をテストパターンで透視ワープ描画し、その上にアウトラインとハンドルを重ねる。
+/// 1 枚の Quad にテクスチャを透視ワープ描画し、その上にアウトラインとハンドルを重ねる。
 @MainActor
 final class QuadRenderer {
     let device: MTLDevice
@@ -28,7 +28,6 @@ final class QuadRenderer {
     private let quadPipeline: MTLRenderPipelineState
     private let overlayPipeline: MTLRenderPipelineState
     private let sampler: MTLSamplerState
-    private let testPattern: MTLTexture
 
     private static let outlineColor = SIMD4<Float>(1.0, 0.62, 0.12, 1.0)
     private static let highlightColor = SIMD4<Float>(1.0, 1.0, 1.0, 1.0)
@@ -75,14 +74,13 @@ final class QuadRenderer {
             throw RendererError.defaultLibraryMissing
         }
         self.sampler = sampler
-
-        testPattern = try TestPattern.makeTexture(device: device, size: 1024)
     }
 
     /// - Parameters:
+    ///   - texture: Quad に貼るテクスチャ。nil なら Quad 本体は描かない。
     ///   - highlightedCorner: 強調表示するハンドルの添字。
     ///   - showOverlay: アウトラインとハンドルを描くか。出力ウィンドウでは false。
-    func draw(quad: Quad, highlightedCorner: Int?, showOverlay: Bool, in view: MTKView) {
+    func draw(quad: Quad, texture: MTLTexture?, highlightedCorner: Int?, showOverlay: Bool, in view: MTKView) {
         guard let drawable = view.currentDrawable,
               let passDescriptor = view.currentRenderPassDescriptor,
               let commandBuffer = commandQueue.makeCommandBuffer(),
@@ -92,7 +90,9 @@ final class QuadRenderer {
         commandBuffer.label = "Canvas frame"
         encoder.label = "Canvas"
 
-        encodeQuad(quad, with: encoder)
+        if let texture {
+            encodeQuad(quad, texture: texture, with: encoder)
+        }
         if showOverlay {
             let scale = Float(view.window?.backingScaleFactor ?? 2)
             encodeOverlay(quad, highlightedCorner: highlightedCorner, scale: scale, with: encoder)
@@ -105,7 +105,7 @@ final class QuadRenderer {
 
     // MARK: - Encoding
 
-    private func encodeQuad(_ quad: Quad, with encoder: MTLRenderCommandEncoder) {
+    private func encodeQuad(_ quad: Quad, texture: MTLTexture, with encoder: MTLRenderCommandEncoder) {
         // 単位正方形 (uv) → NDC の射影変換。その逆で各頂点の同次テクスチャ座標を求める。
         let inverse = Homography.squareToQuad(quad).inverse
 
@@ -122,7 +122,7 @@ final class QuadRenderer {
 
         encoder.setRenderPipelineState(quadPipeline)
         encoder.setVertexBytes(&vertices, length: MemoryLayout<QuadVertex>.stride * vertices.count, index: 0)
-        encoder.setFragmentTexture(testPattern, index: 0)
+        encoder.setFragmentTexture(texture, index: 0)
         encoder.setFragmentSamplerState(sampler, index: 0)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: vertices.count)
     }

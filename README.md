@@ -21,6 +21,8 @@ open KasaneMapper.xcodeproj
 
 ## 使い方 (Phase 0)
 
+- **File > Open Video…** (⌘O)、キャンバスへのドラッグ＆ドロップ、Finder の「このアプリケーションで開く」のいずれかで動画を読み込む。ループ再生、音声はミュート。
+- **Source > Test Pattern** (⌘T) で位置合わせ用パターンに戻す。Space で再生 / 一時停止。
 - キャンバスの 4 隅をドラッグして透視ワープ。矢印キーで 1px、Shift 付きで 10px の微調整。Cmd+R でリセット。
 - **Output** メニューで出力先ディスプレイを選ぶと、そのディスプレイ全面に出力する (⌘⌥1〜9 でも切替)。
 - Esc または ⌘⇧W で全ての出力を閉じる。
@@ -52,7 +54,9 @@ KasaneMapper/
 │   ├── MainWindowController.swift
 │   ├── MappingState.swift  エディタと出力が共有する状態
 │   ├── Canvas/             マッピングキャンバスとレンダラー、Metal シェーダー
+│   ├── Sources/            素材 (テストパターン、動画)
 │   └── Output/             出力ウィンドウとディスプレイ管理
+├── Fixtures/               手動テスト用の動画
 ├── Packages/KasaneCore/    データモデルと数学 (純粋 Swift、テスト付き)
 ├── docs/PLAN.md            制作方針
 ├── scripts/                補助スクリプト

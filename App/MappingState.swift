@@ -25,7 +25,21 @@ final class MappingState {
         didSet { notifyObservers() }
     }
 
+    /// Quad に貼る素材。差し替えると前の素材は停止される。
+    var source: any TextureSource {
+        didSet {
+            if oldValue !== source {
+                oldValue.stop()
+            }
+            notifyObservers()
+        }
+    }
+
     private let observers = NSHashTable<AnyObject>.weakObjects()
+
+    init(initialSource: any TextureSource) {
+        source = initialSource
+    }
 
     func addObserver(_ observer: MappingStateObserver) {
         observers.add(observer)
@@ -37,6 +51,11 @@ final class MappingState {
 
     func resetQuad() {
         quad = Self.defaultQuad
+    }
+
+    func togglePlayback() {
+        source.setPaused(!source.isPaused)
+        notifyObservers()
     }
 
     private func notifyObservers() {
