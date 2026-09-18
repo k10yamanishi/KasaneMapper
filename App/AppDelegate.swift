@@ -214,9 +214,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // View
         let viewMenu = NSMenu(title: L("View"))
-        let sidebarItem = viewMenu.addItem(withTitle: L("Toggle Sidebar"), action: #selector(NSSplitViewController.toggleSidebar(_:)), keyEquivalent: "s")
+        let sidebarItem = viewMenu.addItem(withTitle: L("Toggle Sidebar"), action: #selector(MainWindowController.toggleSidebarPanel(_:)), keyEquivalent: "s")
         sidebarItem.keyEquivalentModifierMask = [.command, .control]
-        let inspectorItem = viewMenu.addItem(withTitle: L("Toggle Inspector"), action: #selector(NSSplitViewController.toggleInspector(_:)), keyEquivalent: "i")
+        let inspectorItem = viewMenu.addItem(withTitle: L("Toggle Inspector"), action: #selector(MainWindowController.toggleInspectorPanel(_:)), keyEquivalent: "i")
         inspectorItem.keyEquivalentModifierMask = [.command, .control]
         viewMenu.addItem(.separator())
         viewMenu.addItem(withTitle: L("Zoom In"), action: #selector(MainWindowController.zoomIn(_:)), keyEquivalent: "=")

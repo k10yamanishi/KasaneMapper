@@ -40,4 +40,6 @@ xcodegen generate             # project.yml を変えたら / ファイルを追
 - AppleScript の `quit` は未保存の書類を黙って保存するので使わない。終了は ⌘Q か `pkill -x "Kasane Mapper"`。
 - SwiftUI のスライダーやドラッグ並べ替えは合成入力では動かない。自動操作で確認するときはメニュー経由か、値を書いた書類を開く。
 - `MTKView` を常時描画 (`isPaused = false`) にしない。drawable 待ちでメインスレッドが止まって操作が重くなる。ライブ素材の再描画は `MappingState` の `FrameClock` が `hasNewFrame` を見て頼む (`docs/PLAN.md` 8.6)。
+- 右のインスペクタは `NSSplitViewItem(sidebarWithViewController:)` で置いている (macOS 26 で左のサイドバーと同じ角丸のカードにするため)。標準の `toggleInspector:` は inspector 扱いの項目を探して無効になるので、パネルの開閉は `MainWindowController.toggleSidebarPanel / toggleInspectorPanel` と自前のツールバー項目で行う。
+- メインウィンドウは `tabbingMode = .disallowed`。書類がタブにまとまるとツールバーの下にタブバーの帯が出て、レイアウト崩れに見える。
 - 体感の確認は Release ビルドで。`open -n` に書類を渡すと Launch Services が Debug 版を起動することがあるので、`open -n -a <Release の .app> 書類` の形で開き、`pgrep -x "Kasane Mapper"` で 1 つだけか確かめる。

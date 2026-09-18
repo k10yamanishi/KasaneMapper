@@ -10,6 +10,7 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
     private let outputManager: OutputManager
     private let observation: StateObservation
     private var outputCanvas: MappingCanvasView?
+    private var rootSplit: NSSplitViewController?
     private let outputPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
     /// OUTPUT ペインの見出しに出す接続状態 (出力なし / 出力中: 名前)。
     private let outputStatusLabel = NSTextField(labelWithString: "")
@@ -26,6 +27,8 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
             defer: false
         )
         window.minSize = NSSize(width: 900, height: 500)
+        // 書類をタブにまとめない (タブバーがツールバーの下に帯として出て紛らわしい)
+        window.tabbingMode = .disallowed
         window.center()
         window.toolbarStyle = .unified
 
@@ -85,19 +88,20 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
 
         // 左右: サイドバーとインスペクタ (SwiftUI)
         let sidebar = NSHostingController(rootView: SidebarView(observation: observation))
-        // インスペクタはサイドバーと同じ素材 (半透明) に載せ、ツールバー下まで伸ばして左右の見た目を揃える
-        let inspectorHost = NSHostingController(rootView: InspectorView(observation: observation))
-        let inspector = MaterialContainerViewController(content: inspectorHost, material: .sidebar)
+        // インスペクタも「サイドバー」として置く。macOS 26 ではサイドバーだけが角丸で浮いたカードになるので、右側も同じ扱いにして左右を揃える
+        let inspector = NSHostingController(rootView: InspectorView(observation: observation))
 
         let root = NSSplitViewController()
+        rootSplit = root
         let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
         sidebarItem.minimumThickness = 200
         sidebarItem.maximumThickness = 340
         let contentItem = NSSplitViewItem(viewController: editorSplit)
         contentItem.minimumThickness = 500
-        let inspectorItem = NSSplitViewItem(inspectorWithViewController: inspector)
-        inspectorItem.minimumThickness = 240
-        inspectorItem.maximumThickness = 340
+        let inspectorItem = NSSplitViewItem(sidebarWithViewController: inspector)
+        inspectorItem.minimumThickness = 250
+        inspectorItem.maximumThickness = 350
+        inspectorItem.canCollapse = true
         root.addSplitViewItem(sidebarItem)
         root.addSplitViewItem(contentItem)
         root.addSplitViewItem(inspectorItem)
@@ -196,6 +200,19 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         syncOutputPopUpSelection()
     }
 
+    // MARK: - Panels (表示メニューとツールバー)
+
+    /// 左右ともサイドバー扱いなので、AppKit 標準の toggleSidebar / toggleInspector (inspector 扱いの項目を探す) は使わず自前で畳む。
+    @objc func toggleSidebarPanel(_ sender: Any?) {
+        guard let item = rootSplit?.splitViewItems.first else { return }
+        item.animator().isCollapsed.toggle()
+    }
+
+    @objc func toggleInspectorPanel(_ sender: Any?) {
+        guard let items = rootSplit?.splitViewItems, items.count >= 3, let item = items.last else { return }
+        item.animator().isCollapsed.toggle()
+    }
+
     // MARK: - Zoom (表示メニュー)
 
     @objc func zoomIn(_ sender: Any?) { outputCanvas?.zoomIn() }
@@ -216,8 +233,33 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         return toolbar
     }
 
+    private static let sidebarToggleID = NSToolbarItem.Identifier("kasane.toggleSidebar")
+    private static let inspectorToggleID = NSToolbarItem.Identifier("kasane.toggleInspector")
+
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .inspectorTrackingSeparator, .toggleInspector]
+        [Self.sidebarToggleID, .sidebarTrackingSeparator, .flexibleSpace, Self.inspectorToggleID]
+    }
+
+    func toolbar(_ toolbar: NSToolbar, itemForItemIdentifier identifier: NSToolbarItem.Identifier, willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
+        switch identifier {
+        case Self.sidebarToggleID:
+            return makeToggleItem(identifier, symbol: "sidebar.leading", label: L("Toggle Sidebar"), action: #selector(toggleSidebarPanel(_:)))
+        case Self.inspectorToggleID:
+            return makeToggleItem(identifier, symbol: "sidebar.trailing", label: L("Toggle Inspector"), action: #selector(toggleInspectorPanel(_:)))
+        default:
+            return nil
+        }
+    }
+
+    private func makeToggleItem(_ identifier: NSToolbarItem.Identifier, symbol: String, label: String, action: Selector) -> NSToolbarItem {
+        let item = NSToolbarItem(itemIdentifier: identifier)
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)
+        item.label = label
+        item.toolTip = label
+        item.target = self
+        item.action = action
+        item.isBordered = true
+        return item
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -231,41 +273,5 @@ extension MainWindowController: NSMenuItemValidation {
             item.state = (outputCanvas?.isXRay ?? false) ? .on : .off
         }
         return true
-    }
-}
-
-/// 子ビューコントローラを NSVisualEffectView に載せる。サイドバーとインスペクタの素材を揃えるために使う。
-@MainActor
-final class MaterialContainerViewController: NSViewController {
-    private let content: NSViewController
-    private let material: NSVisualEffectView.Material
-
-    init(content: NSViewController, material: NSVisualEffectView.Material) {
-        self.content = content
-        self.material = material
-        super.init(nibName: nil, bundle: nil)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) is not supported")
-    }
-
-    override func loadView() {
-        let effect = NSVisualEffectView()
-        effect.material = material
-        effect.blendingMode = .behindWindow
-        effect.state = .followsWindowActiveState
-        addChild(content)
-        let child = content.view
-        child.translatesAutoresizingMaskIntoConstraints = false
-        effect.addSubview(child)
-        NSLayoutConstraint.activate([
-            child.leadingAnchor.constraint(equalTo: effect.leadingAnchor),
-            child.trailingAnchor.constraint(equalTo: effect.trailingAnchor),
-            child.topAnchor.constraint(equalTo: effect.topAnchor),
-            child.bottomAnchor.constraint(equalTo: effect.bottomAnchor),
-        ])
-        view = effect
     }
 }
