@@ -1391,6 +1391,16 @@
         }
       }
     },
+    "Snap to Corners and Edges": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "角と枠にスナップ"
+          }
+        }
+      }
+    },
     "Some content could not be loaded": {
       "localizations": {
         "ja": {

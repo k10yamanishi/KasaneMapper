@@ -217,6 +217,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let inspectorItem = viewMenu.addItem(withTitle: L("Toggle Inspector"), action: #selector(NSSplitViewController.toggleInspector(_:)), keyEquivalent: "i")
         inspectorItem.keyEquivalentModifierMask = [.command, .control]
         viewMenu.addItem(.separator())
+        viewMenu.addItem(withTitle: L("Snap to Corners and Edges"), action: #selector(toggleSnapping(_:)), keyEquivalent: "")
+        viewMenu.addItem(.separator())
         let editingItem = NSMenuItem(title: L("Editing Output"), action: nil, keyEquivalent: "")
         editingItem.submenu = outputMenu.editingMenu
         viewMenu.addItem(editingItem)
@@ -235,5 +237,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.windowsMenu = windowMenu
 
         return mainMenu
+    }
+}
+
+extension AppDelegate: NSMenuItemValidation {
+    /// 表示 > 角と枠にスナップ。アプリ全体の設定 (UserDefaults)。
+    @objc func toggleSnapping(_ sender: Any?) {
+        MappingCanvasView.isSnappingEnabled.toggle()
+    }
+
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(toggleSnapping(_:)) {
+            item.state = MappingCanvasView.isSnappingEnabled ? .on : .off
+        }
+        return true
     }
 }

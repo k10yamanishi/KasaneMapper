@@ -41,6 +41,21 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     /// 外周と格子線は形が変わったときだけ計算する (メッシュの評価は毎フレームやると重い)。
     private var outlineCache: [UUID: (shape: SurfaceShape, outline: [SIMD2<Double>], grid: [[SIMD2<Double>]])] = [:]
 
+    // MARK: Snapping (他の面の角と出力枠への吸着)
+
+    static let snapDefaultsKey = "KasaneSnapEnabled"
+    /// アプリ全体の設定。表示メニューで切り替える。⌘ を押しながらドラッグすると一時的に切れる。
+    static var isSnappingEnabled: Bool {
+        get { UserDefaults.standard.object(forKey: snapDefaultsKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: snapDefaultsKey) }
+    }
+    /// 吸着する距離 (ポイント)。
+    private let snapRadius: CGFloat = 8
+    /// ドラッグ中に吸着したガイド (ビュー NDC の折れ線)。
+    private var snapGuides: [[SIMD2<Double>]] = []
+    /// 面全体を動かしているときの、吸着前の形。吸着の補正が累積しないように別に持つ。
+    private var unsnappedShape: SurfaceShape?
+
     init(frame: CGRect, state: MappingState, renderer: QuadRenderer) {
         self.state = state
         self.renderer = renderer
@@ -101,6 +116,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
                 overlay.highlightedHandle = draggingHandle ?? hoveredHandle
             }
         }
+        overlay.snapGuides = snapGuides
 
         let scale = SIMD2(Float(stage.p1.x), Float(stage.p0.y))
         renderer.draw(
@@ -336,6 +352,77 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         hoveredMaskPoint = nil
     }
 
+    // MARK: - Snapping
+
+    private struct SnapTargets {
+        var points: [SIMD2<Double>] = []
+        let xs: [Double] = [-1, 0, 1]
+        let ys: [Double] = [-1, 0, 1]
+    }
+
+    /// 選択中以外の表示中の面の角 (出力 NDC)。
+    private func snapTargets(excluding id: UUID?) -> SnapTargets {
+        var targets = SnapTargets()
+        for surface in visibleSurfaces where surface.id != id && surface.isVisible {
+            targets.points += handles(of: surface.shape)
+        }
+        return targets
+    }
+
+    /// 点を吸着させる。角が近ければ角へ、なければ枠の縁 / 中心線へ x と y を別々に寄せる。
+    private func snap(_ p: SIMD2<Double>, targets: SnapTargets) -> (point: SIMD2<Double>, guides: [[SIMD2<Double>]]) {
+        let v = viewPoint(from: toStage(p))
+        var best: (point: SIMD2<Double>, distance: CGFloat)?
+        for target in targets.points {
+            let tv = viewPoint(from: toStage(target))
+            let d = hypot(tv.x - v.x, tv.y - v.y)
+            if d <= snapRadius, best.map({ d < $0.distance }) ?? true {
+                best = (target, d)
+            }
+        }
+        if let best {
+            return (best.point, [crossGuide(at: toStage(best.point))])
+        }
+
+        var result = p
+        var guides: [[SIMD2<Double>]] = []
+        let stage = stageQuad
+        if let x = targets.xs.first(where: { abs(viewPoint(from: toStage(SIMD2($0, 0))).x - v.x) <= snapRadius }) {
+            result.x = x
+            guides.append([SIMD2(x * stage.p1.x, stage.p3.y), SIMD2(x * stage.p1.x, stage.p0.y)])
+        }
+        if let y = targets.ys.first(where: { abs(viewPoint(from: toStage(SIMD2(0, $0))).y - v.y) <= snapRadius }) {
+            result.y = y
+            guides.append([SIMD2(stage.p3.x, y * stage.p0.y), SIMD2(stage.p1.x, y * stage.p0.y)])
+        }
+        return (result, guides)
+    }
+
+    /// 面全体を動かすときの補正。どれかの角が吸着先に近ければ、その分だけ全体をずらす。
+    private func snapTranslation(of shape: SurfaceShape, targets: SnapTargets) -> (delta: SIMD2<Double>, guides: [[SIMD2<Double>]]) {
+        var best: (delta: SIMD2<Double>, guides: [[SIMD2<Double>]], distance: CGFloat)?
+        for handle in handles(of: shape) {
+            let snapped = snap(handle, targets: targets)
+            let delta = snapped.point - handle
+            guard delta != .zero else { continue }
+            let a = viewPoint(from: toStage(handle))
+            let b = viewPoint(from: toStage(snapped.point))
+            let distance = hypot(a.x - b.x, a.y - b.y)
+            if best.map({ distance < $0.distance }) ?? true {
+                best = (delta, snapped.guides, distance)
+            }
+        }
+        return best.map { ($0.delta, $0.guides) } ?? (.zero, [])
+    }
+
+    /// 吸着した角に描く小さな十字 (ビュー NDC)。
+    private func crossGuide(at p: SIMD2<Double>) -> [SIMD2<Double>] {
+        guard bounds.width > 0, bounds.height > 0 else { return [] }
+        let dx = 12 / Double(bounds.width) * 2
+        let dy = 12 / Double(bounds.height) * 2
+        return [SIMD2(p.x - dx, p.y), SIMD2(p.x + dx, p.y), p, SIMD2(p.x, p.y - dy), SIMD2(p.x, p.y + dy)]
+    }
+
     // MARK: - Actions
 
     @objc func resetQuad(_ sender: Any?) {
@@ -375,6 +462,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             state.select(hit.id)
             isMovingSurface = true
             dragStartSurface = state.selectedSurface
+            unsnappedShape = state.selectedSurface?.shape
             lastDragPoint = point
             NSCursor.closedHand.set()
         }
@@ -394,13 +482,30 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             return
         }
         guard let shape = selectedShape else { return }
+        let snapping = Self.isSnappingEnabled && !event.modifierFlags.contains(.command)
+        snapGuides = []
 
         if let index = draggingHandle {
-            previewSelectedShape(self.shape(shape, movingHandle: index, to: fromStage(ndc(from: point))))
+            var target = fromStage(ndc(from: point))
+            if snapping {
+                let snapped = snap(target, targets: snapTargets(excluding: state.selectedSurfaceID))
+                target = snapped.point
+                snapGuides = snapped.guides
+            }
+            previewSelectedShape(self.shape(shape, movingHandle: index, to: target))
         } else if isMovingSurface {
             let delta = fromStage(ndc(from: point)) - fromStage(ndc(from: lastDragPoint))
             lastDragPoint = point
-            previewSelectedShape(shape.translated(by: delta))
+            // 吸着の補正はカーソルに追従する「吸着前の形」に対して毎回かけ直す
+            let base = (unsnappedShape ?? shape).translated(by: delta)
+            unsnappedShape = base
+            var moved = base
+            if snapping {
+                let snapped = snapTranslation(of: base, targets: snapTargets(excluding: state.selectedSurfaceID))
+                moved = base.translated(by: snapped.delta)
+                snapGuides = snapped.guides
+            }
+            previewSelectedShape(moved)
         }
     }
 
@@ -423,6 +528,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         dragStartSurface = nil
         draggingHandle = nil
         isMovingSurface = false
+        unsnappedShape = nil
+        snapGuides = []
         updateCursor(at: convert(event.locationInWindow, from: nil))
         needsDisplay = true
     }

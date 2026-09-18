@@ -87,6 +87,8 @@ struct OverlaySpec {
     /// 編集中のマスクの点。
     var maskHandles: [SIMD2<Double>] = []
     var highlightedMaskPoint: Int?
+    /// スナップで吸着したときのガイド (開いた折れ線、白)。
+    var snapGuides: [[SIMD2<Double>]] = []
 }
 
 /// サーフェス群をテクスチャ付きで透視ワープ描画し、必要ならアウトラインとハンドルを重ねる。
@@ -109,6 +111,7 @@ final class QuadRenderer {
     private static let unselectedColor = SIMD4<Float>(0.75, 0.55, 0.25, 0.7)
     private static let highlightColor = SIMD4<Float>(1.0, 1.0, 1.0, 1.0)
     private static let stageColor = SIMD4<Float>(0.5, 0.5, 0.55, 0.6)
+    private static let snapColor = SIMD4<Float>(1.0, 1.0, 1.0, 0.85)
 
     init(device: MTLDevice, pixelFormat: MTLPixelFormat) throws {
         self.device = device
@@ -334,6 +337,13 @@ final class QuadRenderer {
             encoder.setVertexBytes(&handles, length: MemoryLayout<OverlayVertex>.stride * handles.count, index: 0)
             encoder.setVertexBytes(&pointSize, length: MemoryLayout<Float>.size, index: 1)
             encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: handles.count)
+        }
+
+        // スナップのガイド
+        for guide in overlay.snapGuides where guide.count >= 2 {
+            var strip = guide.map { OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.snapColor) }
+            encoder.setVertexBytes(&strip, length: MemoryLayout<OverlayVertex>.stride * strip.count, index: 0)
+            encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: strip.count)
         }
 
         // ハンドル
