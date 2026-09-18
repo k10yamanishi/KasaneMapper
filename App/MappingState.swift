@@ -235,9 +235,10 @@ final class MappingState {
 
     @discardableResult
     func addSurface() -> Surface {
+        // 新しい面は必ずテストパターンから始める。素材を貼る前に位置合わせに入れる
         let surface = Surface(
             name: "Surface \(surfaces.count + 1)",
-            sourceID: selectedSurface?.sourceID ?? sources.first?.id,
+            sourceID: testPatternSourceID ?? sources.first?.id,
             shape: .quad(Self.defaultQuad)
         )
         insert(surface, at: surfaces.count, actionName: L("Add Surface"))

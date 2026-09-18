@@ -11,6 +11,8 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
     private let observation: StateObservation
     private var outputCanvas: MappingCanvasView?
     private let outputPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
+    /// OUTPUT ペインの見出しに出す接続状態 (出力なし / 出力中: 名前)。
+    private let outputStatusLabel = NSTextField(labelWithString: "")
 
     init(document: KasaneDocument) {
         state = document.state
@@ -49,6 +51,8 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
             return self.outputManager.output(id: id)?.edgeBlend
         }
         self.outputCanvas = outputCanvas
+        // 新規書類だけ初回ガイドを出す
+        outputCanvas.showsGuide = document.fileURL == nil
         outputManager.onPreview = { [weak outputCanvas] in
             outputCanvas?.needsDisplay = true
         }
@@ -65,7 +69,15 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         outputPopUp.target = self
         outputPopUp.action = #selector(selectEditingOutput(_:))
         rebuildOutputPopUp()
-        let outputItem = NSSplitViewItem(viewController: PaneViewController(title: L("OUTPUT"), canvas: outputCanvas, accessory: outputPopUp))
+        outputStatusLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        outputStatusLabel.textColor = .secondaryLabelColor
+        outputStatusLabel.lineBreakMode = .byTruncatingTail
+        outputStatusLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        updateOutputStatus()
+        let accessory = NSStackView(views: [outputStatusLabel, outputPopUp])
+        accessory.orientation = .horizontal
+        accessory.spacing = 10
+        let outputItem = NSSplitViewItem(viewController: PaneViewController(title: L("OUTPUT"), canvas: outputCanvas, accessory: accessory))
         outputItem.canCollapse = true
         outputItem.minimumThickness = 300
         editorSplit.addSplitViewItem(inputItem)
@@ -137,7 +149,20 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
             state.editingOutputID = nil
         }
         rebuildOutputPopUp()
+        updateOutputStatus()
         outputCanvas?.needsDisplay = true
+    }
+
+    /// 出力ウィンドウが開いているディスプレイの名前を見出しに出す。開いていなければその旨を出す。
+    private func updateOutputStatus() {
+        let names = DisplayInfo.connected().filter { outputManager.isEnabled($0) }.map(\.name)
+        if names.isEmpty {
+            outputStatusLabel.stringValue = L("No output – choose a display in the Output menu")
+            outputStatusLabel.textColor = .secondaryLabelColor
+        } else {
+            outputStatusLabel.stringValue = String(format: L("Output: %@"), names.joined(separator: ", "))
+            outputStatusLabel.textColor = .systemGreen
+        }
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {

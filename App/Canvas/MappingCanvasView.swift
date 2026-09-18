@@ -27,6 +27,15 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
     /// 動画や画像のファイルがドロップされたときに呼ばれる。
     var onOpenMedia: (@MainActor (URL) -> Void)?
+    /// 初回ガイド。新規書類で、最初のドラッグかクリックまで出す。
+    var showsGuide = false {
+        didSet {
+            guideCard.isHidden = !showsGuide
+            needsLayout = true
+        }
+    }
+    private let guideCard = GuideCardView()
+
     /// 面の中身を描かず、輪郭とハンドルだけを出す (位置合わせ中に素材が邪魔なとき)。出力ウィンドウには影響しない。
     var isXRay = false {
         didSet {
@@ -81,6 +90,10 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             userInfo: nil
         )
         addTrackingArea(tracking)
+
+        guideCard.isHidden = true
+        guideCard.onDismiss = { [weak self] in self?.showsGuide = false }
+        addSubview(guideCard)
 
         state.addObserver(self)
     }
@@ -141,6 +154,11 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
     override func layout() {
         super.layout()
+        if !guideCard.isHidden {
+            let width = min(bounds.width - 32, 380)
+            let size = guideCard.preferredSize(width: width)
+            guideCard.frame = NSRect(x: (bounds.width - size.width) / 2, y: bounds.height - size.height - 16, width: size.width, height: size.height)
+        }
         needsDisplay = true
     }
 
@@ -579,6 +597,9 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         if isEditingMask {
             maskMouseUp()
             return
+        }
+        if dragStartSurface != nil {
+            showsGuide = false
         }
         if let start = dragStartSurface, let current = state.selectedSurface, current.id == start.id {
             let actionName: String

@@ -61,6 +61,16 @@
         }
       }
     },
+    "1. Choose a projector in the Output menu\n2. Drag the corners to fit the projection\n3. Press ⌘I to import a video or image": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. 出力メニューでプロジェクターを選ぶ\n2. 四隅をドラッグして投影先に合わせる\n3. ⌘I で動画や画像を読み込む"
+          }
+        }
+      }
+    },
     "About Kasane Mapper": {
       "localizations": {
         "ja": {
@@ -1031,6 +1041,16 @@
         }
       }
     },
+    "No output – choose a display in the Output menu": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力なし – 出力メニューでディスプレイを選ぶ"
+          }
+        }
+      }
+    },
     "Normal": {
       "localizations": {
         "ja": {
@@ -1167,6 +1187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "出力デバイス"
+          }
+        }
+      }
+    },
+    "Output: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力中: %@"
           }
         }
       }

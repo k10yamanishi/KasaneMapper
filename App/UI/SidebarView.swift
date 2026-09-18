@@ -15,7 +15,7 @@ struct SidebarView: View {
     var body: some View {
         let _ = observation.revision
         List(selection: selectionBinding) {
-            Section("Surfaces") {
+            Section {
                 ForEach(state.surfaces.reversed()) { surface in
                     SurfaceRow(surface: surface, state: state)
                         .tag(surface.id)
@@ -25,6 +25,18 @@ struct SidebarView: View {
                 }
                 .onMove { offsets, destination in
                     moveSurfaces(from: offsets, to: destination)
+                }
+            } header: {
+                HStack {
+                    Text("Surfaces")
+                    Spacer()
+                    Button {
+                        NSApp.sendAction(#selector(KasaneDocument.addSurface(_:)), to: nil, from: nil)
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .buttonStyle(.plain)
+                    .help("Add Surface")
                 }
             }
 
