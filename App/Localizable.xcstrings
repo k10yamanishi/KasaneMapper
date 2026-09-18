@@ -401,6 +401,16 @@
         }
       }
     },
+    "Choose a display in the Output menu to project.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力メニューでディスプレイを選ぶと映ります。"
+          }
+        }
+      }
+    },
     "Clear Menu": {
       "localizations": {
         "ja": {
@@ -1011,6 +1021,16 @@
         }
       }
     },
+    "No Output": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力なし"
+          }
+        }
+      }
+    },
     "No Source": {
       "localizations": {
         "ja": {
@@ -1037,16 +1057,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Syphon サーバーがありません"
-          }
-        }
-      }
-    },
-    "No output – choose a display in the Output menu": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "出力なし – 出力メニューでディスプレイを選ぶ"
           }
         }
       }
@@ -1497,6 +1507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "位置合わせパターンを表示"
+          }
+        }
+      }
+    },
+    "Show Controls in Output": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力にコントロールを表示"
           }
         }
       }

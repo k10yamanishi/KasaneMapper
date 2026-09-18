@@ -264,6 +264,11 @@ final class KasaneDocument: NSDocument {
         state.showsAlignmentPattern.toggle()
     }
 
+    /// 出力 > 出力にコントロールを表示。
+    @objc func toggleControlsInOutput(_ sender: Any?) {
+        state.showsControlsInOutput.toggle()
+    }
+
     @objc func toggleSyphonOutput(_ sender: Any?) {
         outputManager.documentName = displayName
         outputManager.publishesSyphon.toggle()
@@ -336,6 +341,9 @@ final class KasaneDocument: NSDocument {
             return true
         case #selector(toggleAlignmentPattern(_:)):
             (item as? NSMenuItem)?.state = state.showsAlignmentPattern ? .on : .off
+            return true
+        case #selector(toggleControlsInOutput(_:)):
+            (item as? NSMenuItem)?.state = state.showsControlsInOutput ? .on : .off
             return true
         case #selector(toggleSyphonOutput(_:)):
             (item as? NSMenuItem)?.state = outputManager.publishesSyphon ? .on : .off

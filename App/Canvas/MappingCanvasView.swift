@@ -51,8 +51,6 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     private let hitRadius: CGFloat = 14
     /// 出力の枠の周囲に空ける余白 (NDC の比率)。
     private let stageMargin = 0.95
-    /// 外周や格子線を曲線として描くときの 1 セルあたりの分割数。
-    private let outlineSamples = 6
     /// 外周と格子線は形が変わったときだけ計算する (メッシュの評価は毎フレームやると重い)。
     private var outlineCache: [UUID: (shape: SurfaceShape, outline: [SIMD2<Double>], grid: [[SIMD2<Double>]])] = [:]
 
@@ -179,10 +177,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
     /// ドラッグできる点。四隅、またはメッシュの制御点。
     private func handles(of shape: SurfaceShape) -> [SIMD2<Double>] {
-        switch shape {
-        case .quad(let quad): return quad.corners
-        case .mesh(let mesh): return mesh.points
-        }
+        SurfaceOutline.handles(of: shape)
     }
 
     private func shape(_ shape: SurfaceShape, movingHandle index: Int, to point: SIMD2<Double>) -> SurfaceShape {
@@ -220,37 +215,12 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         cachedCurves(for: surface).grid
     }
 
-    /// 面の外周 (閉じた折れ線)。メッシュは曲線を細かく追う。
     private func outline(of shape: SurfaceShape) -> [SIMD2<Double>] {
-        switch shape {
-        case .quad(let quad):
-            return quad.corners
-        case .mesh(let mesh):
-            var points: [SIMD2<Double>] = []
-            let n = (mesh.columns - 1) * outlineSamples
-            let m = (mesh.rows - 1) * outlineSamples
-            for i in 0..<n { points.append(mesh.evaluate(u: Double(i) / Double(n), v: 0)) }
-            for i in 0..<m { points.append(mesh.evaluate(u: 1, v: Double(i) / Double(m))) }
-            for i in 0..<n { points.append(mesh.evaluate(u: 1 - Double(i) / Double(n), v: 1)) }
-            for i in 0..<m { points.append(mesh.evaluate(u: 0, v: 1 - Double(i) / Double(m))) }
-            return points
-        }
+        SurfaceOutline.outline(of: shape)
     }
 
-    /// メッシュの格子線 (制御点の行と列を通る曲線)。
     private func gridLines(of mesh: MeshWarp) -> [[SIMD2<Double>]] {
-        var lines: [[SIMD2<Double>]] = []
-        let n = (mesh.columns - 1) * outlineSamples
-        let m = (mesh.rows - 1) * outlineSamples
-        for r in 1..<(mesh.rows - 1) {
-            let v = Double(r) / Double(mesh.rows - 1)
-            lines.append((0...n).map { mesh.evaluate(u: Double($0) / Double(n), v: v) })
-        }
-        for c in 1..<(mesh.columns - 1) {
-            let u = Double(c) / Double(mesh.columns - 1)
-            lines.append((0...m).map { mesh.evaluate(u: u, v: Double($0) / Double(m)) })
-        }
-        return lines
+        SurfaceOutline.gridLines(of: mesh)
     }
 
     private func shapeContains(_ surface: Surface, _ point: SIMD2<Double>) -> Bool {

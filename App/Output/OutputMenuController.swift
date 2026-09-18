@@ -137,6 +137,11 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
         patternItem.isEnabled = state != nil
         patternItem.state = (state?.showsAlignmentPattern ?? false) ? .on : .off
         menu.addItem(patternItem)
+        let controlsItem = NSMenuItem(title: L("Show Controls in Output"), action: #selector(KasaneDocument.toggleControlsInOutput(_:)), keyEquivalent: "d")
+        controlsItem.keyEquivalentModifierMask = [.command, .shift]
+        controlsItem.isEnabled = state != nil
+        controlsItem.state = (state?.showsControlsInOutput ?? false) ? .on : .off
+        menu.addItem(controlsItem)
 
         menu.addItem(.separator())
         let syphonItem = NSMenuItem(title: L("Publish Outputs via Syphon"), action: #selector(KasaneDocument.toggleSyphonOutput(_:)), keyEquivalent: "")

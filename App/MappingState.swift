@@ -78,6 +78,13 @@ final class MappingState {
         }
     }
 
+    /// 出力ウィンドウにも選択中の面の輪郭とハンドルを描く (壁を見ながら合わせる)。保存しない。
+    var showsControlsInOutput = false {
+        didSet {
+            if oldValue != showsControlsInOutput { notifyObservers() }
+        }
+    }
+
     /// OUTPUT ペインで編集中の出力。nil なら全サーフェスを表示する。保存しない。
     var editingOutputID: UUID? {
         didSet {

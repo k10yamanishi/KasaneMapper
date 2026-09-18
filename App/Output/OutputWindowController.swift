@@ -55,11 +55,27 @@ final class OutputView: MTKView, MappingStateObserver {
         let blackedOut = state.isBlackedOut
         renderer.draw(
             items: blackedOut ? [] : state.drawItems(for: outputID),
-            overlay: nil,
+            overlay: blackedOut ? nil : controlsOverlay(),
             edgeBlend: blackedOut ? nil : edgeBlend,
             in: self,
             beforeCommit: server.map { server in { commandBuffer, texture in server.publish(texture, on: commandBuffer) } }
         )
+    }
+
+    /// 「出力にコントロールを表示」が有効なら、この出力に載る選択中の面の輪郭とハンドルを描く。
+    private func controlsOverlay() -> OverlaySpec? {
+        guard state.showsControlsInOutput, let surface = state.selectedSurface, surface.isVisible,
+              state.surface(surface, appearsOn: outputID)
+        else { return nil }
+        var overlay = OverlaySpec()
+        overlay.outlines = [(SurfaceOutline.outline(of: surface.shape), true)]
+        if case .mesh(let mesh) = surface.shape {
+            overlay.gridLines = SurfaceOutline.gridLines(of: mesh)
+        }
+        if !surface.isLocked {
+            overlay.handles = SurfaceOutline.handles(of: surface.shape)
+        }
+        return overlay
     }
 
     func mappingStateDidChange(_ state: MappingState) {

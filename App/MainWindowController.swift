@@ -157,11 +157,13 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
     private func updateOutputStatus() {
         let names = DisplayInfo.connected().filter { outputManager.isEnabled($0) }.map(\.name)
         if names.isEmpty {
-            outputStatusLabel.stringValue = L("No output – choose a display in the Output menu")
+            outputStatusLabel.stringValue = L("No Output")
             outputStatusLabel.textColor = .secondaryLabelColor
+            outputStatusLabel.toolTip = L("Choose a display in the Output menu to project.")
         } else {
-            outputStatusLabel.stringValue = String(format: L("Output: %@"), names.joined(separator: ", "))
+            outputStatusLabel.stringValue = "● " + names.joined(separator: ", ")
             outputStatusLabel.textColor = .systemGreen
+            outputStatusLabel.toolTip = String(format: L("Output: %@"), names.joined(separator: ", "))
         }
     }
 
