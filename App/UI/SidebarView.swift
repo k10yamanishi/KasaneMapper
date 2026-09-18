@@ -24,14 +24,16 @@ struct SidebarView: View {
         state.editingOutputID.flatMap { observation.outputs.output(id: $0)?.name }
     }
 
-    /// 面がどの出力に載るかの短い表示。出力が 1 つだけなら出さない。
-    private func outputBadge(for surface: Surface) -> String? {
+    /// 面がどの出力に載るかの表示。出力が 1 つだけなら出さない。
+    /// 「すべて」のタブでは出力名を、どの出力にも載る面は重なった四角のアイコンを出す。
+    private func outputBadge(for surface: Surface) -> SurfaceRow.Badge? {
         guard observation.outputs.savedOutputs.count > 1 else { return nil }
         if let id = surface.outputID {
             // 出力のタブでは自明なので出さない
-            return state.editingOutputID == nil ? observation.outputs.output(id: id)?.name : nil
+            guard state.editingOutputID == nil, let name = observation.outputs.output(id: id)?.name else { return nil }
+            return .text(name)
         }
-        return L("all outputs")
+        return .allOutputs
     }
 
     var body: some View {
@@ -154,8 +156,13 @@ private struct SurfaceRow: View {
     let surface: Surface
     let state: MappingState
     @Binding var renamingID: UUID?
+    enum Badge {
+        case text(String)
+        case allOutputs
+    }
+
     /// どの出力に載るか (出力が複数あるときだけ)。
-    var badge: String? = nil
+    var badge: Badge? = nil
 
     @State private var draft = ""
     @FocusState private var isNameFocused: Bool
@@ -201,15 +208,26 @@ private struct SurfaceRow: View {
                 Text(surface.name)
                     .lineLimit(1)
                     .foregroundStyle(surface.isVisible ? .primary : .secondary)
+                    .layoutPriority(1)
             }
 
             Spacer()
 
-            if let badge {
-                Text(badge)
+            switch badge {
+            case .text(let name):
+                Text(name)
                     .font(.caption)
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(maxWidth: 80, alignment: .trailing)
+                    .help(name)
+            case .allOutputs:
+                Image(systemName: "square.on.square")
+                    .foregroundStyle(.tertiary)
+                    .help("Shown on all outputs")
+            case nil:
+                EmptyView()
             }
 
             if let sourceID = surface.sourceID, let source = state.source(id: sourceID) {

@@ -1591,6 +1591,16 @@
         }
       }
     },
+    "Shown on all outputs": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての出力に映る"
+          }
+        }
+      }
+    },
     "Smooth": {
       "localizations": {
         "ja": {
@@ -1887,16 +1897,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "全体を表示"
-          }
-        }
-      }
-    },
-    "all outputs": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "すべての出力"
           }
         }
       }
