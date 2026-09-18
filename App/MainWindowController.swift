@@ -27,8 +27,6 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
             defer: false
         )
         window.minSize = NSSize(width: 900, height: 500)
-        // 書類をタブにまとめない (タブバーがツールバーの下に帯として出て紛らわしい)
-        window.tabbingMode = .disallowed
         window.center()
         window.toolbarStyle = .unified
 
