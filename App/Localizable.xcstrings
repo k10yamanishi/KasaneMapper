@@ -11,6 +11,16 @@
         }
       }
     },
+    "(Blackout)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(ブラックアウト)"
+          }
+        }
+      }
+    },
     "(Main)": {
       "localizations": {
         "ja": {
@@ -147,6 +157,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "音声"
+          }
+        }
+      }
+    },
+    "Blackout": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブラックアウト"
           }
         }
       }
@@ -1121,6 +1141,16 @@
         }
       }
     },
+    "Outline Only (X-ray)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輪郭だけ表示 (X-ray)"
+          }
+        }
+      }
+    },
     "Output": {
       "localizations": {
         "ja": {
@@ -1427,6 +1457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "表示"
+          }
+        }
+      }
+    },
+    "Show Alignment Pattern": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置合わせパターンを表示"
           }
         }
       }

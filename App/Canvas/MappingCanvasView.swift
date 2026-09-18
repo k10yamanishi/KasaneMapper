@@ -27,6 +27,12 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
     /// 動画や画像のファイルがドロップされたときに呼ばれる。
     var onOpenMedia: (@MainActor (URL) -> Void)?
+    /// 面の中身を描かず、輪郭とハンドルだけを出す (位置合わせ中に素材が邪魔なとき)。出力ウィンドウには影響しない。
+    var isXRay = false {
+        didSet {
+            if oldValue != isXRay { needsDisplay = true }
+        }
+    }
     /// 編集中の出力のアスペクト比 (幅 / 高さ)。nil なら 16:9 とみなす。
     var outputAspectRatio: (@MainActor () -> Double?)?
     /// 編集中の出力のエッジブレンド。nil なら描かない。
@@ -125,7 +131,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             offset: SIMD2(Float(pan.x), Float(pan.y))
         )
         renderer.draw(
-            items: state.drawItems(for: outputID),
+            items: isXRay ? [] : state.drawItems(for: outputID),
             overlay: overlay,
             stage: transform,
             edgeBlend: outputEdgeBlend?(),

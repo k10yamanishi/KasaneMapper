@@ -64,6 +64,20 @@ final class MappingState {
     private var maskTextureCache: [UUID: (masks: [SurfaceMask], texture: MTLTexture)] = [:]
     private var geometryCache: [UUID: SurfaceGeometry] = [:]
 
+    /// 全ての出力を黒にする (本番中の緊急停止)。保存しない。
+    var isBlackedOut = false {
+        didSet {
+            if oldValue != isBlackedOut { notifyObservers() }
+        }
+    }
+
+    /// 素材の割り当てを保ったまま、全ての面をテストパターンで描く (位置合わせ用)。保存しない。
+    var showsAlignmentPattern = false {
+        didSet {
+            if oldValue != showsAlignmentPattern { notifyObservers() }
+        }
+    }
+
     /// OUTPUT ペインで編集中の出力。nil なら全サーフェスを表示する。保存しない。
     var editingOutputID: UUID? {
         didSet {
@@ -341,7 +355,10 @@ final class MappingState {
     }
 
     func texture(for surface: Surface) -> MTLTexture? {
-        runtimeSource(for: surface.sourceID)?.currentTexture()
+        if showsAlignmentPattern, let pattern = runtimeSource(for: testPatternSourceID)?.currentTexture() {
+            return pattern
+        }
+        return runtimeSource(for: surface.sourceID)?.currentTexture()
     }
 
     var testPatternSourceID: UUID? {

@@ -51,10 +51,12 @@ final class OutputView: MTKView, MappingStateObserver {
 
     override func draw(_ dirtyRect: NSRect) {
         let server = syphonServer
+        // ブラックアウト中は何も描かない (Syphon にも黒が流れる)
+        let blackedOut = state.isBlackedOut
         renderer.draw(
-            items: state.drawItems(for: outputID),
+            items: blackedOut ? [] : state.drawItems(for: outputID),
             overlay: nil,
-            edgeBlend: edgeBlend,
+            edgeBlend: blackedOut ? nil : edgeBlend,
             in: self,
             beforeCommit: server.map { server in { commandBuffer, texture in server.publish(texture, on: commandBuffer) } }
         )

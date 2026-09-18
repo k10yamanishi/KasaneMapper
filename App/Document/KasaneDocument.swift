@@ -254,6 +254,16 @@ final class KasaneDocument: NSDocument {
         outputManager.closeAll()
     }
 
+    /// 出力 > ブラックアウト。全出力を黒にする。
+    @objc func toggleBlackout(_ sender: Any?) {
+        state.isBlackedOut.toggle()
+    }
+
+    /// 出力 > 位置合わせパターンを表示。割り当てを保ったまま全面をテストパターンにする。
+    @objc func toggleAlignmentPattern(_ sender: Any?) {
+        state.showsAlignmentPattern.toggle()
+    }
+
     @objc func toggleSyphonOutput(_ sender: Any?) {
         outputManager.documentName = displayName
         outputManager.publishesSyphon.toggle()
@@ -321,6 +331,12 @@ final class KasaneDocument: NSDocument {
             return index > 0
         case #selector(closeAllOutputs(_:)):
             return outputManager.hasOutputs
+        case #selector(toggleBlackout(_:)):
+            (item as? NSMenuItem)?.state = state.isBlackedOut ? .on : .off
+            return true
+        case #selector(toggleAlignmentPattern(_:)):
+            (item as? NSMenuItem)?.state = state.showsAlignmentPattern ? .on : .off
+            return true
         case #selector(toggleSyphonOutput(_:)):
             (item as? NSMenuItem)?.state = outputManager.publishesSyphon ? .on : .off
             return true

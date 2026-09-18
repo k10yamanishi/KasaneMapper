@@ -115,6 +115,9 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         if state.isPlaybackPaused {
             title += " " + L("(Paused)")
         }
+        if state.isBlackedOut {
+            title += " " + L("(Blackout)")
+        }
         return title
     }
 
@@ -170,6 +173,10 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
     @objc func zoomOut(_ sender: Any?) { outputCanvas?.zoomOut() }
     @objc func zoomToFit(_ sender: Any?) { outputCanvas?.zoomToFit() }
 
+    @objc func toggleXRay(_ sender: Any?) {
+        outputCanvas?.isXRay.toggle()
+    }
+
     // MARK: - Toolbar
 
     private func makeToolbar() -> NSToolbar {
@@ -186,5 +193,14 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         toolbarDefaultItemIdentifiers(toolbar)
+    }
+}
+
+extension MainWindowController: NSMenuItemValidation {
+    func validateMenuItem(_ item: NSMenuItem) -> Bool {
+        if item.action == #selector(toggleXRay(_:)) {
+            item.state = (outputCanvas?.isXRay ?? false) ? .on : .off
+        }
+        return true
     }
 }

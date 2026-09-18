@@ -126,6 +126,19 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
         menu.addItem(closeItem)
 
         menu.addItem(.separator())
+        let state = currentState()
+        let blackoutItem = NSMenuItem(title: L("Blackout"), action: #selector(KasaneDocument.toggleBlackout(_:)), keyEquivalent: "b")
+        blackoutItem.keyEquivalentModifierMask = [.command, .shift]
+        blackoutItem.isEnabled = state != nil
+        blackoutItem.state = (state?.isBlackedOut ?? false) ? .on : .off
+        menu.addItem(blackoutItem)
+        let patternItem = NSMenuItem(title: L("Show Alignment Pattern"), action: #selector(KasaneDocument.toggleAlignmentPattern(_:)), keyEquivalent: "t")
+        patternItem.keyEquivalentModifierMask = [.command, .shift]
+        patternItem.isEnabled = state != nil
+        patternItem.state = (state?.showsAlignmentPattern ?? false) ? .on : .off
+        menu.addItem(patternItem)
+
+        menu.addItem(.separator())
         let syphonItem = NSMenuItem(title: L("Publish Outputs via Syphon"), action: #selector(KasaneDocument.toggleSyphonOutput(_:)), keyEquivalent: "")
         syphonItem.isEnabled = manager != nil
         syphonItem.state = (manager?.publishesSyphon ?? false) ? .on : .off

@@ -222,6 +222,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         viewMenu.addItem(withTitle: L("Zoom In"), action: #selector(MainWindowController.zoomIn(_:)), keyEquivalent: "=")
         viewMenu.addItem(withTitle: L("Zoom Out"), action: #selector(MainWindowController.zoomOut(_:)), keyEquivalent: "-")
         viewMenu.addItem(withTitle: L("Zoom to Fit"), action: #selector(MainWindowController.zoomToFit(_:)), keyEquivalent: "0")
+        let xRayItem = viewMenu.addItem(withTitle: L("Outline Only (X-ray)"), action: #selector(MainWindowController.toggleXRay(_:)), keyEquivalent: "x")
+        xRayItem.keyEquivalentModifierMask = [.command, .shift]
         viewMenu.addItem(.separator())
         viewMenu.addItem(withTitle: L("Snap to Corners and Edges"), action: #selector(toggleSnapping(_:)), keyEquivalent: "")
         viewMenu.addItem(.separator())
