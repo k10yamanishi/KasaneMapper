@@ -23,6 +23,8 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
     public var color: ColorAdjustment
     /// 奥の面との重ね方。
     public var blendMode: BlendMode
+    /// 合わせ終えた面を誤って動かさないためのロック。出力ペインでの移動と微調整を受け付けない (表示はそのまま)。
+    public var isLocked: Bool
 
     public init(
         id: UUID = UUID(),
@@ -37,7 +39,8 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         isFlippedVertically: Bool = false,
         masks: [SurfaceMask] = [],
         color: ColorAdjustment = .identity,
-        blendMode: BlendMode = .normal
+        blendMode: BlendMode = .normal,
+        isLocked: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -52,10 +55,11 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         self.masks = masks
         self.color = color
         self.blendMode = blendMode
+        self.isLocked = isLocked
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, sourceID, outputID, shape, inputCrop, opacity, zIndex, isVisible, isFlippedVertically, masks, color, blendMode
+        case id, name, sourceID, outputID, shape, inputCrop, opacity, zIndex, isVisible, isFlippedVertically, masks, color, blendMode, isLocked
     }
 
     /// 後から増えた項目は既定値で補い、古い書類も開けるようにする。
@@ -74,6 +78,7 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         masks = try container.decodeIfPresent([SurfaceMask].self, forKey: .masks) ?? []
         color = try container.decodeIfPresent(ColorAdjustment.self, forKey: .color) ?? .identity
         blendMode = try container.decodeIfPresent(BlendMode.self, forKey: .blendMode) ?? .normal
+        isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
     }
 }
 

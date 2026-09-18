@@ -42,6 +42,13 @@ struct InspectorView: View {
                         }
                     ))
 
+                    Toggle("Locked", isOn: Binding(
+                        get: { surface.isLocked },
+                        set: { value in
+                            state.updateSelectedSurface(actionName: value ? L("Lock Surface") : L("Unlock Surface")) { $0.isLocked = value }
+                        }
+                    ))
+
                     SurfaceValueSlider(title: "Opacity", state: state, surface: surface, keyPath: \.opacity, range: 0...1, neutral: 1, actionName: "Change Opacity", format: ValueSlider.percentFormat)
                 }
 

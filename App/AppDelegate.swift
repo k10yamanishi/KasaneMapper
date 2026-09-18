@@ -174,6 +174,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let addSurface = surfaceMenu.addItem(withTitle: L("Add Surface"), action: #selector(KasaneDocument.addSurface(_:)), keyEquivalent: "n")
         addSurface.keyEquivalentModifierMask = [.command, .shift]
         surfaceMenu.addItem(withTitle: L("Delete Surface"), action: #selector(KasaneDocument.deleteSurface(_:)), keyEquivalent: "\u{8}")
+        surfaceMenu.addItem(withTitle: L("Duplicate Surface"), action: #selector(KasaneDocument.duplicateSurface(_:)), keyEquivalent: "d")
+        surfaceMenu.addItem(withTitle: L("Lock Surface"), action: #selector(KasaneDocument.toggleLock(_:)), keyEquivalent: "l")
         surfaceMenu.addItem(.separator())
         surfaceMenu.addItem(withTitle: L("Bring Forward"), action: #selector(KasaneDocument.bringSurfaceForward(_:)), keyEquivalent: "]")
         surfaceMenu.addItem(withTitle: L("Send Backward"), action: #selector(KasaneDocument.sendSurfaceBackward(_:)), keyEquivalent: "[")

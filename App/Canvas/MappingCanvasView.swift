@@ -669,7 +669,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             break
         }
 
-        guard let shape = selectedShape else {
+        guard let shape = selectedShape, state.selectedSurface?.isLocked != true else {
             super.keyDown(with: event)
             return
         }

@@ -231,6 +231,15 @@ final class KasaneDocument: NSDocument {
         state.remove(surfaceID: id)
     }
 
+    @objc func duplicateSurface(_ sender: Any?) {
+        state.duplicateSelectedSurface()
+    }
+
+    @objc func toggleLock(_ sender: Any?) {
+        guard let surface = state.selectedSurface else { return }
+        state.updateSelectedSurface(actionName: surface.isLocked ? L("Unlock Surface") : L("Lock Surface")) { $0.isLocked.toggle() }
+    }
+
     @objc func bringSurfaceForward(_ sender: Any?) {
         guard let id = state.selectedSurfaceID, let index = state.index(of: id) else { return }
         state.move(surfaceID: id, to: index + 1)
@@ -299,6 +308,11 @@ final class KasaneDocument: NSDocument {
             return selected != nil
         case #selector(deleteSurface(_:)):
             return selected != nil && state.surfaces.count > 1
+        case #selector(duplicateSurface(_:)):
+            return selected != nil
+        case #selector(toggleLock(_:)):
+            (item as? NSMenuItem)?.state = (selected?.isLocked ?? false) ? .on : .off
+            return selected != nil
         case #selector(bringSurfaceForward(_:)):
             guard let id = selected?.id, let index = state.index(of: id) else { return false }
             return index < state.surfaces.count - 1

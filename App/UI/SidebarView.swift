@@ -126,6 +126,15 @@ private struct SurfaceRow: View {
             .buttonStyle(.plain)
             .help(surface.isVisible ? "Hide" : "Show")
 
+            Button {
+                toggleLock()
+            } label: {
+                Image(systemName: surface.isLocked ? "lock.fill" : "lock.open")
+                    .foregroundStyle(surface.isLocked ? .primary : .quaternary)
+            }
+            .buttonStyle(.plain)
+            .help(surface.isLocked ? "Unlock" : "Lock")
+
             if isEditing {
                 TextField("Name", text: $draft)
                     .textFieldStyle(.plain)
@@ -160,12 +169,23 @@ private struct SurfaceRow: View {
                 updated.isVisible.toggle()
                 state.updateSurface(updated, undoingFrom: surface, actionName: surface.isVisible ? "Hide Surface" : "Show Surface")
             }
+            Button(surface.isLocked ? "Unlock" : "Lock") { toggleLock() }
+            Button("Duplicate") {
+                state.select(surface.id)
+                state.duplicateSelectedSurface()
+            }
             Divider()
             Button("Delete", role: .destructive) {
                 state.remove(surfaceID: surface.id)
             }
             .disabled(state.surfaces.count <= 1)
         }
+    }
+
+    private func toggleLock() {
+        var updated = surface
+        updated.isLocked.toggle()
+        state.updateSurface(updated, undoingFrom: surface, actionName: surface.isLocked ? L("Unlock Surface") : L("Lock Surface"))
     }
 
     private func commitRename() {

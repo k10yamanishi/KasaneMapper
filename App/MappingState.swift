@@ -231,6 +231,20 @@ final class MappingState {
         return surface
     }
 
+    /// 選択中の面を複製して手前に置き、選択する。重なりが分かるように少しずらす。ロックは引き継がない。
+    @discardableResult
+    func duplicateSelectedSurface() -> Surface? {
+        guard let source = selectedSurface, let index = index(of: source.id) else { return nil }
+        var copy = source
+        copy.id = UUID()
+        copy.name = String(format: L("%@ copy"), source.name)
+        copy.isLocked = false
+        copy.shape = source.shape.translated(by: SIMD2(0.04, -0.04))
+        insert(copy, at: index + 1, actionName: L("Duplicate Surface"))
+        select(copy.id)
+        return copy
+    }
+
     func insert(_ surface: Surface, at index: Int, actionName: String) {
         undoManager?.registerUndo(withTarget: self) { target in
             MainActor.assumeIsolated {
