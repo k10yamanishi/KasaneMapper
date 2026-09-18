@@ -157,6 +157,10 @@ struct InspectorView: View {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
                                 Text("Mask \(index + 1)")
+                                Text("\(mask.points.count)")
+                                    .font(.caption)
+                                    .monospacedDigit()
+                                    .foregroundStyle(.secondary)
                                 if !mask.isUsable {
                                     Text("(needs 3+ points)")
                                         .font(.caption)
@@ -193,6 +197,9 @@ struct InspectorView: View {
                     Button("Draw New Mask") {
                         state.beginNewMask()
                     }
+                    Text("Drag mask points in the output pane. Click an edge to add a point, double-click a point to remove it.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     if state.activeMaskIndex != nil {
                         Text("Click in the output pane to add points. Drag points to move them, Delete removes one, Return finishes.")
                             .font(.caption)
@@ -260,6 +267,7 @@ struct InspectorView: View {
                 }
             }
             .formStyle(.grouped)
+            .scrollContentBackground(.hidden)
         } else {
             ContentUnavailableView("No Surface Selected", systemImage: "rectangle.dashed")
         }

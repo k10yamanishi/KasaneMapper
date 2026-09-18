@@ -591,6 +591,16 @@
         }
       }
     },
+    "Drag mask points in the output pane. Click an edge to add a point, double-click a point to remove it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力ペインでマスクの点をドラッグできます。辺をクリックで点を追加、点をダブルクリックで削除。"
+          }
+        }
+      }
+    },
     "Draw New Mask": {
       "localizations": {
         "ja": {

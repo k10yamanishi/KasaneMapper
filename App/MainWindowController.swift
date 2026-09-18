@@ -85,17 +85,19 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
 
         // 左右: サイドバーとインスペクタ (SwiftUI)
         let sidebar = NSHostingController(rootView: SidebarView(observation: observation))
-        let inspector = NSHostingController(rootView: InspectorView(observation: observation))
+        // インスペクタはサイドバーと同じ素材 (半透明) に載せ、ツールバー下まで伸ばして左右の見た目を揃える
+        let inspectorHost = NSHostingController(rootView: InspectorView(observation: observation))
+        let inspector = MaterialContainerViewController(content: inspectorHost, material: .sidebar)
 
         let root = NSSplitViewController()
         let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
-        sidebarItem.minimumThickness = 180
-        sidebarItem.maximumThickness = 320
+        sidebarItem.minimumThickness = 200
+        sidebarItem.maximumThickness = 340
         let contentItem = NSSplitViewItem(viewController: editorSplit)
         contentItem.minimumThickness = 500
         let inspectorItem = NSSplitViewItem(inspectorWithViewController: inspector)
         inspectorItem.minimumThickness = 240
-        inspectorItem.maximumThickness = 360
+        inspectorItem.maximumThickness = 340
         root.addSplitViewItem(sidebarItem)
         root.addSplitViewItem(contentItem)
         root.addSplitViewItem(inspectorItem)
@@ -215,7 +217,7 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
     }
 
     func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .toggleInspector]
+        [.toggleSidebar, .sidebarTrackingSeparator, .flexibleSpace, .inspectorTrackingSeparator, .toggleInspector]
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
@@ -229,5 +231,41 @@ extension MainWindowController: NSMenuItemValidation {
             item.state = (outputCanvas?.isXRay ?? false) ? .on : .off
         }
         return true
+    }
+}
+
+/// 子ビューコントローラを NSVisualEffectView に載せる。サイドバーとインスペクタの素材を揃えるために使う。
+@MainActor
+final class MaterialContainerViewController: NSViewController {
+    private let content: NSViewController
+    private let material: NSVisualEffectView.Material
+
+    init(content: NSViewController, material: NSVisualEffectView.Material) {
+        self.content = content
+        self.material = material
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) is not supported")
+    }
+
+    override func loadView() {
+        let effect = NSVisualEffectView()
+        effect.material = material
+        effect.blendingMode = .behindWindow
+        effect.state = .followsWindowActiveState
+        addChild(content)
+        let child = content.view
+        child.translatesAutoresizingMaskIntoConstraints = false
+        effect.addSubview(child)
+        NSLayoutConstraint.activate([
+            child.leadingAnchor.constraint(equalTo: effect.leadingAnchor),
+            child.trailingAnchor.constraint(equalTo: effect.trailingAnchor),
+            child.topAnchor.constraint(equalTo: effect.topAnchor),
+            child.bottomAnchor.constraint(equalTo: effect.bottomAnchor),
+        ])
+        view = effect
     }
 }

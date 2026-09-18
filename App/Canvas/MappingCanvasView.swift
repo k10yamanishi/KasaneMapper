@@ -388,18 +388,78 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         return best?.ref
     }
 
+    /// 選択中の面のマスクの辺のうち、カーソルに近いもの。戻り値は (マスク番号, 挿入位置, 辺上の点のパラメータ座標)。
+    /// `only` を渡すとそのマスクだけを見る (編集モード用)。
+    private func maskEdgeHit(near point: CGPoint, only: Int? = nil) -> (mask: Int, insertAt: Int, param: SIMD2<Double>)? {
+        guard let surface = state.selectedSurface else { return nil }
+        var best: (mask: Int, insertAt: Int, view: CGPoint, distance: CGFloat)?
+        for (m, mask) in surface.masks.enumerated() where only.map({ $0 == m }) ?? true {
+            let points = mask.points
+            guard points.count >= 2 else { continue }
+            let views = points.map { viewPoint(from: toStage(paramToOutput($0, shape: surface.shape))) }
+            let edgeCount = points.count == 2 ? 1 : points.count
+            for i in 0..<edgeCount {
+                let (q, d) = Self.closestPoint(on: views[i], views[(i + 1) % points.count], to: point)
+                if d <= hitRadius, best.map({ d < $0.distance }) ?? true {
+                    best = (m, i + 1, q, d)
+                }
+            }
+        }
+        guard let best else { return nil }
+        return (best.mask, best.insertAt, outputToParam(fromStage(ndc(from: best.view)), shape: surface.shape))
+    }
+
+    /// 線分 ab 上で p に最も近い点と、その距離。
+    private static func closestPoint(on a: CGPoint, _ b: CGPoint, to p: CGPoint) -> (CGPoint, CGFloat) {
+        let ab = CGPoint(x: b.x - a.x, y: b.y - a.y)
+        let length2 = ab.x * ab.x + ab.y * ab.y
+        let t = length2 > 0 ? max(0, min(1, ((p.x - a.x) * ab.x + (p.y - a.y) * ab.y) / length2)) : 0
+        let q = CGPoint(x: a.x + ab.x * t, y: a.y + ab.y * t)
+        return (q, hypot(q.x - p.x, q.y - p.y))
+    }
+
+    /// マスクの点を消す。`minimum` 個は残す (編集モード外では 3 点を下回らせない)。
+    private func deleteMaskPoint(mask: Int, point: Int, minimum: Int) {
+        guard let surface = state.selectedSurface, surface.masks.indices.contains(mask),
+              surface.masks[mask].points.indices.contains(point), surface.masks[mask].points.count > minimum
+        else { return }
+        state.updateSelectedSurface(actionName: L("Delete Mask Point")) { $0.masks[mask].points.remove(at: point) }
+        state.selectMaskPoint(nil)
+        hoveredMaskRef = nil
+        hoveredMaskPoint = nil
+        needsDisplay = true
+    }
+
+    /// 辺の上に点を挿入して、そのままドラッグを始める。Undo は挿入前の形へ戻す。
+    private func insertMaskPoint(_ edge: (mask: Int, insertAt: Int, param: SIMD2<Double>)) {
+        guard let surface = state.selectedSurface else { return }
+        dragStartSurface = surface
+        var updated = surface
+        updated.masks[edge.mask].points.insert(edge.param, at: edge.insertAt)
+        state.previewSurface(updated)
+    }
+
     /// 全マスクの点を 1 列に並べたときの添字 (オーバーレイの強調用)。
     private func flattenedMaskIndex(of ref: (mask: Int, point: Int)?, in surface: Surface) -> Int? {
         guard let ref, surface.masks.indices.contains(ref.mask) else { return nil }
         return surface.masks.prefix(ref.mask).reduce(0) { $0 + $1.points.count } + ref.point
     }
 
-    private func maskMouseDown(at point: CGPoint) {
+    private func maskMouseDown(at point: CGPoint, clickCount: Int) {
         guard let shape = selectedShape, let index = state.activeMaskIndex else { return }
         if let pointIndex = maskPointIndex(near: point) {
+            if clickCount == 2 {
+                deleteMaskPoint(mask: index, point: pointIndex, minimum: 0)
+                return
+            }
             draggingMaskPoint = pointIndex
             dragStartSurface = state.selectedSurface
             state.selectMaskPoint(pointIndex)
+        } else if clickCount == 1, let edge = maskEdgeHit(near: point, only: index) {
+            // 辺をクリックすると、そこに点を足してそのまま動かせる
+            insertMaskPoint(edge)
+            draggingMaskPoint = edge.insertAt
+            state.selectMaskPoint(edge.insertAt)
         } else {
             let param = outputToParam(fromStage(ndc(from: point)), shape: shape)
             if let mask = state.selectedSurface?.masks[index], mask.isUsable, Quad.polygon(mask.points, contains: param) {
@@ -558,7 +618,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         let point = convert(event.locationInWindow, from: nil)
 
         if isEditingMask {
-            maskMouseDown(at: point)
+            maskMouseDown(at: point, clickCount: event.clickCount)
             return
         }
 
@@ -579,12 +639,24 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             return
         }
 
-        // 2.5 選択中の面のマスクの点 (編集モードでなくても直接動かせる)
-        if let selected = state.selectedSurface, !selected.isLocked, let ref = maskPointRef(near: point) {
-            draggingMaskRef = ref
-            dragStartSurface = selected
-            needsDisplay = true
-            return
+        // 2.5 選択中の面のマスクの点と辺 (編集モードでなくても直接動かせる)。点のダブルクリックで削除、辺のクリックで点を追加
+        if let selected = state.selectedSurface, !selected.isLocked {
+            if let ref = maskPointRef(near: point) {
+                if event.clickCount == 2 {
+                    deleteMaskPoint(mask: ref.mask, point: ref.point, minimum: 3)
+                    return
+                }
+                draggingMaskRef = ref
+                dragStartSurface = selected
+                needsDisplay = true
+                return
+            }
+            if event.clickCount == 1, let edge = maskEdgeHit(near: point) {
+                insertMaskPoint(edge)
+                draggingMaskRef = (edge.mask, edge.insertAt)
+                needsDisplay = true
+                return
+            }
         }
 
         // 3. 内側クリックで選択し、そのままドラッグで全体を動かす (手前のものを優先)。⌥ を押していれば複製してから動かす
@@ -770,7 +842,11 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         case 0x20: // Space: 再生 / 一時停止
             NSApp.sendAction(#selector(KasaneDocument.togglePlayback(_:)), to: nil, from: self)
             return
-        case 0x7F, 0x08, UInt32(NSDeleteFunctionKey): // Delete: 選択中のサーフェスを削除
+        case 0x7F, 0x08, UInt32(NSDeleteFunctionKey): // Delete: カーソル下のマスクの点、それが無ければ選択中のサーフェスを削除
+            if let ref = hoveredMaskRef {
+                deleteMaskPoint(mask: ref.mask, point: ref.point, minimum: 3)
+                return
+            }
             NSApp.sendAction(#selector(KasaneDocument.deleteSurface(_:)), to: nil, from: self)
             return
         default:
