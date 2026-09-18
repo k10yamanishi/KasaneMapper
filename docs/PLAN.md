@@ -102,6 +102,11 @@ Outputs  (ディスプレイ 1 台につき NSWindow 1 枚 + CAMetalLayer。属�
 - XcodeGen 2.46 (`brew install xcodegen`)。
 - セットアップ手順は `README.md` を参照。
 
+## 8.5 配布時の署名メモ
+
+- いまは ad-hoc 署名 (`CODE_SIGN_IDENTITY = -`) で Hardened Runtime を切っている。ad-hoc のままだとライブラリ検証で同梱の Syphon / HAP が読めず、Release ビルドが起動しないため。
+- Developer ID で署名するときは `ENABLE_HARDENED_RUNTIME = YES` に戻す。同梱フレームワークは埋め込み時に同じ ID で再署名されるので検証を通る。公証には `xcrun notarytool`。
+
 ## 9. 未決事項
 
 - 正式なバンドル ID とドメイン。

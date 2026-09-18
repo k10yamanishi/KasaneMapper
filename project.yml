@@ -15,7 +15,9 @@ settings:
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     CODE_SIGN_STYLE: Automatic
     CODE_SIGN_IDENTITY: "-"
-    ENABLE_HARDENED_RUNTIME: YES
+    # ad-hoc 署名のままだと Hardened Runtime のライブラリ検証で同梱フレームワークが読めない。
+    # Developer ID で署名して配布する段階で YES にする (PLAN.md 配布の項)。
+    ENABLE_HARDENED_RUNTIME: NO
 
 packages:
   KasaneCore:
