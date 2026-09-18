@@ -39,3 +39,5 @@ xcodegen generate             # project.yml を変えたら / ファイルを追
 - `~/Documents` は iCloud 同期なので、プロジェクトは `~/Developer` に置いてある。
 - AppleScript の `quit` は未保存の書類を黙って保存するので使わない。終了は ⌘Q か `pkill -x "Kasane Mapper"`。
 - SwiftUI のスライダーやドラッグ並べ替えは合成入力では動かない。自動操作で確認するときはメニュー経由か、値を書いた書類を開く。
+- `MTKView` を常時描画 (`isPaused = false`) にしない。drawable 待ちでメインスレッドが止まって操作が重くなる。ライブ素材の再描画は `MappingState` の `FrameClock` が `hasNewFrame` を見て頼む (`docs/PLAN.md` 8.6)。
+- 体感の確認は Release ビルドで。`open -n` に書類を渡すと Launch Services が Debug 版を起動することがあるので、`open -n -a <Release の .app> 書類` の形で開き、`pgrep -x "Kasane Mapper"` で 1 つだけか確かめる。

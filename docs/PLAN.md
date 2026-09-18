@@ -107,6 +107,18 @@ Outputs  (ディスプレイ 1 台につき NSWindow 1 枚 + CAMetalLayer。属�
 - いまは ad-hoc 署名 (`CODE_SIGN_IDENTITY = -`) で Hardened Runtime を切っている。ad-hoc のままだとライブラリ検証で同梱の Syphon / HAP が読めず、Release ビルドが起動しないため。
 - Developer ID で署名するときは `ENABLE_HARDENED_RUNTIME = YES` に戻す。同梱フレームワークは埋め込み時に同じ ID で再署名されるので検証を通る。公証には `xcrun notarytool`。
 
+## 8.6 パフォーマンスのメモ (操作が重いと言われたときに見る)
+
+計測は Release ビルドで `sample <pid> 4` を取り、メインスレッドの call graph を見る。Debug は Swift の最適化が切れていて数倍遅いので、体感の確認は Release で行う。
+
+直したこと (2026-09):
+- **描画は必要なときだけ**。以前は `MTKView` を 60fps で回し続けていて、描くものがなくても毎フレーム `currentDrawable` (drawable 待ち) でメインスレッドが止まっていた (動画再生中のアイドル時に 4 秒中 0.8 秒)。今は全ビューが `isPaused = true` / `enableSetNeedsDisplay = true` で、`MappingState` の `FrameClock` (CADisplayLink) が各素材の `hasNewFrame` を軽く問い合わせ、新しいフレームがあるときだけ `mappingStateDidAdvanceFrame` で `needsDisplay` を立てる。メインスレッドの稼働は約 35% → 約 2%。
+- **ドラッグ中は SwiftUI を間引く**。`previewSurface` / `previewSource` は `mappingStateDidPreview` を送り、`StateObservation` は 0.15 秒に 1 回だけ再描画する。確定 (`updateSurface`) は必ず即時通知。
+- **スライダーは `ValueSlider`**。ドラッグ中の値を自前で持ってツマミを追従させ、モデルにはプレビューとして流す。エッジブレンドは `OutputManager.previewOutput` で出力ウィンドウだけ更新し、確定時に 1 回だけ通知する (通知は書類の変更フラグとポップアップの作り直しを伴うので毎イベントは重い)。
+- 頂点バッファは頂点数が同じなら 3 本のリングで使い回す (`SurfaceGeometry`)。メッシュの外周と格子線は形が変わったときだけ計算する (`MappingCanvasView.outlineCache`)。ディスプレイ一覧は `DisplayInfoCache`。
+
+次に疑う場所: `MappingState.drawItems(for:)` (毎フレームの item 構築)、マスクのフェザー変更時の GPU 再描画、SwiftUI の `Form` 全体再評価。
+
 ## 9. 未決事項
 
 - 正式なバンドル ID とドメイン。
