@@ -284,14 +284,16 @@ extension DisplayInfo {
         uuid ?? "id-\(id)"
     }
 
+    /// 既存の出力があれば、ID に加えてユーザーが付けた名前とエッジブレンドも引き継ぐ (再接続で消えないように)。
     func asOutputDisplay(keeping existing: OutputDisplay?, isEnabled: Bool) -> OutputDisplay {
         OutputDisplay(
             id: existing?.id ?? UUID(),
-            name: name,
+            name: existing?.name ?? name,
             displayUUID: uuid,
             pixelWidth: pixelWidth,
             pixelHeight: pixelHeight,
-            isEnabled: isEnabled
+            isEnabled: isEnabled,
+            edgeBlend: existing?.edgeBlend ?? .none
         )
     }
 }

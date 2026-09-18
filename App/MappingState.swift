@@ -103,7 +103,12 @@ final class MappingState {
     /// OUTPUT ペインで編集中の出力。nil なら全サーフェスを表示する。保存しない。
     var editingOutputID: UUID? {
         didSet {
-            if oldValue != editingOutputID { notifyObservers() }
+            guard oldValue != editingOutputID else { return }
+            // 選択中の面がこの出力に載っていなければ、載っている一番手前の面を選び直す
+            if let selected = selectedSurface, !surface(selected, appearsOn: editingOutputID) {
+                selectedSurfaceID = surfaces.last { surface($0, appearsOn: editingOutputID) }?.id
+            }
+            notifyObservers()
         }
     }
 
@@ -257,10 +262,12 @@ final class MappingState {
 
     @discardableResult
     func addSurface() -> Surface {
-        // 新しい面は必ずテストパターンから始める。素材を貼る前に位置合わせに入れる
+        // 新しい面は必ずテストパターンから始める。素材を貼る前に位置合わせに入れる。
+        // 出力のタブを選んでいれば、その出力の面になる (「すべて」ならどの出力にも載る)
         let surface = Surface(
             name: "Surface \(surfaces.count + 1)",
             sourceID: testPatternSourceID ?? sources.first?.id,
+            outputID: editingOutputID,
             shape: .quad(Self.defaultQuad)
         )
         insert(surface, at: surfaces.count, actionName: L("Add Surface"))

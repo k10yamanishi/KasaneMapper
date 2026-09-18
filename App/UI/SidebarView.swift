@@ -15,12 +15,31 @@ struct SidebarView: View {
 
     private var state: MappingState { observation.state }
 
+    /// 出力のタブに合わせて、その出力に載る面だけを手前から並べる。
+    private var displayedSurfaces: [Surface] {
+        state.surfaces.filter { state.surface($0, appearsOn: state.editingOutputID) }.reversed()
+    }
+
+    private var editingOutputName: String? {
+        state.editingOutputID.flatMap { observation.outputs.output(id: $0)?.name }
+    }
+
+    /// 面がどの出力に載るかの短い表示。出力が 1 つだけなら出さない。
+    private func outputBadge(for surface: Surface) -> String? {
+        guard observation.outputs.savedOutputs.count > 1 else { return nil }
+        if let id = surface.outputID {
+            // 出力のタブでは自明なので出さない
+            return state.editingOutputID == nil ? observation.outputs.output(id: id)?.name : nil
+        }
+        return L("all outputs")
+    }
+
     var body: some View {
         let _ = observation.revision
         List(selection: selectionBinding) {
             Section {
-                ForEach(state.surfaces.reversed()) { surface in
-                    SurfaceRow(surface: surface, state: state, renamingID: $renamingID)
+                ForEach(displayedSurfaces) { surface in
+                    SurfaceRow(surface: surface, state: state, renamingID: $renamingID, badge: outputBadge(for: surface))
                         .tag(surface.id)
                         .dropDestination(for: String.self) { items, _ in
                             assign(items, to: surface)
@@ -32,6 +51,11 @@ struct SidebarView: View {
             } header: {
                 HStack {
                     Text("Surfaces")
+                    if let name = editingOutputName {
+                        Text("· \(name)")
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
                     Spacer()
                     Button {
                         NSApp.sendAction(#selector(KasaneDocument.addSurface(_:)), to: nil, from: nil)
@@ -87,16 +111,17 @@ struct SidebarView: View {
 
     // MARK: - Reorder
 
-    /// 表示は手前が上なので、モデル (奥→手前) との添字を変換する。
+    /// 表示は手前が上で、出力のタブで絞られている。動かした面を、表示上すぐ下 (奥側) の面の手前に入れる。
     private func moveSurfaces(from offsets: IndexSet, to destination: Int) {
-        var displayed = Array(state.surfaces.reversed())
+        var displayed = displayedSurfaces
         guard let first = offsets.first, displayed.indices.contains(first) else { return }
         let moved = displayed[first]
         displayed.move(fromOffsets: offsets, toOffset: destination)
-        let modelOrder = Array(displayed.reversed())
-        if let newIndex = modelOrder.firstIndex(where: { $0.id == moved.id }) {
-            state.move(surfaceID: moved.id, to: newIndex)
-        }
+        guard let newPosition = displayed.firstIndex(where: { $0.id == moved.id }) else { return }
+        let behind = displayed.indices.contains(newPosition + 1) ? displayed[newPosition + 1] : nil
+        let others = state.surfaces.filter { $0.id != moved.id }
+        let insertAt = behind.flatMap { b in others.firstIndex { $0.id == b.id } }.map { $0 + 1 } ?? 0
+        state.move(surfaceID: moved.id, to: insertAt)
     }
 
     // MARK: - Drop
@@ -129,6 +154,8 @@ private struct SurfaceRow: View {
     let surface: Surface
     let state: MappingState
     @Binding var renamingID: UUID?
+    /// どの出力に載るか (出力が複数あるときだけ)。
+    var badge: String? = nil
 
     @State private var draft = ""
     @FocusState private var isNameFocused: Bool
@@ -177,6 +204,13 @@ private struct SurfaceRow: View {
             }
 
             Spacer()
+
+            if let badge {
+                Text(badge)
+                    .font(.caption)
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+            }
 
             if let sourceID = surface.sourceID, let source = state.source(id: sourceID) {
                 Image(systemName: SidebarView.icon(for: source.kind))

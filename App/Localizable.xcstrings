@@ -1891,6 +1891,16 @@
         }
       }
     },
+    "all outputs": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての出力"
+          }
+        }
+      }
+    },
     "unused": {
       "localizations": {
         "ja": {

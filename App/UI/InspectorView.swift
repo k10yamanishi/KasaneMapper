@@ -17,6 +17,7 @@ struct InspectorView: View {
             Form {
                 if let outputID = state.editingOutputID, let output = observation.outputs.output(id: outputID) {
                     Section("Editing Output: \(output.name)") {
+                        OutputNameField(outputs: observation.outputs, output: output)
                         EdgeBlendSlider(title: "Left", outputs: observation.outputs, output: output, keyPath: \.edgeBlend.left, range: 0...0.5)
                         EdgeBlendSlider(title: "Right", outputs: observation.outputs, output: output, keyPath: \.edgeBlend.right, range: 0...0.5)
                         EdgeBlendSlider(title: "Top", outputs: observation.outputs, output: output, keyPath: \.edgeBlend.top, range: 0...0.5)
@@ -470,5 +471,34 @@ private struct HandleCoordinateFields: View {
         guard point != handles[index] else { return }
         let actionName = { if case .mesh = surface.shape { return L("Move Mesh Point") } else { return L("Move Corner") } }()
         state.updateSelectedSurface(actionName: actionName) { $0.shape = SurfaceOutline.shape($0.shape, movingHandle: index, to: point) }
+    }
+}
+
+
+/// 出力 (プロジェクター) の名前。タブとサイドバーの表示に使う。Return で確定。
+private struct OutputNameField: View {
+    let outputs: OutputManager
+    let output: OutputDisplay
+
+    @State private var draft = ""
+
+    var body: some View {
+        TextField("Name", text: $draft)
+            .onSubmit(commit)
+            .onAppear { draft = output.name }
+            .onChange(of: output.id) { _, _ in draft = output.name }
+            .onChange(of: output.name) { _, name in draft = name }
+    }
+
+    private func commit() {
+        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed != output.name else {
+            draft = output.name
+            return
+        }
+        outputs.updateOutput(id: output.id) { $0.name = trimmed }
+        DispatchQueue.main.async {
+            NSApp.keyWindow?.makeFirstResponder(nil)
+        }
     }
 }
