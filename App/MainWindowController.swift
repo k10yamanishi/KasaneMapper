@@ -11,9 +11,12 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
     private let observation: StateObservation
     private var outputCanvas: MappingCanvasView?
     private var rootSplit: NSSplitViewController?
-    private let outputPopUp = NSPopUpButton(frame: .zero, pullsDown: false)
-    /// OUTPUT ペインの見出しに出す接続状態 (出力なし / 出力中: 名前)。
-    private let outputStatusLabel = NSTextField(labelWithString: "")
+    /// OUTPUT ペインの見出しのタブ。「すべて」+ 出力 (ディスプレイ) ごと。● は全画面で映っている出力。
+    private let outputTabs = NSSegmentedControl()
+    private var outputTabKeys: [String] = []
+    /// 出力ごとに「全画面で映す / 閉じる」を切り替えるメニューのボタン。
+    private let outputActionsButton = NSButton()
+    private let outputActionsMenu = NSMenu()
 
     init(document: KasaneDocument) {
         state = document.state
@@ -27,6 +30,8 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
             defer: false
         )
         window.minSize = NSSize(width: 900, height: 500)
+        // 書類をタブにまとめない (タブは出力の切り替えに使う)
+        window.tabbingMode = .disallowed
         window.center()
         window.toolbarStyle = .unified
 
@@ -64,20 +69,23 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         let inputItem = NSSplitViewItem(viewController: PaneViewController(title: L("INPUT"), canvas: inputCanvas))
         inputItem.canCollapse = true
         inputItem.minimumThickness = 200
-        outputPopUp.controlSize = .small
-        outputPopUp.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        outputPopUp.menu?.delegate = self
-        outputPopUp.target = self
-        outputPopUp.action = #selector(selectEditingOutput(_:))
-        rebuildOutputPopUp()
-        outputStatusLabel.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
-        outputStatusLabel.textColor = .secondaryLabelColor
-        outputStatusLabel.lineBreakMode = .byTruncatingTail
-        outputStatusLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        updateOutputStatus()
-        let accessory = NSStackView(views: [outputStatusLabel, outputPopUp])
+        outputTabs.controlSize = .small
+        outputTabs.segmentStyle = .automatic
+        outputTabs.trackingMode = .selectOne
+        outputTabs.target = self
+        outputTabs.action = #selector(selectOutputTab(_:))
+        outputActionsButton.image = NSImage(systemSymbolName: "display", accessibilityDescription: L("Outputs"))
+        outputActionsButton.bezelStyle = .accessoryBarAction
+        outputActionsButton.controlSize = .small
+        outputActionsButton.toolTip = L("Turn the fullscreen output of each display on or off")
+        outputActionsButton.target = self
+        outputActionsButton.action = #selector(showOutputActions(_:))
+        outputActionsMenu.delegate = self
+        outputActionsMenu.autoenablesItems = false
+        rebuildOutputTabs()
+        let accessory = NSStackView(views: [outputTabs, outputActionsButton])
         accessory.orientation = .horizontal
-        accessory.spacing = 10
+        accessory.spacing = 6
         let outputItem = NSSplitViewItem(viewController: PaneViewController(title: L("OUTPUT"), canvas: outputCanvas, accessory: accessory))
         outputItem.canCollapse = true
         outputItem.minimumThickness = 300
@@ -139,63 +147,97 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
 
     func mappingStateDidChange(_ state: MappingState) {
         synchronizeWindowTitleWithDocumentName()
-        syncOutputPopUpSelection()
+        syncOutputTabSelection()
     }
 
     /// ドラッグ中はタイトルもポップアップも変わらないので何もしない。
     func mappingStateDidPreview(_ state: MappingState) {}
 
-    // MARK: - Output selection (OUTPUT ペインの見出し)
+    // MARK: - Output tabs (OUTPUT ペインの見出し)
 
     @objc private func outputsDidChange(_ notification: Notification) {
-        // 編集中の出力が消えたら「全出力」に戻す
+        // 編集中の出力が消えたら「すべて」に戻す
         if let id = state.editingOutputID, outputManager.output(id: id) == nil {
             state.editingOutputID = nil
         }
-        rebuildOutputPopUp()
-        updateOutputStatus()
+        rebuildOutputTabs()
         outputCanvas?.needsDisplay = true
     }
 
-    /// 出力ウィンドウが開いているディスプレイの名前を見出しに出す。開いていなければその旨を出す。
-    private func updateOutputStatus() {
-        let names = DisplayInfo.connected().filter { outputManager.isEnabled($0) }.map(\.name)
-        if names.isEmpty {
-            outputStatusLabel.stringValue = L("No Output")
-            outputStatusLabel.textColor = .secondaryLabelColor
-            outputStatusLabel.toolTip = L("Choose a display in the Output menu to project.")
-        } else {
-            outputStatusLabel.stringValue = "● " + names.joined(separator: ", ")
-            outputStatusLabel.textColor = .systemGreen
-            outputStatusLabel.toolTip = String(format: L("Output: %@"), names.joined(separator: ", "))
+    /// タブを作り直す。「すべて」+ 登録済みの出力 (映っていれば ●) + 未登録の接続中ディスプレイ。
+    private func rebuildOutputTabs() {
+        let choices = outputManager.choices()
+        outputTabKeys = choices.map(\.key)
+        outputTabs.segmentCount = choices.count
+        for (index, choice) in choices.enumerated() {
+            outputTabs.setLabel(tabTitle(for: choice), forSegment: index)
+            outputTabs.setToolTip(choice.title, forSegment: index)
         }
+        syncOutputTabSelection()
+    }
+
+    private func tabTitle(for choice: OutputManager.Choice) -> String {
+        if choice.key == "all" { return L("All") }
+        if choice.key.hasPrefix("output:"), let id = UUID(uuidString: String(choice.key.dropFirst("output:".count))),
+           let output = outputManager.output(id: id) {
+            return output.isEnabled ? "● " + output.name : output.name
+        }
+        if choice.key.hasPrefix("display:") {
+            let key = String(choice.key.dropFirst("display:".count))
+            if let display = DisplayInfo.connected().first(where: { $0.key == key }) {
+                return display.name
+            }
+        }
+        return choice.title
+    }
+
+    private func syncOutputTabSelection() {
+        let key = outputManager.choiceKey(for: state.editingOutputID)
+        let index = outputTabKeys.firstIndex(of: key) ?? 0
+        if outputTabs.segmentCount > index, outputTabs.selectedSegment != index {
+            outputTabs.selectedSegment = index
+        }
+    }
+
+    @objc private func selectOutputTab(_ sender: NSSegmentedControl) {
+        guard outputTabKeys.indices.contains(sender.selectedSegment) else { return }
+        // 未登録のディスプレイのタブを選ぶとここで登録される (映すかどうかはボタンから)
+        state.editingOutputID = outputManager.outputID(forChoiceKey: outputTabKeys[sender.selectedSegment])
+        syncOutputTabSelection()
+    }
+
+    @objc private func showOutputActions(_ sender: NSButton) {
+        outputActionsMenu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 4), in: sender)
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
-        rebuildOutputPopUp()
-    }
-
-    private func rebuildOutputPopUp() {
-        outputPopUp.removeAllItems()
-        for choice in outputManager.choices() {
-            outputPopUp.addItem(withTitle: choice.title)
-            outputPopUp.lastItem?.representedObject = choice.key
+        menu.removeAllItems()
+        let displays = DisplayInfo.connected()
+        if displays.isEmpty {
+            let item = NSMenuItem(title: L("No Displays"), action: nil, keyEquivalent: "")
+            item.isEnabled = false
+            menu.addItem(item)
         }
-        syncOutputPopUpSelection()
-    }
-
-    private func syncOutputPopUpSelection() {
-        let key = outputManager.choiceKey(for: state.editingOutputID)
-        let index = outputPopUp.itemArray.firstIndex { ($0.representedObject as? String) == key } ?? 0
-        if outputPopUp.indexOfSelectedItem != index {
-            outputPopUp.selectItem(at: index)
+        for display in displays {
+            let item = NSMenuItem(title: String(format: L("Project on %@"), display.name), action: #selector(toggleOutputDisplay(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = display
+            item.state = outputManager.isEnabled(display) ? .on : .off
+            menu.addItem(item)
         }
+        menu.addItem(.separator())
+        let close = NSMenuItem(title: L("Close All Outputs"), action: #selector(KasaneDocument.closeAllOutputs(_:)), keyEquivalent: "")
+        close.isEnabled = outputManager.hasOutputs
+        menu.addItem(close)
     }
 
-    @objc private func selectEditingOutput(_ sender: NSPopUpButton) {
-        guard let key = sender.selectedItem?.representedObject as? String else { return }
-        state.editingOutputID = outputManager.outputID(forChoiceKey: key)
-        syncOutputPopUpSelection()
+    @objc private func toggleOutputDisplay(_ sender: NSMenuItem) {
+        guard let display = sender.representedObject as? DisplayInfo else { return }
+        NSApp.sendAction(#selector(OutputMenuController.toggleDisplay(_:)), to: nil, from: sender)
+        if outputManager.isEnabled(display) == (sender.state == .on) {
+            // メニューバーの Output メニューと同じ経路が使えなかったときの保険
+            outputManager.toggle(display)
+        }
     }
 
     // MARK: - Panels (表示メニューとツールバー)

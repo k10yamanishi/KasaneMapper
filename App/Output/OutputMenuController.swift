@@ -150,6 +150,11 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
         menu.addItem(syphonItem)
     }
 
+    /// OUTPUT ペインのボタンからも同じ経路で切り替える (編集ウィンドウの退避を含む)。
+    @objc func toggleDisplay(_ sender: NSMenuItem) {
+        toggleDisplayItem(sender)
+    }
+
     @objc private func toggleDisplayItem(_ sender: NSMenuItem) {
         guard let display = sender.representedObject as? DisplayInfo, let manager = currentManager() else { return }
 

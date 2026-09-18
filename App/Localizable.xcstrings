@@ -121,6 +121,16 @@
         }
       }
     },
+    "All": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて"
+          }
+        }
+      }
+    },
     "All Outputs": {
       "localizations": {
         "ja": {
@@ -397,16 +407,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "音量の変更"
-          }
-        }
-      }
-    },
-    "Choose a display in the Output menu to project.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "出力メニューでディスプレイを選ぶと映ります。"
           }
         }
       }
@@ -1061,16 +1061,6 @@
         }
       }
     },
-    "No Output": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "出力なし"
-          }
-        }
-      }
-    },
     "No Source": {
       "localizations": {
         "ja": {
@@ -1241,12 +1231,12 @@
         }
       }
     },
-    "Output: %@": {
+    "Outputs": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "出力中: %@"
+            "value": "出力"
           }
         }
       }
@@ -1287,6 +1277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "前の頂点"
+          }
+        }
+      }
+    },
+    "Project on %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に映す"
           }
         }
       }
@@ -1747,6 +1747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "上"
+          }
+        }
+      }
+    },
+    "Turn the fullscreen output of each display on or off": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスプレイごとに全画面で映す / 閉じる"
           }
         }
       }
