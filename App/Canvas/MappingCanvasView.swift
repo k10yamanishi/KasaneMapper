@@ -85,6 +85,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     }
 
     override var acceptsFirstResponder: Bool { true }
+    /// 別のウィンドウが手前でも、最初のクリックをそのまま操作として受ける。
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     // MARK: - Drawing
 
@@ -92,7 +94,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         let outputID = state.editingOutputID
         let stage = stageQuad
         var overlay = OverlaySpec()
-        overlay.stage = stage
+        overlay.stage = Quad(p0: toStage([-1, 1]), p1: toStage([1, 1]), p2: toStage([1, -1]), p3: toStage([-1, -1]))
         overlay.outlines = visibleSurfaces.map { surface in
             (outline(for: surface).map(toStage), surface.id == state.selectedSurfaceID)
         }
@@ -118,11 +120,14 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         }
         overlay.snapGuides = snapGuides
 
-        let scale = SIMD2(Float(stage.p1.x), Float(stage.p0.y))
+        let transform = StageTransform(
+            scale: SIMD2(Float(stage.p1.x * zoom), Float(stage.p0.y * zoom)),
+            offset: SIMD2(Float(pan.x), Float(pan.y))
+        )
         renderer.draw(
             items: state.drawItems(for: outputID),
             overlay: overlay,
-            positionScale: scale,
+            stage: transform,
             edgeBlend: outputEdgeBlend?(),
             in: self
         )
@@ -258,16 +263,69 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         )
     }
 
-    /// 出力 NDC → ビュー NDC (枠の中に縮める)。
+    /// ズーム倍率 (1 = 枠がビューに収まる)。
+    private var zoom = 1.0
+    private let zoomRange = 0.25...8.0
+    /// パン (ビュー NDC)。
+    private var pan = SIMD2<Double>(0, 0)
+
+    /// 出力 NDC → ビュー NDC (枠の中に縮め、ズームとパンをかける)。
     private func toStage(_ p: SIMD2<Double>) -> SIMD2<Double> {
         let stage = stageQuad
-        return SIMD2(p.x * stage.p1.x, p.y * stage.p0.y)
+        return SIMD2(p.x * stage.p1.x * zoom + pan.x, p.y * stage.p0.y * zoom + pan.y)
     }
 
     /// ビュー NDC → 出力 NDC。
     private func fromStage(_ p: SIMD2<Double>) -> SIMD2<Double> {
         let stage = stageQuad
-        return SIMD2(p.x / stage.p1.x, p.y / stage.p0.y)
+        return SIMD2((p.x - pan.x) / (stage.p1.x * zoom), (p.y - pan.y) / (stage.p0.y * zoom))
+    }
+
+    // MARK: - Zoom / Pan
+
+    /// カーソルの下の出力座標を固定したままズームする。
+    private func setZoom(_ newZoom: Double, around point: CGPoint) {
+        let clamped = min(max(newZoom, zoomRange.lowerBound), zoomRange.upperBound)
+        guard clamped != zoom else { return }
+        let anchorView = ndc(from: point)
+        let anchorOutput = fromStage(anchorView)
+        zoom = clamped
+        let stage = stageQuad
+        pan = SIMD2(anchorView.x - anchorOutput.x * stage.p1.x * zoom, anchorView.y - anchorOutput.y * stage.p0.y * zoom)
+        needsDisplay = true
+    }
+
+    func zoomToFit() {
+        zoom = 1
+        pan = .zero
+        needsDisplay = true
+    }
+
+    func zoomIn() {
+        setZoom(zoom * 1.25, around: CGPoint(x: bounds.midX, y: bounds.midY))
+    }
+
+    func zoomOut() {
+        setZoom(zoom / 1.25, around: CGPoint(x: bounds.midX, y: bounds.midY))
+    }
+
+    /// トラックパッドのピンチ。
+    override func magnify(with event: NSEvent) {
+        setZoom(zoom * (1 + Double(event.magnification)), around: convert(event.locationInWindow, from: nil))
+    }
+
+    /// スクロールでパン、⌘ + スクロールでズーム。
+    override func scrollWheel(with event: NSEvent) {
+        let multiplier = event.hasPreciseScrollingDeltas ? 1.0 : 10.0
+        if event.modifierFlags.contains(.command) {
+            let factor = pow(1.0025, Double(event.scrollingDeltaY) * multiplier)
+            setZoom(zoom * factor, around: convert(event.locationInWindow, from: nil))
+        } else {
+            guard bounds.width > 0, bounds.height > 0 else { return }
+            pan.x += Double(event.scrollingDeltaX) * multiplier / Double(bounds.width) * 2
+            pan.y -= Double(event.scrollingDeltaY) * multiplier / Double(bounds.height) * 2
+            needsDisplay = true
+        }
     }
 
     /// 編集中の出力に載っているサーフェス (奥から手前)。
@@ -386,14 +444,13 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
         var result = p
         var guides: [[SIMD2<Double>]] = []
-        let stage = stageQuad
         if let x = targets.xs.first(where: { abs(viewPoint(from: toStage(SIMD2($0, 0))).x - v.x) <= snapRadius }) {
             result.x = x
-            guides.append([SIMD2(x * stage.p1.x, stage.p3.y), SIMD2(x * stage.p1.x, stage.p0.y)])
+            guides.append([toStage(SIMD2(x, -1)), toStage(SIMD2(x, 1))])
         }
         if let y = targets.ys.first(where: { abs(viewPoint(from: toStage(SIMD2(0, $0))).y - v.y) <= snapRadius }) {
             result.y = y
-            guides.append([SIMD2(stage.p3.x, y * stage.p0.y), SIMD2(stage.p1.x, y * stage.p0.y)])
+            guides.append([toStage(SIMD2(-1, y)), toStage(SIMD2(1, y))])
         }
         return (result, guides)
     }
@@ -465,6 +522,9 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             unsnappedShape = state.selectedSurface?.shape
             lastDragPoint = point
             NSCursor.closedHand.set()
+        } else if event.clickCount == 2 {
+            // 空白のダブルクリックで全体表示に戻す
+            zoomToFit()
         }
         needsDisplay = true
     }

@@ -40,7 +40,16 @@ struct SurfaceParams {
     }
 }
 
-/// シェーダー側 `EdgeBlendParams` と同じレイアウト (float × 6 + float2 = 32 bytes)。
+/// 出力 NDC をビューに置く変換。シェーダー側 `StageTransform` と同じレイアウト (float2 × 2 = 16 bytes)。
+/// エディタではプレビュー枠への縮小とズーム / パン、出力ウィンドウでは恒等。
+struct StageTransform {
+    var scale: SIMD2<Float>
+    var offset: SIMD2<Float>
+
+    static let identity = StageTransform(scale: SIMD2(1, 1), offset: SIMD2(0, 0))
+}
+
+/// シェーダー側 `EdgeBlendParams` と同じレイアウト (float × 6 + float2 × 2 = 40 bytes)。
 struct EdgeBlendParams {
     var left: Float
     var right: Float
@@ -49,15 +58,17 @@ struct EdgeBlendParams {
     var gamma: Float
     var power: Float
     var scale: SIMD2<Float>
+    var offset: SIMD2<Float>
 
-    init(_ blend: EdgeBlend, scale: SIMD2<Float>) {
+    init(_ blend: EdgeBlend, stage: StageTransform) {
         left = Float(blend.left)
         right = Float(blend.right)
         top = Float(blend.top)
         bottom = Float(blend.bottom)
         gamma = Float(max(blend.gamma, 0.1))
         power = Float(max(blend.power, 0.1))
-        self.scale = scale
+        scale = stage.scale
+        offset = stage.offset
     }
 }
 
@@ -220,13 +231,13 @@ final class QuadRenderer {
     /// - Parameters:
     ///   - items: 奥から手前の順。
     ///   - overlay: エディタのアウトラインとハンドル。出力ウィンドウでは nil。
-    ///   - positionScale: 出力 NDC をビューに縮める係数。出力ウィンドウでは (1, 1)。
+    ///   - stage: 出力 NDC をビューに置く変換 (プレビュー枠への縮小とズーム / パン)。出力ウィンドウでは恒等。
     ///   - edgeBlend: 出力の縁の減光。nil なら掛けない。
     ///   - beforeCommit: 描画コマンドを積み終えたあと、commit の前に呼ばれる (Syphon 配信など)。
     func draw(
         items: [SurfaceDrawItem],
         overlay: OverlaySpec?,
-        positionScale: SIMD2<Float> = SIMD2(1, 1),
+        stage: StageTransform = .identity,
         edgeBlend: EdgeBlend? = nil,
         in view: MTKView,
         beforeCommit: ((MTLCommandBuffer, MTLTexture) -> Void)? = nil
@@ -241,10 +252,10 @@ final class QuadRenderer {
         encoder.label = "Canvas"
 
         for item in items {
-            encodeSurface(item, positionScale: positionScale, with: encoder)
+            encodeSurface(item, stage: stage, with: encoder)
         }
         if let edgeBlend, edgeBlend.isActive {
-            var params = EdgeBlendParams(edgeBlend, scale: positionScale)
+            var params = EdgeBlendParams(edgeBlend, stage: stage)
             encoder.setRenderPipelineState(edgeBlendPipeline)
             encoder.setVertexBytes(&params, length: MemoryLayout<EdgeBlendParams>.stride, index: 0)
             encoder.setFragmentBytes(&params, length: MemoryLayout<EdgeBlendParams>.stride, index: 0)
@@ -263,13 +274,13 @@ final class QuadRenderer {
 
     // MARK: - Encoding
 
-    private func encodeSurface(_ item: SurfaceDrawItem, positionScale: SIMD2<Float>, with encoder: MTLRenderCommandEncoder) {
-        var scale = positionScale
+    private func encodeSurface(_ item: SurfaceDrawItem, stage: StageTransform, with encoder: MTLRenderCommandEncoder) {
+        var transform = stage
         var params = item.params
         guard let pipeline = surfacePipelines[item.blendMode] else { return }
         encoder.setRenderPipelineState(pipeline)
         encoder.setVertexBuffer(item.geometry.vertexBuffer, offset: 0, index: 0)
-        encoder.setVertexBytes(&scale, length: MemoryLayout<SIMD2<Float>>.size, index: 1)
+        encoder.setVertexBytes(&transform, length: MemoryLayout<StageTransform>.stride, index: 1)
         encoder.setFragmentTexture(item.texture, index: 0)
         encoder.setFragmentTexture(item.maskTexture ?? whiteTexture, index: 1)
         encoder.setFragmentSamplerState(sampler, index: 0)

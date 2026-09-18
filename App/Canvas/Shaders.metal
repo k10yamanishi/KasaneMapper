@@ -15,13 +15,18 @@ struct QuadVaryings {
     float3 paramcoord;
 };
 
+/// 出力 NDC をビューに置く変換。エディタではプレビュー枠への縮小とズーム / パン、出力ウィンドウでは恒等。Swift 側の StageTransform と同じレイアウト。
+struct StageTransform {
+    float2 scale;
+    float2 offset;
+};
+
 vertex QuadVaryings quad_vertex(uint vid [[vertex_id]],
                                 constant QuadVertex *vertices [[buffer(0)]],
-                                constant float2 &scale [[buffer(1)]]) {
+                                constant StageTransform &stage [[buffer(1)]]) {
     QuadVertex v = vertices[vid];
     QuadVaryings out;
-    // scale はエディタのプレビュー枠に縮めるための係数。出力ウィンドウでは (1, 1)
-    out.position = float4(v.position * scale, 0.0, 1.0);
+    out.position = float4(v.position * stage.scale + stage.offset, 0.0, 1.0);
     out.texcoord = v.texcoord;
     out.paramcoord = v.paramcoord;
     return out;
@@ -143,7 +148,8 @@ struct EdgeBlendParams {
     float left, right, top, bottom;  // 幅の比率 (0 なら無し)
     float gamma;
     float power;
-    float2 scale;                    // エディタのプレビュー枠に縮めるための係数
+    float2 scale;                    // エディタのプレビュー枠に縮めるための係数 (StageTransform と同じ)
+    float2 offset;
 };
 
 struct EdgeBlendVaryings {
@@ -156,7 +162,7 @@ vertex EdgeBlendVaryings edge_blend_vertex(uint vid [[vertex_id]],
     const float2 positions[4] = { float2(-1, -1), float2(1, -1), float2(-1, 1), float2(1, 1) };
     float2 p = positions[vid];
     EdgeBlendVaryings out;
-    out.position = float4(p * params.scale, 0.0, 1.0);
+    out.position = float4(p * params.scale + params.offset, 0.0, 1.0);
     out.uv = float2((p.x + 1.0) * 0.5, 1.0 - (p.y + 1.0) * 0.5);
     return out;
 }

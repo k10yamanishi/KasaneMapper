@@ -50,6 +50,8 @@ final class InputCanvasView: MTKView, MappingStateObserver {
     }
 
     override var acceptsFirstResponder: Bool { true }
+    /// 別のウィンドウが手前でも、最初のクリックをそのまま操作として受ける。
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     // MARK: - Drawing
 
@@ -73,7 +75,7 @@ final class InputCanvasView: MTKView, MappingStateObserver {
         overlay.handles = crop.corners
         overlay.highlightedHandle = draggingCorner ?? hoveredCorner
 
-        renderer.draw(items: [item], overlay: overlay, positionScale: SIMD2(1, 1), in: self)
+        renderer.draw(items: [item], overlay: overlay, in: self)
     }
 
     override func layout() {

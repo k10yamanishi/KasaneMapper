@@ -217,6 +217,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let inspectorItem = viewMenu.addItem(withTitle: L("Toggle Inspector"), action: #selector(NSSplitViewController.toggleInspector(_:)), keyEquivalent: "i")
         inspectorItem.keyEquivalentModifierMask = [.command, .control]
         viewMenu.addItem(.separator())
+        viewMenu.addItem(withTitle: L("Zoom In"), action: #selector(MainWindowController.zoomIn(_:)), keyEquivalent: "=")
+        viewMenu.addItem(withTitle: L("Zoom Out"), action: #selector(MainWindowController.zoomOut(_:)), keyEquivalent: "-")
+        viewMenu.addItem(withTitle: L("Zoom to Fit"), action: #selector(MainWindowController.zoomToFit(_:)), keyEquivalent: "0")
+        viewMenu.addItem(.separator())
         viewMenu.addItem(withTitle: L("Snap to Corners and Edges"), action: #selector(toggleSnapping(_:)), keyEquivalent: "")
         viewMenu.addItem(.separator())
         let editingItem = NSMenuItem(title: L("Editing Output"), action: nil, keyEquivalent: "")

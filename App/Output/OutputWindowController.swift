@@ -54,7 +54,6 @@ final class OutputView: MTKView, MappingStateObserver {
         renderer.draw(
             items: state.drawItems(for: outputID),
             overlay: nil,
-            positionScale: SIMD2(1, 1),
             edgeBlend: edgeBlend,
             in: self,
             beforeCommit: server.map { server in { commandBuffer, texture in server.publish(texture, on: commandBuffer) } }

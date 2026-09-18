@@ -164,6 +164,12 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         syncOutputPopUpSelection()
     }
 
+    // MARK: - Zoom (表示メニュー)
+
+    @objc func zoomIn(_ sender: Any?) { outputCanvas?.zoomIn() }
+    @objc func zoomOut(_ sender: Any?) { outputCanvas?.zoomOut() }
+    @objc func zoomToFit(_ sender: Any?) { outputCanvas?.zoomToFit() }
+
     // MARK: - Toolbar
 
     private func makeToolbar() -> NSToolbar {
