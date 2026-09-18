@@ -10,6 +10,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "6.0"
+    # Apple Silicon のみ (同梱の Syphon / HAP も arm64 だけでビルドしている)
+    ARCHS: arm64
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     CODE_SIGN_STYLE: Automatic
     CODE_SIGN_IDENTITY: "-"
