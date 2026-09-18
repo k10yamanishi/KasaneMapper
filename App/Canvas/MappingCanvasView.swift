@@ -272,6 +272,47 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     private let zoomRange = 0.25...8.0
     /// パン (ビュー NDC)。
     private var pan = SIMD2<Double>(0, 0)
+    /// 中ボタン (ホイールのクリック) か、何もない所の左ドラッグで表示位置を動かしている最中か。
+    private var isPanning = false
+    private var lastPanPoint: CGPoint = .zero
+
+    /// ビュー座標の差分だけ表示位置を動かす。
+    private func panBy(dx: CGFloat, dy: CGFloat) {
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        pan.x += Double(dx / bounds.width) * 2
+        pan.y += Double(dy / bounds.height) * 2
+        needsDisplay = true
+    }
+
+    /// 中ボタンのドラッグでパン (Blender や TouchDesigner と同じ)。
+    override func otherMouseDown(with event: NSEvent) {
+        guard event.buttonNumber == 2 else {
+            super.otherMouseDown(with: event)
+            return
+        }
+        isPanning = true
+        lastPanPoint = convert(event.locationInWindow, from: nil)
+        NSCursor.closedHand.set()
+    }
+
+    override func otherMouseDragged(with event: NSEvent) {
+        guard isPanning else {
+            super.otherMouseDragged(with: event)
+            return
+        }
+        let point = convert(event.locationInWindow, from: nil)
+        panBy(dx: point.x - lastPanPoint.x, dy: point.y - lastPanPoint.y)
+        lastPanPoint = point
+    }
+
+    override func otherMouseUp(with event: NSEvent) {
+        guard isPanning else {
+            super.otherMouseUp(with: event)
+            return
+        }
+        isPanning = false
+        updateCursor(at: convert(event.locationInWindow, from: nil))
+    }
 
     /// 出力 NDC → ビュー NDC (枠の中に縮め、ズームとパンをかける)。
     private func toStage(_ p: SIMD2<Double>) -> SIMD2<Double> {
@@ -679,6 +720,11 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         } else if event.clickCount == 2 {
             // 空白のダブルクリックで全体表示に戻す
             zoomToFit()
+        } else {
+            // 何もない所の左ドラッグで表示位置を動かす
+            isPanning = true
+            lastPanPoint = point
+            NSCursor.closedHand.set()
         }
         needsDisplay = true
     }
@@ -692,6 +738,11 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
     override func mouseDragged(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
+        if isPanning {
+            panBy(dx: point.x - lastPanPoint.x, dy: point.y - lastPanPoint.y)
+            lastPanPoint = point
+            return
+        }
         if isEditingMask {
             maskMouseDragged(to: point)
             return
@@ -731,6 +782,11 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     }
 
     override func mouseUp(with event: NSEvent) {
+        if isPanning {
+            isPanning = false
+            updateCursor(at: convert(event.locationInWindow, from: nil))
+            return
+        }
         if isEditingMask {
             maskMouseUp()
             return
