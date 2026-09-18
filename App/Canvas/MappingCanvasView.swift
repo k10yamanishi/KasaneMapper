@@ -360,13 +360,15 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     }
 
     /// マウスのホイール回転はズーム、トラックパッドの 2 本指スクロールはパン。
-    /// (トラックパッドは移動量が細かい precise なイベントで届くので、それで見分ける。⌘ を押していればどちらでもズーム)
+    /// 見分けは「ジェスチャの段階 (phase) があるか」で行う。トラックパッドと Magic Mouse のスクロールは began / changed / ended の段階を持ち、
+    /// ホイール回転には無い。移動量の細かさ (hasPreciseScrollingDeltas) は Logi Options+ などのドライバがホイールでも細かくするので使えない。
+    /// ⌘ を押していればどちらでもズーム。
     override func scrollWheel(with event: NSEvent) {
-        let isTrackpad = event.hasPreciseScrollingDeltas
-        if isTrackpad && !event.modifierFlags.contains(.command) {
+        let isGesture = !event.phase.isEmpty || !event.momentumPhase.isEmpty
+        if isGesture && !event.modifierFlags.contains(.command) {
             panBy(dx: event.scrollingDeltaX, dy: -event.scrollingDeltaY)
         } else {
-            let multiplier = isTrackpad ? 1.0 : 10.0
+            let multiplier = event.hasPreciseScrollingDeltas ? 1.0 : 10.0
             let factor = pow(1.0025, Double(event.scrollingDeltaY) * multiplier)
             setZoom(zoom * factor, around: convert(event.locationInWindow, from: nil))
         }
