@@ -38,6 +38,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     private let stageMargin = 0.95
     /// 外周や格子線を曲線として描くときの 1 セルあたりの分割数。
     private let outlineSamples = 6
+    /// 外周と格子線は形が変わったときだけ計算する (メッシュの評価は毎フレームやると重い)。
+    private var outlineCache: [UUID: (shape: SurfaceShape, outline: [SIMD2<Double>], grid: [[SIMD2<Double>]])] = [:]
 
     init(frame: CGRect, state: MappingState, renderer: QuadRenderer) {
         self.state = state
@@ -76,12 +78,12 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         var overlay = OverlaySpec()
         overlay.stage = stage
         overlay.outlines = visibleSurfaces.map { surface in
-            (outline(of: surface.shape).map(toStage), surface.id == state.selectedSurfaceID)
+            (outline(for: surface).map(toStage), surface.id == state.selectedSurfaceID)
         }
 
         if let surface = state.selectedSurface {
-            if case .mesh(let mesh) = surface.shape {
-                overlay.gridLines = gridLines(of: mesh).map { $0.map(toStage) }
+            if case .mesh = surface.shape {
+                overlay.gridLines = gridLines(for: surface).map { $0.map(toStage) }
             }
             if let activeIndex = state.activeMaskIndex {
                 // マスク編集モード: 形のハンドルは出さず、マスクの多角形と点を出す
@@ -151,6 +153,30 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         }
     }
 
+    /// 面の外周と格子線。形が同じならキャッシュを返す。
+    private func cachedCurves(for surface: Surface) -> (outline: [SIMD2<Double>], grid: [[SIMD2<Double>]]) {
+        if let cached = outlineCache[surface.id], cached.shape == surface.shape {
+            return (cached.outline, cached.grid)
+        }
+        let outline = outline(of: surface.shape)
+        let grid: [[SIMD2<Double>]]
+        if case .mesh(let mesh) = surface.shape {
+            grid = gridLines(of: mesh)
+        } else {
+            grid = []
+        }
+        outlineCache[surface.id] = (surface.shape, outline, grid)
+        return (outline, grid)
+    }
+
+    private func outline(for surface: Surface) -> [SIMD2<Double>] {
+        cachedCurves(for: surface).outline
+    }
+
+    private func gridLines(for surface: Surface) -> [[SIMD2<Double>]] {
+        cachedCurves(for: surface).grid
+    }
+
     /// 面の外周 (閉じた折れ線)。メッシュは曲線を細かく追う。
     private func outline(of shape: SurfaceShape) -> [SIMD2<Double>] {
         switch shape {
@@ -184,8 +210,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         return lines
     }
 
-    private func shapeContains(_ shape: SurfaceShape, _ point: SIMD2<Double>) -> Bool {
-        Quad.polygon(outline(of: shape), contains: point)
+    private func shapeContains(_ surface: Surface, _ point: SIMD2<Double>) -> Bool {
+        Quad.polygon(outline(for: surface), contains: point)
     }
 
     private func previewSelectedShape(_ shape: SurfaceShape) {
@@ -347,7 +373,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
         // 3. 内側クリックで選択し、そのままドラッグで全体を動かす (手前のものを優先)
         let ndcPoint = fromStage(ndc(from: point))
-        if let hit = candidates.reversed().first(where: { shapeContains($0.shape, ndcPoint) }) {
+        if let hit = candidates.reversed().first(where: { shapeContains($0, ndcPoint) }) {
             state.select(hit.id)
             isMovingSurface = true
             dragStartSurface = state.selectedSurface
@@ -434,7 +460,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     private func updateCursor(at point: CGPoint) {
         if hoveredHandle != nil {
             NSCursor.crosshair.set()
-        } else if let shape = selectedShape, shapeContains(shape, fromStage(ndc(from: point))) {
+        } else if let surface = state.selectedSurface, shapeContains(surface, fromStage(ndc(from: point))) {
             NSCursor.openHand.set()
         } else {
             NSCursor.arrow.set()

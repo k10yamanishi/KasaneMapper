@@ -120,6 +120,9 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         syncOutputPopUpSelection()
     }
 
+    /// ドラッグ中はタイトルもポップアップも変わらないので何もしない。
+    func mappingStateDidPreview(_ state: MappingState) {}
+
     // MARK: - Output selection (OUTPUT ペインの見出し)
 
     @objc private func outputsDidChange(_ notification: Notification) {

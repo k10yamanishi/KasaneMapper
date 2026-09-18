@@ -36,8 +36,10 @@ struct DisplayInfo: Identifiable, Equatable {
     }
 
     /// 現在接続中の全ディスプレイ。メインディスプレイが先頭。
+    /// UUID の問い合わせが軽くないので、ディスプレイ構成が変わるまでキャッシュする。
+    @MainActor
     static func connected() -> [DisplayInfo] {
-        NSScreen.screens.compactMap(DisplayInfo.init(screen:))
+        DisplayInfoCache.shared.connected()
     }
 
     /// この情報に対応する現在の `NSScreen`。切断済みなら nil。
@@ -50,5 +52,33 @@ struct DisplayInfo: Identifiable, Equatable {
         var title = "\(name)  \(pixelWidth)×\(pixelHeight)"
         if isMain { title += "  " + L("(Main)") }
         return title
+    }
+}
+
+/// `DisplayInfo.connected()` のキャッシュ。ディスプレイ構成の変化で無効化する。
+@MainActor
+final class DisplayInfoCache: NSObject {
+    static let shared = DisplayInfoCache()
+    private var cached: [DisplayInfo]?
+
+    private override init() {
+        super.init()
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(screensDidChange(_:)),
+            name: NSApplication.didChangeScreenParametersNotification,
+            object: nil
+        )
+    }
+
+    func connected() -> [DisplayInfo] {
+        if let cached { return cached }
+        let list = NSScreen.screens.compactMap(DisplayInfo.init(screen:))
+        cached = list
+        return list
+    }
+
+    @objc private func screensDidChange(_ notification: Notification) {
+        cached = nil
     }
 }

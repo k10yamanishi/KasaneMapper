@@ -5,7 +5,17 @@ import KasaneCore
 /// 状態変化の通知を受け取る側。弱参照で保持されるので登録解除は不要。
 @MainActor
 protocol MappingStateObserver: AnyObject {
+    /// 確定した変更。
     func mappingStateDidChange(_ state: MappingState)
+    /// ドラッグ中などの一時的な変更 (毎イベント来る)。既定では確定と同じ扱い。
+    /// 重い更新をする側 (SwiftUI、ウィンドウタイトル) はこれを間引くか無視する。
+    func mappingStateDidPreview(_ state: MappingState)
+}
+
+extension MappingStateObserver {
+    func mappingStateDidPreview(_ state: MappingState) {
+        mappingStateDidChange(state)
+    }
 }
 
 /// 1 つの書類の編集状態。サーフェス一覧、素材ライブラリ、選択を持つ。
@@ -170,7 +180,7 @@ final class MappingState {
     func previewSurface(_ surface: Surface) {
         guard let index = index(of: surface.id), surfaces[index] != surface else { return }
         surfaces[index] = surface
-        notifyObservers()
+        notifyObservers(preview: true)
     }
 
     /// サーフェスを確定し、`old` へ戻す Undo を登録する。
@@ -255,10 +265,11 @@ final class MappingState {
     /// 面の頂点バッファ。形、クロップ、反転が変わったときだけ作り直す。
     func geometry(for surface: Surface) -> SurfaceGeometry? {
         let key = SurfaceGeometryKey(shape: surface.shape, inputCrop: surface.inputCrop, isFlippedVertically: surface.isFlippedVertically)
-        if let cached = geometryCache[surface.id], cached.key == key {
+        let cached = geometryCache[surface.id]
+        if let cached, cached.key == key {
             return cached
         }
-        guard let built = SurfaceGeometryBuilder.build(key: key, device: AppServices.shared.device) else { return nil }
+        guard let built = SurfaceGeometryBuilder.build(key: key, device: AppServices.shared.device, reusing: cached) else { return nil }
         geometryCache[surface.id] = built
         return built
     }
@@ -348,7 +359,7 @@ final class MappingState {
         if let runtime = runtimeSources[media.id] {
             applySettings(of: media, to: runtime)
         }
-        notifyObservers()
+        notifyObservers(preview: true)
     }
 
     func updateSource(id: UUID, actionName: String, _ change: (inout MediaSource) -> Void) {
@@ -473,9 +484,13 @@ final class MappingState {
         notifyObservers()
     }
 
-    private func notifyObservers() {
+    private func notifyObservers(preview: Bool = false) {
         for case let observer as MappingStateObserver in observers.allObjects {
-            observer.mappingStateDidChange(self)
+            if preview {
+                observer.mappingStateDidPreview(self)
+            } else {
+                observer.mappingStateDidChange(self)
+            }
         }
     }
 }

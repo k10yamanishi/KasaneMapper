@@ -1,7 +1,7 @@
 import Metal
 import KasaneCore
 
-/// サーフェスの頂点データを決める要素。これが変わったときだけバッファを作り直す。
+/// サーフェスの頂点データを決める要素。これが変わったときだけ頂点を作り直す。
 struct SurfaceGeometryKey: Equatable {
     var shape: SurfaceShape
     var inputCrop: Quad
@@ -9,19 +9,64 @@ struct SurfaceGeometryKey: Equatable {
 }
 
 /// GPU に渡す頂点バッファ。四隅の面は 4 頂点のストリップ、メッシュは分割した三角形のインデックス付き。
-struct SurfaceGeometry {
-    let key: SurfaceGeometryKey
-    let vertexBuffer: MTLBuffer
-    let vertexCount: Int
-    let indexBuffer: MTLBuffer?
-    let indexCount: Int
+///
+/// ドラッグ中は毎イベント頂点が変わるので、バッファは新規確保せずに 3 つを順番に使い回す
+/// (前のフレームを GPU が読んでいる最中に CPU が書き換えないため)。
+final class SurfaceGeometry {
+    private(set) var key: SurfaceGeometryKey
+    private var vertexBuffers: [MTLBuffer]
+    private var slot = 0
+    private(set) var vertexCount: Int
+    private(set) var indexBuffer: MTLBuffer?
+    private(set) var indexCount: Int
+
+    var vertexBuffer: MTLBuffer { vertexBuffers[slot] }
+
+    fileprivate init(key: SurfaceGeometryKey, vertexBuffers: [MTLBuffer], vertexCount: Int, indexBuffer: MTLBuffer?, indexCount: Int) {
+        self.key = key
+        self.vertexBuffers = vertexBuffers
+        self.vertexCount = vertexCount
+        self.indexBuffer = indexBuffer
+        self.indexCount = indexCount
+    }
+
+    /// 頂点数が同じなら次のスロットに書き込む。違えば作り直しを頼む (nil)。
+    fileprivate func update(key: SurfaceGeometryKey, vertices: [QuadVertex]) -> Bool {
+        guard vertices.count == vertexCount else { return false }
+        slot = (slot + 1) % vertexBuffers.count
+        vertices.withUnsafeBytes { bytes in
+            vertexBuffers[slot].contents().copyMemory(from: bytes.baseAddress!, byteCount: bytes.count)
+        }
+        self.key = key
+        return true
+    }
 }
 
 enum SurfaceGeometryBuilder {
     /// メッシュの各セルをいくつに分けるか。
     static let meshSubdivisions = 6
+    private static let ringSize = 3
 
-    static func build(key: SurfaceGeometryKey, device: MTLDevice) -> SurfaceGeometry? {
+    /// `existing` があり頂点数が変わらなければ、その場で更新して返す。
+    static func build(key: SurfaceGeometryKey, device: MTLDevice, reusing existing: SurfaceGeometry?) -> SurfaceGeometry? {
+        let (vertices, indices) = makeVertices(key: key)
+        if let existing, indices.count == existing.indexCount, existing.update(key: key, vertices: vertices) {
+            return existing
+        }
+        var buffers: [MTLBuffer] = []
+        for _ in 0..<ringSize {
+            guard let buffer = makeBuffer(vertices, device: device) else { return nil }
+            buffers.append(buffer)
+        }
+        var indexBuffer: MTLBuffer?
+        if !indices.isEmpty {
+            guard let buffer = makeBuffer(indices, device: device) else { return nil }
+            indexBuffer = buffer
+        }
+        return SurfaceGeometry(key: key, vertexBuffers: buffers, vertexCount: vertices.count, indexBuffer: indexBuffer, indexCount: indices.count)
+    }
+
+    private static func makeVertices(key: SurfaceGeometryKey) -> ([QuadVertex], [UInt32]) {
         switch key.shape {
         case .quad(let quad):
             let texcoords = Homography.homogeneousTextureCoordinates(
@@ -38,8 +83,7 @@ enum SurfaceGeometryBuilder {
                     paramcoord: SIMD3(Float(m.x), Float(m.y), Float(m.z))
                 )
             }
-            guard let buffer = makeBuffer(vertices, device: device) else { return nil }
-            return SurfaceGeometry(key: key, vertexBuffer: buffer, vertexCount: vertices.count, indexBuffer: nil, indexCount: 0)
+            return (vertices, [])
 
         case .mesh(let mesh):
             let tessellation = mesh.tessellate(subdivisions: meshSubdivisions)
@@ -57,16 +101,7 @@ enum SurfaceGeometryBuilder {
                     paramcoord: SIMD3(Float(param.x), Float(param.y), 1)
                 ))
             }
-            guard let buffer = makeBuffer(vertices, device: device),
-                  let indexBuffer = makeBuffer(tessellation.indices, device: device)
-            else { return nil }
-            return SurfaceGeometry(
-                key: key,
-                vertexBuffer: buffer,
-                vertexCount: vertices.count,
-                indexBuffer: indexBuffer,
-                indexCount: tessellation.indices.count
-            )
+            return (vertices, tessellation.indices)
         }
     }
 

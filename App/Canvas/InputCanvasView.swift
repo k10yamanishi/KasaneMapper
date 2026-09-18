@@ -62,7 +62,7 @@ final class InputCanvasView: MTKView, MappingStateObserver {
         let fit = fittedQuad(textureWidth: texture.width, textureHeight: texture.height)
         let key = SurfaceGeometryKey(shape: .quad(fit), inputCrop: .unitSquare, isFlippedVertically: surface.isFlippedVertically)
         if fitGeometry?.key != key {
-            fitGeometry = SurfaceGeometryBuilder.build(key: key, device: renderer.device)
+            fitGeometry = SurfaceGeometryBuilder.build(key: key, device: renderer.device, reusing: fitGeometry)
         }
         guard let geometry = fitGeometry else { return }
         let item = SurfaceDrawItem(geometry: geometry, texture: texture, maskTexture: nil, params: SurfaceParams(opacity: 1, color: .identity), blendMode: .normal)
