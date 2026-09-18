@@ -39,9 +39,9 @@ final class OutputView: MTKView, MappingStateObserver {
         colorPixelFormat = .bgra8Unorm
         clearColor = MTLClearColor(red: 0, green: 0, blue: 0, alpha: 1)
 
-        preferredFramesPerSecond = 60
+        isPaused = true
+        enableSetNeedsDisplay = true
         state.addObserver(self)
-        applyRenderMode()
     }
 
     @available(*, unavailable)
@@ -62,15 +62,11 @@ final class OutputView: MTKView, MappingStateObserver {
     }
 
     func mappingStateDidChange(_ state: MappingState) {
-        applyRenderMode()
         needsDisplay = true
     }
 
-    /// 静止画だけなら必要なときだけ、ライブ素材があれば連続的に描く。
-    private func applyRenderMode() {
-        let live = state.isLive
-        isPaused = !live
-        enableSetNeedsDisplay = !live
+    func mappingStateDidAdvanceFrame(_ state: MappingState) {
+        needsDisplay = true
     }
 }
 

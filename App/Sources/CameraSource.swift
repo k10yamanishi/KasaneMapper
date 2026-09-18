@@ -90,6 +90,11 @@ final class CameraSource: NSObject, TextureSource {
         }
     }
 
+    var hasNewFrame: Bool {
+        let id = latestBuffer.withLockUnchecked { $0.map { ObjectIdentifier($0) } }
+        return id != nil && id != lastBufferID
+    }
+
     func currentTexture() -> MTLTexture? {
         guard let pixelBuffer = latestBuffer.withLockUnchecked({ $0 }) else { return lastTexture }
         let id = ObjectIdentifier(pixelBuffer)

@@ -30,7 +30,8 @@ final class InputCanvasView: MTKView, MappingStateObserver {
 
         colorPixelFormat = .bgra8Unorm
         clearColor = MTLClearColor(red: 0.07, green: 0.07, blue: 0.08, alpha: 1)
-        preferredFramesPerSecond = 60
+        isPaused = true
+        enableSetNeedsDisplay = true
 
         let tracking = NSTrackingArea(
             rect: .zero,
@@ -41,7 +42,6 @@ final class InputCanvasView: MTKView, MappingStateObserver {
         addTrackingArea(tracking)
 
         state.addObserver(self)
-        applyRenderMode()
     }
 
     @available(*, unavailable)
@@ -82,14 +82,13 @@ final class InputCanvasView: MTKView, MappingStateObserver {
     }
 
     func mappingStateDidChange(_ state: MappingState) {
-        applyRenderMode()
         needsDisplay = true
     }
 
-    private func applyRenderMode() {
-        let live = state.isLive
-        isPaused = !live
-        enableSetNeedsDisplay = !live
+    func mappingStateDidAdvanceFrame(_ state: MappingState) {
+        // 選んでいるサーフェスの素材が動いているときだけ描き直す
+        guard let surface = state.selectedSurface, state.runtimeSource(for: surface.sourceID)?.isLive == true else { return }
+        needsDisplay = true
     }
 
     // MARK: - Actions

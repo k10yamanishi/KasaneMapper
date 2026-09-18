@@ -10,12 +10,16 @@ protocol MappingStateObserver: AnyObject {
     /// ドラッグ中などの一時的な変更 (毎イベント来る)。既定では確定と同じ扱い。
     /// 重い更新をする側 (SwiftUI、ウィンドウタイトル) はこれを間引くか無視する。
     func mappingStateDidPreview(_ state: MappingState)
+    /// ライブ素材 (動画、カメラ、Syphon) が新しいフレームを出した。描画するビューだけが反応する。既定では何もしない。
+    func mappingStateDidAdvanceFrame(_ state: MappingState)
 }
 
 extension MappingStateObserver {
     func mappingStateDidPreview(_ state: MappingState) {
         mappingStateDidChange(state)
     }
+
+    func mappingStateDidAdvanceFrame(_ state: MappingState) {}
 }
 
 /// 1 つの書類の編集状態。サーフェス一覧、素材ライブラリ、選択を持つ。
@@ -68,6 +72,8 @@ final class MappingState {
     }
 
     private let observers = NSHashTable<AnyObject>.weakObjects()
+    /// ライブ素材があるあいだだけ回し、新しいフレームのあるフレームでだけ再描画を頼む。
+    private let frameClock = FrameClock()
 
     init(testPattern: TestPatternSource) {
         let media = MediaSource(name: "Test Pattern", kind: .testPattern)
@@ -449,6 +455,7 @@ final class MappingState {
     }
 
     func stopAllSources() {
+        frameClock.stop()
         for source in runtimeSources.values {
             source.stop()
         }
@@ -503,6 +510,31 @@ final class MappingState {
             } else {
                 observer.mappingStateDidChange(self)
             }
+        }
+        updateFrameClock()
+    }
+
+    // MARK: - Frame clock
+
+    private func updateFrameClock() {
+        if isLive {
+            if !frameClock.isRunning {
+                frameClock.tick = { [weak self] in self?.pollLiveFrames() }
+                frameClock.start()
+            }
+        } else {
+            frameClock.stop()
+        }
+    }
+
+    /// 表示中のサーフェスの素材のどれかが新しいフレームを持っていれば、描画するビューに知らせる。
+    private func pollLiveFrames() {
+        let hasNew = surfaces.contains { surface in
+            surface.isVisible && (runtimeSource(for: surface.sourceID)?.hasNewFrame ?? false)
+        }
+        guard hasNew else { return }
+        for case let observer as MappingStateObserver in observers.allObjects {
+            observer.mappingStateDidAdvanceFrame(self)
         }
     }
 }

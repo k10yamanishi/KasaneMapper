@@ -5,8 +5,11 @@ import Metal
 protocol TextureSource: AnyObject {
     /// ウィンドウタイトルやメニューに出す名前。
     var displayName: String { get }
-    /// フレームが連続的に更新されるなら true。ビューはこの値で描画ループを回すか決める。
+    /// フレームが連続的に更新されるなら true。`MappingState` はこの値でフレームクロックを回すか決める。
     var isLive: Bool { get }
+    /// 前回 `currentTexture()` を呼んでから新しいフレームが来ていれば true。フレームを消費してはいけない (軽い問い合わせだけ)。
+    /// ライブでない素材は false のまま。
+    var hasNewFrame: Bool { get }
     /// 現在のフレーム。まだ用意できていなければ nil。
     func currentTexture() -> MTLTexture?
 
@@ -17,6 +20,7 @@ protocol TextureSource: AnyObject {
 }
 
 extension TextureSource {
+    var hasNewFrame: Bool { false }
     var isPaused: Bool { false }
     func setPaused(_ paused: Bool) {}
     func stop() {}

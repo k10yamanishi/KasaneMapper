@@ -73,6 +73,13 @@ final class VideoSource: FileBackedSource, AudioAdjustableSource {
         player.play()
     }
 
+    var hasNewFrame: Bool {
+        guard let item = player.currentItem else { return false }
+        // 出力がまだ付いていなければ描画側で付けてもらう
+        guard let output = Self.videoOutput(of: item) else { return true }
+        return output.hasNewPixelBuffer(forItemTime: output.itemTime(forHostTime: CACurrentMediaTime()))
+    }
+
     func currentTexture() -> MTLTexture? {
         guard let item = player.currentItem else { return lastTexture }
         let output = Self.videoOutput(of: item) ?? Self.attachVideoOutput(to: item)

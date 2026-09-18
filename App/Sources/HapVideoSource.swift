@@ -22,6 +22,8 @@ final class HapVideoSource: NSObject, FileBackedSource, AudioAdjustableSource {
     private var convertedTexture: MTLTexture?
     private var lastTexture: MTLTexture?
     private var lastPresentationTime: CMTime = .invalid
+    /// 1 フレームの長さ。トラック情報が読めるまでは 60fps とみなす。
+    private var frameDuration = CMTime(value: 1, timescale: 60)
     private let converter: HapYCoCgConverter
 
     /// HAP のトラックを持つファイルか。
@@ -58,6 +60,21 @@ final class HapVideoSource: NSObject, FileBackedSource, AudioAdjustableSource {
             object: item
         )
         player.play()
+
+        Task { [weak self] in
+            if let duration = try? await track.load(.minFrameDuration), duration.isNumeric, duration > .zero {
+                self?.frameDuration = duration
+            }
+        }
+    }
+
+    /// 時計が 1 フレーム分進んでいれば新しいフレームがあるとみなす (デコードは描画時に行う)。
+    var hasNewFrame: Bool {
+        guard !isPaused else { return false }
+        guard lastPresentationTime.isValid else { return true }
+        let elapsed = player.currentTime() - lastPresentationTime
+        // ループで先頭に戻った直後は負になる
+        return elapsed < .zero || elapsed >= frameDuration
     }
 
     @objc private func playerItemDidReachEnd(_ notification: Notification) {

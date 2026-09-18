@@ -48,7 +48,9 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
         colorPixelFormat = .bgra8Unorm
         clearColor = MTLClearColor(red: 0.09, green: 0.09, blue: 0.10, alpha: 1)
-        preferredFramesPerSecond = 60
+        // 必要なときだけ描く。ライブ素材のフレームは MappingState のクロックが needsDisplay で知らせる
+        isPaused = true
+        enableSetNeedsDisplay = true
         registerForDraggedTypes([.fileURL])
 
         let tracking = NSTrackingArea(
@@ -60,7 +62,6 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         addTrackingArea(tracking)
 
         state.addObserver(self)
-        applyRenderMode()
     }
 
     @available(*, unavailable)
@@ -117,15 +118,11 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     }
 
     func mappingStateDidChange(_ state: MappingState) {
-        applyRenderMode()
         needsDisplay = true
     }
 
-    /// 静止画だけなら必要なときだけ、ライブ素材があれば連続的に描く。
-    private func applyRenderMode() {
-        let live = state.isLive
-        isPaused = !live
-        enableSetNeedsDisplay = !live
+    func mappingStateDidAdvanceFrame(_ state: MappingState) {
+        needsDisplay = true
     }
 
     // MARK: - Shape helpers (出力 NDC)

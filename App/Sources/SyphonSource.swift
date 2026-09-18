@@ -30,6 +30,8 @@ final class SyphonSource: TextureSource {
     /// サーバーが生きているか。相手アプリが終了すると false になる。
     var isConnected: Bool { client.isValid }
 
+    var hasNewFrame: Bool { client.hasNewFrame }
+
     func currentTexture() -> MTLTexture? {
         if client.hasNewFrame || lastTexture == nil, let texture = client.newFrameImage() {
             lastTexture = texture
