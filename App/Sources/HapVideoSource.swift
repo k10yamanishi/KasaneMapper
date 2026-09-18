@@ -22,8 +22,6 @@ final class HapVideoSource: NSObject, FileBackedSource, AudioAdjustableSource {
     private var convertedTexture: MTLTexture?
     private var lastTexture: MTLTexture?
     private var lastPresentationTime: CMTime = .invalid
-    /// 1 フレームの長さ。トラック情報が読めるまでは 60fps とみなす。
-    private var frameDuration = CMTime(value: 1, timescale: 60)
     private let converter: HapYCoCgConverter
 
     /// HAP のトラックを持つファイルか。
@@ -60,21 +58,6 @@ final class HapVideoSource: NSObject, FileBackedSource, AudioAdjustableSource {
             object: item
         )
         player.play()
-
-        Task { [weak self] in
-            if let duration = try? await track.load(.minFrameDuration), duration.isNumeric, duration > .zero {
-                self?.frameDuration = duration
-            }
-        }
-    }
-
-    /// 時計が 1 フレーム分進んでいれば新しいフレームがあるとみなす (デコードは描画時に行う)。
-    var hasNewFrame: Bool {
-        guard !isPaused else { return false }
-        guard lastPresentationTime.isValid else { return true }
-        let elapsed = player.currentTime() - lastPresentationTime
-        // ループで先頭に戻った直後は負になる
-        return elapsed < .zero || elapsed >= frameDuration
     }
 
     @objc private func playerItemDidReachEnd(_ notification: Notification) {
@@ -84,14 +67,14 @@ final class HapVideoSource: NSObject, FileBackedSource, AudioAdjustableSource {
         }
     }
 
-    func currentTexture() -> MTLTexture? {
-        guard let frame = output.allocFrame(for: player.currentTime()) else { return lastTexture }
-        guard frame.presentationTime != lastPresentationTime else { return lastTexture }
+    func advanceFrame() -> Bool {
+        guard let frame = output.allocFrame(for: player.currentTime()) else { return false }
+        guard frame.presentationTime != lastPresentationTime else { return false }
         lastPresentationTime = frame.presentationTime
 
         let planeCount = Int(frame.dxtPlaneCount)
         guard planeCount > 0, let datas = frame.dxtDatas, let sizes = frame.dxtDataSizes, let formats = frame.dxtTextureFormats else {
-            return lastTexture
+            return false
         }
         let width = Int(frame.dxtImgSize.width)
         let height = Int(frame.dxtImgSize.height)
@@ -108,7 +91,7 @@ final class HapVideoSource: NSObject, FileBackedSource, AudioAdjustableSource {
             texture.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: data, bytesPerRow: bytesPerRow)
             uploaded.append((texture, format))
         }
-        guard let first = uploaded.first else { return lastTexture }
+        guard let first = uploaded.first else { return false }
 
         if first.format == HapTextureFormat_YCoCg_DXT5 {
             let alpha = uploaded.dropFirst().first { $0.format == HapTextureFormat_A_RGTC1 }?.texture
@@ -118,7 +101,11 @@ final class HapVideoSource: NSObject, FileBackedSource, AudioAdjustableSource {
         } else {
             lastTexture = first.texture
         }
-        return lastTexture
+        return true
+    }
+
+    func currentTexture() -> MTLTexture? {
+        lastTexture
     }
 
     private func planeTexture(at index: Int, width: Int, height: Int, pixelFormat: MTLPixelFormat) -> MTLTexture {

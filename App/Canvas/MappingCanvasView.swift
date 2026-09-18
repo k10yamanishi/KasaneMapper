@@ -122,6 +122,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     }
 
     func mappingStateDidAdvanceFrame(_ state: MappingState) {
+        guard state.hasAdvancedFrame(on: state.editingOutputID) else { return }
         needsDisplay = true
     }
 

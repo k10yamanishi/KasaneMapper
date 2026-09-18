@@ -10,6 +10,8 @@ import QuartzCore
 final class FrameClock: NSObject {
     var tick: (@MainActor () -> Void)?
     private var link: CADisplayLink?
+    /// 回していたいか。画面が一時的に無くて link を作れなかったときも、構成が戻ったら作り直す。
+    private var wantsRunning = false
 
     override init() {
         super.init()
@@ -24,6 +26,7 @@ final class FrameClock: NSObject {
     var isRunning: Bool { link != nil }
 
     func start() {
+        wantsRunning = true
         guard link == nil, let screen = NSScreen.main ?? NSScreen.screens.first else { return }
         let link = screen.displayLink(target: self, selector: #selector(fire(_:)))
         link.add(to: .main, forMode: .common)
@@ -31,6 +34,11 @@ final class FrameClock: NSObject {
     }
 
     func stop() {
+        wantsRunning = false
+        invalidate()
+    }
+
+    private func invalidate() {
         link?.invalidate()
         link = nil
     }
@@ -41,8 +49,8 @@ final class FrameClock: NSObject {
 
     @objc private func screensDidChange(_ notification: Notification) {
         // ディスプレイ構成が変わったらリフレッシュレートも変わりうるので作り直す
-        guard isRunning else { return }
-        stop()
+        guard wantsRunning else { return }
+        invalidate()
         start()
     }
 }

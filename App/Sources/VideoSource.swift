@@ -73,21 +73,23 @@ final class VideoSource: FileBackedSource, AudioAdjustableSource {
         player.play()
     }
 
-    var hasNewFrame: Bool {
-        guard let item = player.currentItem else { return false }
-        // 出力がまだ付いていなければ描画側で付けてもらう
-        guard let output = Self.videoOutput(of: item) else { return true }
-        return output.hasNewPixelBuffer(forItemTime: output.itemTime(forHostTime: CACurrentMediaTime()))
-    }
+    /// アイテムごとの出力。`item.outputs` を毎 tick 走査しないために持つ。
+    private var cachedOutput: (item: AVPlayerItem, output: AVPlayerItemVideoOutput)?
 
-    func currentTexture() -> MTLTexture? {
-        guard let item = player.currentItem else { return lastTexture }
-        let output = Self.videoOutput(of: item) ?? Self.attachVideoOutput(to: item)
+    func advanceFrame() -> Bool {
+        guard let item = player.currentItem else { return false }
+        let output: AVPlayerItemVideoOutput
+        if let cached = cachedOutput, cached.item === item {
+            output = cached.output
+        } else {
+            output = Self.videoOutput(of: item) ?? Self.attachVideoOutput(to: item)
+            cachedOutput = (item, output)
+        }
 
         let itemTime = output.itemTime(forHostTime: CACurrentMediaTime())
         guard output.hasNewPixelBuffer(forItemTime: itemTime),
               let pixelBuffer = output.copyPixelBuffer(forItemTime: itemTime, itemTimeForDisplay: nil)
-        else { return lastTexture }
+        else { return false }
 
         var cvTexture: CVMetalTexture?
         let status = CVMetalTextureCacheCreateTextureFromImage(
@@ -101,11 +103,14 @@ final class VideoSource: FileBackedSource, AudioAdjustableSource {
             0,
             &cvTexture
         )
-        if status == kCVReturnSuccess, let cvTexture, let texture = CVMetalTextureGetTexture(cvTexture) {
-            lastCVTexture = cvTexture
-            lastTexture = texture
-        }
-        return lastTexture
+        guard status == kCVReturnSuccess, let cvTexture, let texture = CVMetalTextureGetTexture(cvTexture) else { return false }
+        lastCVTexture = cvTexture
+        lastTexture = texture
+        return true
+    }
+
+    func currentTexture() -> MTLTexture? {
+        lastTexture
     }
 
     /// 素材の音声設定を反映する。

@@ -66,6 +66,7 @@ final class OutputView: MTKView, MappingStateObserver {
     }
 
     func mappingStateDidAdvanceFrame(_ state: MappingState) {
+        guard state.hasAdvancedFrame(on: outputID) else { return }
         needsDisplay = true
     }
 }

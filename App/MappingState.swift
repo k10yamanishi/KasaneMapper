@@ -447,11 +447,16 @@ final class MappingState {
         notifyObservers()
     }
 
-    /// 表示中のサーフェスのどれかが動画などのライブ素材を使っていれば true。
+    /// 表示中 (または選択中: INPUT ペインが描く) のサーフェスのどれかが動画などのライブ素材を使っていれば true。
     var isLive: Bool {
         surfaces.contains { surface in
-            surface.isVisible && (runtimeSource(for: surface.sourceID)?.isLive ?? false)
+            isDrawn(surface) && (runtimeSource(for: surface.sourceID)?.isLive ?? false)
         }
+    }
+
+    /// どこかのビューに描かれうる面か。非表示でも選択中なら INPUT ペインが描く。
+    private func isDrawn(_ surface: Surface) -> Bool {
+        surface.isVisible || surface.id == selectedSurfaceID
     }
 
     func stopAllSources() {
@@ -527,14 +532,33 @@ final class MappingState {
         }
     }
 
-    /// 表示中のサーフェスの素材のどれかが新しいフレームを持っていれば、描画するビューに知らせる。
+    /// 直近の tick で新しいフレームを取り込んだ素材。`mappingStateDidAdvanceFrame` の中で参照する。
+    private(set) var advancedSourceIDs: Set<UUID> = []
+
+    /// 描かれうるサーフェスの素材ごとに 1 回だけフレームを取り込み、どれかが進んでいれば描画するビューに知らせる。
+    /// 取り込みをここに集約するので、複数のビューが同じ tick で同じフレームを描ける。
     private func pollLiveFrames() {
-        let hasNew = surfaces.contains { surface in
-            surface.isVisible && (runtimeSource(for: surface.sourceID)?.hasNewFrame ?? false)
+        var advanced: Set<UUID> = []
+        var polled: Set<UUID> = []
+        for surface in surfaces where isDrawn(surface) {
+            guard let id = surface.sourceID, !polled.contains(id) else { continue }
+            polled.insert(id)
+            if let source = runtimeSources[id], source.isLive, source.advanceFrame() {
+                advanced.insert(id)
+            }
         }
-        guard hasNew else { return }
+        guard !advanced.isEmpty else { return }
+        advancedSourceIDs = advanced
         for case let observer as MappingStateObserver in observers.allObjects {
             observer.mappingStateDidAdvanceFrame(self)
+        }
+    }
+
+    /// 直近の tick で進んだ素材が、指定した出力に載る表示中の面に使われているか。
+    func hasAdvancedFrame(on outputID: UUID?) -> Bool {
+        surfaces.contains { surface in
+            surface.isVisible && self.surface(surface, appearsOn: outputID)
+                && surface.sourceID.map(advancedSourceIDs.contains) == true
         }
     }
 }

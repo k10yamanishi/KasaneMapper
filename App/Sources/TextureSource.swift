@@ -7,10 +7,11 @@ protocol TextureSource: AnyObject {
     var displayName: String { get }
     /// フレームが連続的に更新されるなら true。`MappingState` はこの値でフレームクロックを回すか決める。
     var isLive: Bool { get }
-    /// 前回 `currentTexture()` を呼んでから新しいフレームが来ていれば true。フレームを消費してはいけない (軽い問い合わせだけ)。
+    /// 新しいフレームがあれば取り込んで true を返す。`MappingState` のフレームクロックが 1 tick に 1 回だけ呼ぶ。
+    /// 取り込んだフレームは次の `advanceFrame()` まで `currentTexture()` で何度でも読める (複数のビューが同じフレームを描く)。
     /// ライブでない素材は false のまま。
-    var hasNewFrame: Bool { get }
-    /// 現在のフレーム。まだ用意できていなければ nil。
+    func advanceFrame() -> Bool
+    /// 現在のフレーム。まだ用意できていなければ nil。読むだけで状態は変えない。
     func currentTexture() -> MTLTexture?
 
     var isPaused: Bool { get }
@@ -20,7 +21,7 @@ protocol TextureSource: AnyObject {
 }
 
 extension TextureSource {
-    var hasNewFrame: Bool { false }
+    func advanceFrame() -> Bool { false }
     var isPaused: Bool { false }
     func setPaused(_ paused: Bool) {}
     func stop() {}

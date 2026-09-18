@@ -86,8 +86,8 @@ final class InputCanvasView: MTKView, MappingStateObserver {
     }
 
     func mappingStateDidAdvanceFrame(_ state: MappingState) {
-        // 選んでいるサーフェスの素材が動いているときだけ描き直す
-        guard let surface = state.selectedSurface, state.runtimeSource(for: surface.sourceID)?.isLive == true else { return }
+        // 選んでいるサーフェスの素材が進んだときだけ描き直す
+        guard let id = state.selectedSurface?.sourceID, state.advancedSourceIDs.contains(id) else { return }
         needsDisplay = true
     }
 

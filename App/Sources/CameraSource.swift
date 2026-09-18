@@ -90,15 +90,10 @@ final class CameraSource: NSObject, TextureSource {
         }
     }
 
-    var hasNewFrame: Bool {
-        let id = latestBuffer.withLockUnchecked { $0.map { ObjectIdentifier($0) } }
-        return id != nil && id != lastBufferID
-    }
-
-    func currentTexture() -> MTLTexture? {
-        guard let pixelBuffer = latestBuffer.withLockUnchecked({ $0 }) else { return lastTexture }
+    func advanceFrame() -> Bool {
+        guard let pixelBuffer = latestBuffer.withLockUnchecked({ $0 }) else { return false }
         let id = ObjectIdentifier(pixelBuffer)
-        if id == lastBufferID { return lastTexture }
+        if id == lastBufferID { return false }
 
         var cvTexture: CVMetalTexture?
         let status = CVMetalTextureCacheCreateTextureFromImage(
@@ -112,12 +107,15 @@ final class CameraSource: NSObject, TextureSource {
             0,
             &cvTexture
         )
-        if status == kCVReturnSuccess, let cvTexture, let texture = CVMetalTextureGetTexture(cvTexture) {
-            lastCVTexture = cvTexture
-            lastTexture = texture
-            lastBufferID = id
-        }
-        return lastTexture
+        guard status == kCVReturnSuccess, let cvTexture, let texture = CVMetalTextureGetTexture(cvTexture) else { return false }
+        lastCVTexture = cvTexture
+        lastTexture = texture
+        lastBufferID = id
+        return true
+    }
+
+    func currentTexture() -> MTLTexture? {
+        lastTexture
     }
 
     func setPaused(_ paused: Bool) {
