@@ -941,6 +941,16 @@
         }
       }
     },
+    "Move Mask": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マスクを移動"
+          }
+        }
+      }
+    },
     "Move Mask Point": {
       "localizations": {
         "ja": {

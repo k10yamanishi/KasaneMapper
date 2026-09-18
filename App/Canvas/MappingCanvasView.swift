@@ -24,6 +24,16 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     /// マスク編集中にドラッグしている点。
     private var draggingMaskPoint: Int?
     private var hoveredMaskPoint: Int?
+    /// マスク編集モードでないときに直接ドラッグしているマスクの点 (マスク番号, 点番号)。
+    private var draggingMaskRef: (mask: Int, point: Int)?
+    private var hoveredMaskRef: (mask: Int, point: Int)?
+    /// マスク編集モードで、多角形の内側を掴んでマスク全体を動かしている最中か。
+    private var isMovingMask = false
+    /// マスク全体のドラッグが動かずに終わったときに点を打つ位置 (パラメータ座標)。
+    private var pendingMaskPoint: SIMD2<Double>?
+    private var maskDragMoved = false
+    private var maskDragStart: CGPoint = .zero
+    private var lastMaskParam: SIMD2<Double> = .zero
 
     /// 動画や画像のファイルがドロップされたときに呼ばれる。
     var onOpenMedia: (@MainActor (URL) -> Void)?
@@ -130,6 +140,11 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
                 if !surface.masks.isEmpty {
                     let toView = { (p: SIMD2<Double>) in self.toStage(self.paramToOutput(p, shape: surface.shape)) }
                     overlay.maskPolygons = surface.masks.map { $0.points.map(toView) }
+                    if !surface.isLocked {
+                        // 編集モードでなくてもマスクの点は直接掴める
+                        overlay.maskHandles = surface.masks.flatMap { $0.points.map(toView) }
+                        overlay.highlightedMaskPoint = flattenedMaskIndex(of: draggingMaskRef ?? hoveredMaskRef, in: surface)
+                    }
                 }
                 if !surface.isLocked {
                     overlay.handles = handles(of: surface.shape).map(toStage)
@@ -357,6 +372,28 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         return best?.index
     }
 
+    /// 選択中の面の全マスクから、近い点を探す (編集モード外の直接操作用)。
+    private func maskPointRef(near point: CGPoint) -> (mask: Int, point: Int)? {
+        guard let surface = state.selectedSurface else { return nil }
+        var best: (ref: (mask: Int, point: Int), distance: CGFloat)?
+        for (m, mask) in surface.masks.enumerated() {
+            for (i, p) in mask.points.enumerated() {
+                let v = viewPoint(from: toStage(paramToOutput(p, shape: surface.shape)))
+                let d = hypot(v.x - point.x, v.y - point.y)
+                if d <= hitRadius, best.map({ d < $0.distance }) ?? true {
+                    best = ((m, i), d)
+                }
+            }
+        }
+        return best?.ref
+    }
+
+    /// 全マスクの点を 1 列に並べたときの添字 (オーバーレイの強調用)。
+    private func flattenedMaskIndex(of ref: (mask: Int, point: Int)?, in surface: Surface) -> Int? {
+        guard let ref, surface.masks.indices.contains(ref.mask) else { return nil }
+        return surface.masks.prefix(ref.mask).reduce(0) { $0 + $1.points.count } + ref.point
+    }
+
     private func maskMouseDown(at point: CGPoint) {
         guard let shape = selectedShape, let index = state.activeMaskIndex else { return }
         if let pointIndex = maskPointIndex(near: point) {
@@ -365,13 +402,37 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             state.selectMaskPoint(pointIndex)
         } else {
             let param = outputToParam(fromStage(ndc(from: point)), shape: shape)
-            state.updateSelectedSurface(actionName: L("Add Mask Point")) { $0.masks[index].points.append(param) }
-            state.selectMaskPoint((state.selectedSurface?.masks[index].points.count ?? 1) - 1)
+            if let mask = state.selectedSurface?.masks[index], mask.isUsable, Quad.polygon(mask.points, contains: param) {
+                // 多角形の内側: ドラッグならマスク全体を動かし、動かさなければ点を打つ
+                isMovingMask = true
+                maskDragMoved = false
+                maskDragStart = point
+                lastMaskParam = param
+                pendingMaskPoint = param
+                dragStartSurface = state.selectedSurface
+                NSCursor.closedHand.set()
+            } else {
+                state.updateSelectedSurface(actionName: L("Add Mask Point")) { $0.masks[index].points.append(param) }
+                state.selectMaskPoint((state.selectedSurface?.masks[index].points.count ?? 1) - 1)
+            }
         }
         needsDisplay = true
     }
 
     private func maskMouseDragged(to point: CGPoint) {
+        if isMovingMask, var surface = state.selectedSurface, let index = state.activeMaskIndex, surface.masks.indices.contains(index) {
+            if !maskDragMoved {
+                // 少し動かすまでは「クリック」として扱う
+                guard hypot(point.x - maskDragStart.x, point.y - maskDragStart.y) > 3 else { return }
+                maskDragMoved = true
+            }
+            let param = outputToParam(fromStage(ndc(from: point)), shape: surface.shape)
+            let delta = param - lastMaskParam
+            lastMaskParam = param
+            surface.masks[index].points = surface.masks[index].points.map { $0 + delta }
+            state.previewSurface(surface)
+            return
+        }
         guard let pointIndex = draggingMaskPoint, var surface = state.selectedSurface,
               let index = state.activeMaskIndex, surface.masks[index].points.indices.contains(pointIndex)
         else { return }
@@ -380,6 +441,22 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     }
 
     private func maskMouseUp() {
+        if isMovingMask {
+            isMovingMask = false
+            if maskDragMoved {
+                if let start = dragStartSurface, let current = state.selectedSurface, current.id == start.id {
+                    state.updateSurface(current, undoingFrom: start, actionName: L("Move Mask"))
+                }
+            } else if let param = pendingMaskPoint, let index = state.activeMaskIndex {
+                state.updateSelectedSurface(actionName: L("Add Mask Point")) { $0.masks[index].points.append(param) }
+                state.selectMaskPoint((state.selectedSurface?.masks[index].points.count ?? 1) - 1)
+            }
+            pendingMaskPoint = nil
+            dragStartSurface = nil
+            NSCursor.crosshair.set()
+            needsDisplay = true
+            return
+        }
         if draggingMaskPoint != nil, let start = dragStartSurface, let current = state.selectedSurface, current.id == start.id {
             state.updateSurface(current, undoingFrom: start, actionName: L("Move Mask Point"))
         }
@@ -502,6 +579,14 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             return
         }
 
+        // 2.5 選択中の面のマスクの点 (編集モードでなくても直接動かせる)
+        if let selected = state.selectedSurface, !selected.isLocked, let ref = maskPointRef(near: point) {
+            draggingMaskRef = ref
+            dragStartSurface = selected
+            needsDisplay = true
+            return
+        }
+
         // 3. 内側クリックで選択し、そのままドラッグで全体を動かす (手前のものを優先)。⌥ を押していれば複製してから動かす
         let ndcPoint = fromStage(ndc(from: point))
         if let hit = candidates.reversed().first(where: { shapeContains($0, ndcPoint) }) {
@@ -539,6 +624,12 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             maskMouseDragged(to: point)
             return
         }
+        if let ref = draggingMaskRef, var surface = state.selectedSurface, surface.masks.indices.contains(ref.mask),
+           surface.masks[ref.mask].points.indices.contains(ref.point) {
+            surface.masks[ref.mask].points[ref.point] = outputToParam(fromStage(ndc(from: point)), shape: surface.shape)
+            state.previewSurface(surface)
+            return
+        }
         guard let shape = selectedShape else { return }
         let snapping = Self.isSnappingEnabled && !event.modifierFlags.contains(.command)
         snapGuides = []
@@ -570,6 +661,15 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     override func mouseUp(with event: NSEvent) {
         if isEditingMask {
             maskMouseUp()
+            return
+        }
+        if draggingMaskRef != nil {
+            if let start = dragStartSurface, let current = state.selectedSurface, current.id == start.id {
+                state.updateSurface(current, undoingFrom: start, actionName: L("Move Mask Point"))
+            }
+            draggingMaskRef = nil
+            dragStartSurface = nil
+            needsDisplay = true
             return
         }
         if dragStartSurface != nil {
@@ -612,12 +712,18 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             hoveredHandle = index
             needsDisplay = true
         }
+        let maskRef = (locked || index != nil) ? nil : maskPointRef(near: point)
+        if maskRef?.mask != hoveredMaskRef?.mask || maskRef?.point != hoveredMaskRef?.point {
+            hoveredMaskRef = maskRef
+            needsDisplay = true
+        }
         updateCursor(at: point)
     }
 
     override func mouseExited(with event: NSEvent) {
-        if hoveredHandle != nil {
+        if hoveredHandle != nil || hoveredMaskRef != nil {
             hoveredHandle = nil
+            hoveredMaskRef = nil
             needsDisplay = true
         }
         NSCursor.arrow.set()
@@ -625,7 +731,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
     /// ハンドルの上では十字、面の内側では手のひら、それ以外は矢印。
     private func updateCursor(at point: CGPoint) {
-        if hoveredHandle != nil {
+        if hoveredHandle != nil || hoveredMaskRef != nil {
             NSCursor.crosshair.set()
         } else if let surface = state.selectedSurface, !surface.isLocked, shapeContains(surface, fromStage(ndc(from: point))) {
             NSCursor.openHand.set()

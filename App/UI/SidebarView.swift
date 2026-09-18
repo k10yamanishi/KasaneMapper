@@ -10,6 +10,9 @@ import KasaneCore
 struct SidebarView: View {
     let observation: StateObservation
 
+    /// 名前を編集中の面。Return キーか右クリックで入る (行のダブルクリックはドラッグ並べ替えを邪魔するので使わない)。
+    @State private var renamingID: UUID?
+
     private var state: MappingState { observation.state }
 
     var body: some View {
@@ -17,7 +20,7 @@ struct SidebarView: View {
         List(selection: selectionBinding) {
             Section {
                 ForEach(state.surfaces.reversed()) { surface in
-                    SurfaceRow(surface: surface, state: state)
+                    SurfaceRow(surface: surface, state: state, renamingID: $renamingID)
                         .tag(surface.id)
                         .dropDestination(for: String.self) { items, _ in
                             assign(items, to: surface)
@@ -61,6 +64,11 @@ struct SidebarView: View {
             }
         }
         .listStyle(.sidebar)
+        .onKeyPress(.return) {
+            guard renamingID == nil, let id = state.selectedSurfaceID else { return .ignored }
+            renamingID = id
+            return .handled
+        }
     }
 
     // MARK: - Selection
@@ -120,10 +128,12 @@ struct SidebarView: View {
 private struct SurfaceRow: View {
     let surface: Surface
     let state: MappingState
+    @Binding var renamingID: UUID?
 
-    @State private var isEditing = false
     @State private var draft = ""
     @FocusState private var isNameFocused: Bool
+
+    private var isEditing: Bool { renamingID == surface.id }
 
     var body: some View {
         HStack {
@@ -160,10 +170,10 @@ private struct SurfaceRow: View {
                         isNameFocused = true
                     }
             } else {
+                // 文字にジェスチャを付けるとドラッグ並べ替えが始まらないので、名前の編集は Return と右クリックから
                 Text(surface.name)
                     .lineLimit(1)
                     .foregroundStyle(surface.isVisible ? .primary : .secondary)
-                    .onTapGesture(count: 2) { isEditing = true }
             }
 
             Spacer()
@@ -175,7 +185,7 @@ private struct SurfaceRow: View {
             }
         }
         .contextMenu {
-            Button("Rename") { isEditing = true }
+            Button("Rename") { renamingID = surface.id }
             Button(surface.isVisible ? "Hide" : "Show") {
                 var updated = surface
                 updated.isVisible.toggle()
@@ -202,7 +212,7 @@ private struct SurfaceRow: View {
 
     private func commitRename() {
         defer {
-            isEditing = false
+            if renamingID == surface.id { renamingID = nil }
             // 編集欄にフォーカスが残ると Edit > Undo が欄側の Undo を見てしまうので、ウィンドウに戻す
             DispatchQueue.main.async {
                 NSApp.keyWindow?.makeFirstResponder(nil)
