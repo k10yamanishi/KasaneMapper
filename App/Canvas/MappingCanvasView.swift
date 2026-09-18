@@ -272,7 +272,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     private let zoomRange = 0.25...8.0
     /// パン (ビュー NDC)。
     private var pan = SIMD2<Double>(0, 0)
-    /// 中ボタン (ホイールのクリック) か、何もない所の左ドラッグで表示位置を動かしている最中か。
+    /// 中ボタン (ホイールのクリック) のドラッグで表示位置を動かしている最中か。
     private var isPanning = false
     private var lastPanPoint: CGPoint = .zero
 
@@ -359,11 +359,17 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         setZoom(zoom * (1 + Double(event.magnification)), around: convert(event.locationInWindow, from: nil))
     }
 
-    /// ホイール (2 本指スクロール) でカーソルを中心にズーム。パンは何もない所の左ドラッグか中ボタン。
+    /// マウスのホイール回転はズーム、トラックパッドの 2 本指スクロールはパン。
+    /// (トラックパッドは移動量が細かい precise なイベントで届くので、それで見分ける。⌘ を押していればどちらでもズーム)
     override func scrollWheel(with event: NSEvent) {
-        let multiplier = event.hasPreciseScrollingDeltas ? 1.0 : 10.0
-        let factor = pow(1.0025, Double(event.scrollingDeltaY) * multiplier)
-        setZoom(zoom * factor, around: convert(event.locationInWindow, from: nil))
+        let isTrackpad = event.hasPreciseScrollingDeltas
+        if isTrackpad && !event.modifierFlags.contains(.command) {
+            panBy(dx: event.scrollingDeltaX, dy: -event.scrollingDeltaY)
+        } else {
+            let multiplier = isTrackpad ? 1.0 : 10.0
+            let factor = pow(1.0025, Double(event.scrollingDeltaY) * multiplier)
+            setZoom(zoom * factor, around: convert(event.locationInWindow, from: nil))
+        }
     }
 
     /// 編集中の出力に載っているサーフェス (奥から手前)。
@@ -713,11 +719,6 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         } else if event.clickCount == 2 {
             // 空白のダブルクリックで全体表示に戻す
             zoomToFit()
-        } else {
-            // 何もない所の左ドラッグで表示位置を動かす
-            isPanning = true
-            lastPanPoint = point
-            NSCursor.closedHand.set()
         }
         needsDisplay = true
     }
