@@ -13,6 +13,18 @@ enum SurfaceOutline {
         }
     }
 
+    /// ハンドルを 1 つ動かした形。
+    static func shape(_ shape: SurfaceShape, movingHandle index: Int, to point: SIMD2<Double>) -> SurfaceShape {
+        switch shape {
+        case .quad(var quad):
+            quad[index] = point
+            return .quad(quad)
+        case .mesh(var mesh):
+            mesh.points[index] = point
+            return .mesh(mesh)
+        }
+    }
+
     /// 面の外周 (閉じた折れ線)。メッシュは曲線を細かく追う。
     static func outline(of shape: SurfaceShape) -> [SIMD2<Double>] {
         switch shape {

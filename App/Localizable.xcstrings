@@ -421,6 +421,16 @@
         }
       }
     },
+    "Click a corner, or press Tab in the output pane, to edit its coordinates here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力ペインで角をクリックするか Tab を押すと、ここで座標を編集できます。"
+          }
+        }
+      }
+    },
     "Click in the output pane to add points. Drag points to move them, Delete removes one, Return finishes.": {
       "localizations": {
         "ja": {
@@ -1001,6 +1011,16 @@
         }
       }
     },
+    "Next Point": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の頂点"
+          }
+        }
+      }
+    },
     "No Cameras": {
       "localizations": {
         "ja": {
@@ -1227,6 +1247,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "再生 / 一時停止"
+          }
+        }
+      }
+    },
+    "Point %lld of %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "頂点 %lld / %lld"
+          }
+        }
+      }
+    },
+    "Previous Point": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前の頂点"
           }
         }
       }

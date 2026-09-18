@@ -78,6 +78,21 @@ final class MappingState {
         }
     }
 
+    /// 出力ペインでフォーカス中のハンドル (四隅かメッシュの制御点の添字)。Tab で巡回し、矢印キーとインスペクタの座標欄が対象にする。保存しない。
+    var focusedHandleIndex: Int? {
+        didSet {
+            if oldValue != focusedHandleIndex { notifyObservers() }
+        }
+    }
+
+    /// 選択中の面のハンドル数の範囲に収まっていればその添字。
+    var validFocusedHandleIndex: Int? {
+        guard let index = focusedHandleIndex, let shape = selectedSurface?.shape,
+              SurfaceOutline.handles(of: shape).indices.contains(index)
+        else { return nil }
+        return index
+    }
+
     /// 出力ウィンドウにも選択中の面の輪郭とハンドルを描く (壁を見ながら合わせる)。保存しない。
     var showsControlsInOutput = false {
         didSet {

@@ -131,8 +131,10 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
                     let toView = { (p: SIMD2<Double>) in self.toStage(self.paramToOutput(p, shape: surface.shape)) }
                     overlay.maskPolygons = surface.masks.map { $0.points.map(toView) }
                 }
-                overlay.handles = handles(of: surface.shape).map(toStage)
-                overlay.highlightedHandle = draggingHandle ?? hoveredHandle
+                if !surface.isLocked {
+                    overlay.handles = handles(of: surface.shape).map(toStage)
+                    overlay.highlightedHandle = draggingHandle ?? hoveredHandle ?? state.validFocusedHandleIndex
+                }
             }
         }
         overlay.snapGuides = snapGuides
@@ -181,14 +183,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     }
 
     private func shape(_ shape: SurfaceShape, movingHandle index: Int, to point: SIMD2<Double>) -> SurfaceShape {
-        switch shape {
-        case .quad(var quad):
-            quad[index] = point
-            return .quad(quad)
-        case .mesh(var mesh):
-            mesh.points[index] = point
-            return .mesh(mesh)
-        }
+        SurfaceOutline.shape(shape, movingHandle: index, to: point)
     }
 
     /// 面の外周と格子線。形が同じならキャッシュを返す。
@@ -492,25 +487,33 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
         let candidates = visibleSurfaces
 
-        // 1. 選択中のサーフェスのハンドル
-        if let selected = state.selectedSurface, candidates.contains(where: { $0.id == selected.id }),
+        // 1. 選択中のサーフェスのハンドル (ロック中は掴めない)
+        if let selected = state.selectedSurface, !selected.isLocked, candidates.contains(where: { $0.id == selected.id }),
            let index = handleIndex(of: selected.shape, near: point) {
             beginDrag(handle: index)
             return
         }
 
         // 2. 他のサーフェスのハンドル: 選択してそのままドラッグ
-        for surface in candidates.reversed() where surface.id != state.selectedSurfaceID {
+        for surface in candidates.reversed() where surface.id != state.selectedSurfaceID && !surface.isLocked {
             guard let index = handleIndex(of: surface.shape, near: point) else { continue }
             state.select(surface.id)
             beginDrag(handle: index)
             return
         }
 
-        // 3. 内側クリックで選択し、そのままドラッグで全体を動かす (手前のものを優先)
+        // 3. 内側クリックで選択し、そのままドラッグで全体を動かす (手前のものを優先)。⌥ を押していれば複製してから動かす
         let ndcPoint = fromStage(ndc(from: point))
         if let hit = candidates.reversed().first(where: { shapeContains($0, ndcPoint) }) {
             state.select(hit.id)
+            guard !hit.isLocked else {
+                needsDisplay = true
+                return
+            }
+            if event.modifierFlags.contains(.option) {
+                state.duplicateSelectedSurface()
+            }
+            state.focusedHandleIndex = nil
             isMovingSurface = true
             dragStartSurface = state.selectedSurface
             unsnappedShape = state.selectedSurface?.shape
@@ -526,6 +529,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     private func beginDrag(handle index: Int) {
         draggingHandle = index
         dragStartSurface = state.selectedSurface
+        state.focusedHandleIndex = index
         needsDisplay = true
     }
 
@@ -602,7 +606,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             NSCursor.crosshair.set()
             return
         }
-        let index = selectedShape.flatMap { handleIndex(of: $0, near: point) }
+        let locked = state.selectedSurface?.isLocked == true
+        let index = locked ? nil : selectedShape.flatMap { handleIndex(of: $0, near: point) }
         if index != hoveredHandle {
             hoveredHandle = index
             needsDisplay = true
@@ -622,7 +627,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     private func updateCursor(at point: CGPoint) {
         if hoveredHandle != nil {
             NSCursor.crosshair.set()
-        } else if let surface = state.selectedSurface, shapeContains(surface, fromStage(ndc(from: point))) {
+        } else if let surface = state.selectedSurface, !surface.isLocked, shapeContains(surface, fromStage(ndc(from: point))) {
             NSCursor.openHand.set()
         } else {
             NSCursor.arrow.set()
@@ -671,7 +676,20 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             return
         }
 
-        // 矢印キーで 1px (Shift で 10px) 微調整。ハンドルに乗っていればその点、そうでなければ面全体。
+        // Tab / Shift+Tab でハンドルのフォーカスを巡回する (最後まで行くと解除)
+        if key.value == 0x09 || key.value == 0x19 {
+            let count = handles(of: shape).count
+            let current = state.validFocusedHandleIndex
+            if key.value == 0x19 || event.modifierFlags.contains(.shift) {
+                state.focusedHandleIndex = current.map { $0 == 0 ? nil : $0 - 1 } ?? (count - 1)
+            } else {
+                state.focusedHandleIndex = current.map { $0 + 1 < count ? $0 + 1 : nil } ?? 0
+            }
+            needsDisplay = true
+            return
+        }
+
+        // 矢印キーで 1px (Shift で 10px) 微調整。ドラッグ中かカーソル下のハンドル、次にフォーカス中のハンドル、それも無ければ面全体。
         let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
         var delta = CGPoint.zero
         switch Int(key.value) {
@@ -685,7 +703,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         }
 
         let points = handles(of: shape)
-        if let index = draggingHandle ?? hoveredHandle, points.indices.contains(index) {
+        if let index = draggingHandle ?? hoveredHandle ?? state.validFocusedHandleIndex, points.indices.contains(index) {
             let current = viewPoint(from: toStage(points[index]))
             let moved = fromStage(ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y)))
             let nudged = self.shape(shape, movingHandle: index, to: moved)

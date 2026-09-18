@@ -201,6 +201,14 @@ struct InspectorView: View {
                 }
 
                 Section("Geometry") {
+                    if let index = state.validFocusedHandleIndex {
+                        HandleCoordinateFields(state: state, surface: surface, index: index, outputSize: editingOutputPixelSize)
+                    } else if !surface.isLocked {
+                        Text("Click a corner, or press Tab in the output pane, to edit its coordinates here.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
                     Picker("Shape", selection: Binding(
                         get: { if case .mesh = surface.shape { return 1 } else { return 0 } },
                         set: { value in
@@ -255,6 +263,14 @@ struct InspectorView: View {
         } else {
             ContentUnavailableView("No Surface Selected", systemImage: "rectangle.dashed")
         }
+    }
+
+    /// 座標欄の単位に使う出力のピクセル数。編集中の出力が無ければ最初の登録済み出力、それも無ければ 1920×1080。
+    private var editingOutputPixelSize: (width: Double, height: Double) {
+        let output = state.editingOutputID.flatMap { observation.outputs.output(id: $0) }
+            ?? observation.outputs.choices().compactMap { observation.outputs.outputID(forChoiceKey: $0.key) }.compactMap { observation.outputs.output(id: $0) }.first
+        guard let output, output.pixelWidth > 0, output.pixelHeight > 0 else { return (1920, 1080) }
+        return (Double(output.pixelWidth), Double(output.pixelHeight))
     }
 
     private func commitName() {
@@ -379,5 +395,72 @@ private struct EdgeBlendSlider: View {
                 outputs.updateOutput(id: output.id) { $0[keyPath: keyPath] = value }
             }
         )
+    }
+}
+
+
+/// フォーカス中のハンドルの座標 (出力ピクセル、左上原点)。Return で確定し Undo に載る。
+private struct HandleCoordinateFields: View {
+    let state: MappingState
+    let surface: Surface
+    let index: Int
+    let outputSize: (width: Double, height: Double)
+
+    @State private var xText = ""
+    @State private var yText = ""
+
+    private var handles: [SIMD2<Double>] { SurfaceOutline.handles(of: surface.shape) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(String(format: L("Point %lld of %lld"), index + 1, handles.count))
+                Spacer()
+                Button { focus(index - 1) } label: { Image(systemName: "chevron.left") }
+                    .buttonStyle(.bordered).controlSize(.small)
+                    .disabled(index == 0)
+                    .help("Previous Point")
+                Button { focus(index + 1) } label: { Image(systemName: "chevron.right") }
+                    .buttonStyle(.bordered).controlSize(.small)
+                    .disabled(index + 1 >= handles.count)
+                    .help("Next Point")
+            }
+            HStack {
+                Text("X")
+                TextField("X", text: $xText).onSubmit(commit)
+                Text("Y")
+                TextField("Y", text: $yText).onSubmit(commit)
+                Text("px").foregroundStyle(.secondary)
+            }
+            .textFieldStyle(.roundedBorder)
+        }
+        .onAppear(perform: load)
+        .onChange(of: index) { _, _ in load() }
+        .onChange(of: surface.shape) { _, _ in load() }
+    }
+
+    private func focus(_ newIndex: Int) {
+        guard handles.indices.contains(newIndex) else { return }
+        state.focusedHandleIndex = newIndex
+    }
+
+    private func load() {
+        guard handles.indices.contains(index) else { return }
+        let p = handles[index]
+        xText = ((p.x + 1) / 2 * outputSize.width).formatted(.number.precision(.fractionLength(1)).grouping(.never))
+        yText = ((1 - p.y) / 2 * outputSize.height).formatted(.number.precision(.fractionLength(1)).grouping(.never))
+    }
+
+    private func commit() {
+        guard handles.indices.contains(index), let x = Double(xText.replacingOccurrences(of: ",", with: "")),
+              let y = Double(yText.replacingOccurrences(of: ",", with: ""))
+        else {
+            load()
+            return
+        }
+        let point = SIMD2(x / outputSize.width * 2 - 1, 1 - y / outputSize.height * 2)
+        guard point != handles[index] else { return }
+        let actionName = { if case .mesh = surface.shape { return L("Move Mesh Point") } else { return L("Move Corner") } }()
+        state.updateSelectedSurface(actionName: actionName) { $0.shape = SurfaceOutline.shape($0.shape, movingHandle: index, to: point) }
     }
 }
