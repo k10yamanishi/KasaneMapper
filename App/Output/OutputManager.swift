@@ -17,6 +17,9 @@ final class OutputManager: NSObject {
 
     /// ユーザー操作で出力の構成が変わったときに呼ばれる。書類の変更フラグに使う。
     var onChange: (@MainActor () -> Void)?
+    /// `previewOutput` で一時的に値が変わったときに呼ばれる。OUTPUT ペインの再描画に使う。
+    var onPreview: (@MainActor () -> Void)?
+    private var hasPendingPreview = false
     /// Syphon サーバー名の前に付ける書類名。
     var documentName: String = "Kasane Mapper"
     /// 開いている出力を Syphon で配信するか。保存しない。
@@ -97,14 +100,30 @@ final class OutputManager: NSObject {
         didChange()
     }
 
-    /// 登録済みの出力の設定 (エッジブレンドなど) を変える。
+    /// 登録済みの出力の設定 (エッジブレンドなど) を確定する。
+    /// `previewOutput` で変えた分が残っていれば、値が同じでも変更通知を送る。
     func updateOutput(id: UUID, _ change: (inout OutputDisplay) -> Void) {
-        guard let key = registered.first(where: { $0.value.id == id })?.key, var output = registered[key] else { return }
+        let changed = apply(id: id, change)
+        guard changed || hasPendingPreview else { return }
+        hasPendingPreview = false
+        didChange()
+    }
+
+    /// スライダーのドラッグ中などの一時的な変更。出力ウィンドウと OUTPUT ペインにはすぐ反映するが、
+    /// 書類の変更フラグやポップアップの作り直しを伴う通知は確定 (`updateOutput`) までまとめる。
+    func previewOutput(id: UUID, _ change: (inout OutputDisplay) -> Void) {
+        guard apply(id: id, change) else { return }
+        hasPendingPreview = true
+        onPreview?()
+    }
+
+    private func apply(id: UUID, _ change: (inout OutputDisplay) -> Void) -> Bool {
+        guard let key = registered.first(where: { $0.value.id == id })?.key, var output = registered[key] else { return false }
         change(&output)
-        guard output != registered[key] else { return }
+        guard output != registered[key] else { return false }
         registered[key] = output
         controllers[key]?.apply(edgeBlend: output.edgeBlend)
-        didChange()
+        return true
     }
 
     /// 割り当て先として登録だけする (ウィンドウは開かない)。登録済みならそれを返す。

@@ -7,9 +7,6 @@ struct InspectorView: View {
     let observation: StateObservation
 
     @State private var nameDraft = ""
-    @State private var opacityDragStart: Surface?
-    @State private var volumeDragStart: MediaSource?
-    @State private var featherDragStart: Surface?
     @State private var audioDevices: [AudioOutputDevice] = []
 
     private var state: MappingState { observation.state }
@@ -45,34 +42,7 @@ struct InspectorView: View {
                         }
                     ))
 
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack {
-                            Text("Opacity")
-                            Spacer()
-                            Text(surface.opacity, format: .percent.precision(.fractionLength(0)))
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                        }
-                        Slider(
-                            value: Binding(
-                                get: { surface.opacity },
-                                set: { value in
-                                    var updated = surface
-                                    updated.opacity = value
-                                    state.previewSurface(updated)
-                                }
-                            ),
-                            in: 0...1,
-                            onEditingChanged: { editing in
-                                if editing {
-                                    opacityDragStart = state.selectedSurface
-                                } else if let start = opacityDragStart, let current = state.selectedSurface, current.id == start.id {
-                                    state.updateSurface(current, undoingFrom: start, actionName: L("Change Opacity"))
-                                    opacityDragStart = nil
-                                }
-                            }
-                        )
-                    }
+                    SurfaceValueSlider(title: "Opacity", state: state, surface: surface, keyPath: \.opacity, range: 0...1, neutral: 1, actionName: "Change Opacity", format: ValueSlider.percentFormat)
                 }
 
                 Section("Source") {
@@ -108,35 +78,8 @@ struct InspectorView: View {
                             }
                         ))
 
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text("Volume")
-                                Spacer()
-                                Text(media.volume, format: .percent.precision(.fractionLength(0)))
-                                    .monospacedDigit()
-                                    .foregroundStyle(.secondary)
-                            }
-                            Slider(
-                                value: Binding(
-                                    get: { media.volume },
-                                    set: { value in
-                                        var updated = media
-                                        updated.volume = value
-                                        state.previewSource(updated)
-                                    }
-                                ),
-                                in: 0...1,
-                                onEditingChanged: { editing in
-                                    if editing {
-                                        volumeDragStart = state.source(id: media.id)
-                                    } else if let start = volumeDragStart, let current = state.source(id: media.id), current.id == start.id {
-                                        state.updateSource(current, undoingFrom: start, actionName: L("Change Volume"))
-                                        volumeDragStart = nil
-                                    }
-                                }
-                            )
-                        }
-                        .disabled(media.isMuted)
+                        SourceValueSlider(title: "Volume", state: state, source: media, keyPath: \.volume, range: 0...1, neutral: 1, actionName: "Change Volume", format: ValueSlider.percentFormat)
+                            .disabled(media.isMuted)
 
                         Picker("Output Device", selection: Binding(
                             get: { media.audioOutputDeviceUID ?? "" },
@@ -174,7 +117,7 @@ struct InspectorView: View {
                     SurfaceValueSlider(title: "Contrast", state: state, surface: surface, keyPath: \.color.contrast, range: 0...2, neutral: 1, actionName: "Change Color")
                     SurfaceValueSlider(title: "Saturation", state: state, surface: surface, keyPath: \.color.saturation, range: 0...2, neutral: 1, actionName: "Change Color")
                     SurfaceValueSlider(title: "Gamma", state: state, surface: surface, keyPath: \.color.gamma, range: 0.2...3, neutral: 1, actionName: "Change Color")
-                    SurfaceValueSlider(title: "Hue", state: state, surface: surface, keyPath: \.color.hue, range: -180...180, neutral: 0, actionName: "Change Color", format: .number.precision(.fractionLength(0)))
+                    SurfaceValueSlider(title: "Hue", state: state, surface: surface, keyPath: \.color.hue, range: -180...180, neutral: 0, actionName: "Change Color", format: ValueSlider.integerFormat)
                     Button("Reset Color") {
                         state.updateSelectedSurface(actionName: L("Reset Color")) { $0.color = .identity }
                     }
@@ -236,28 +179,7 @@ struct InspectorView: View {
                                     state.updateSelectedSurface(actionName: L("Invert Mask")) { $0.masks[index].isInverted = value }
                                 }
                             ))
-                            HStack {
-                                Text("Feather")
-                                Slider(
-                                    value: Binding(
-                                        get: { mask.feather },
-                                        set: { value in
-                                            var updated = surface
-                                            updated.masks[index].feather = value
-                                            state.previewSurface(updated)
-                                        }
-                                    ),
-                                    in: 0...0.2,
-                                    onEditingChanged: { editing in
-                                        if editing {
-                                            featherDragStart = state.selectedSurface
-                                        } else if let start = featherDragStart, let current = state.selectedSurface, current.id == start.id {
-                                            state.updateSurface(current, undoingFrom: start, actionName: L("Change Feather"))
-                                            featherDragStart = nil
-                                        }
-                                    }
-                                )
-                            }
+                            SurfaceValueSlider(title: "Feather", state: state, surface: surface, keyPath: \.masks[index].feather, range: 0...0.2, neutral: 0, actionName: "Change Feather")
                         }
                         .padding(.vertical, 2)
                     }
@@ -348,50 +270,88 @@ private struct SurfaceValueSlider: View {
     let surface: Surface
     let keyPath: WritableKeyPath<Surface, Double>
     let range: ClosedRange<Double>
-    /// 変化なしの値。ダブルクリックで戻す。
+    /// 変化なしの値。数値のダブルクリックで戻す。
     let neutral: Double
     let actionName: String.LocalizationValue
-    var format: FloatingPointFormatStyle<Double> = .number.precision(.fractionLength(2))
+    var format: (Double) -> String = ValueSlider.decimalFormat
 
     @State private var dragStart: Surface?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(title)
-                Spacer()
-                Text(surface[keyPath: keyPath], format: format)
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
-                    .onTapGesture(count: 2) {
-                        state.updateSelectedSurface(actionName: String(localized: actionName)) { $0[keyPath: keyPath] = neutral }
-                    }
-            }
-            Slider(
-                value: Binding(
-                    get: { surface[keyPath: keyPath] },
-                    set: { value in
-                        var updated = surface
-                        updated[keyPath: keyPath] = value
-                        state.previewSurface(updated)
-                    }
-                ),
-                in: range,
-                onEditingChanged: { editing in
-                    if editing {
-                        dragStart = state.selectedSurface
-                    } else if let start = dragStart, let current = state.selectedSurface, current.id == start.id {
-                        state.updateSurface(current, undoingFrom: start, actionName: String(localized: actionName))
-                        dragStart = nil
-                    }
+        ValueSlider(
+            title: title,
+            value: surface[keyPath: keyPath],
+            range: range,
+            format: format,
+            onPreview: { value in
+                // 表示用の `surface` は間引かれて古いことがあるので、モデルの最新値に対して書く
+                guard var updated = state.surface(id: surface.id) else { return }
+                updated[keyPath: keyPath] = value
+                state.previewSurface(updated)
+            },
+            onEditingChanged: { editing, value in
+                if editing {
+                    dragStart = state.surface(id: surface.id)
+                } else if let start = dragStart, var current = state.surface(id: start.id) {
+                    current[keyPath: keyPath] = value
+                    state.updateSurface(current, undoingFrom: start, actionName: String(localized: actionName))
+                    dragStart = nil
                 }
-            )
-        }
+            },
+            onReset: {
+                guard let old = state.surface(id: surface.id) else { return }
+                var updated = old
+                updated[keyPath: keyPath] = neutral
+                state.updateSurface(updated, undoingFrom: old, actionName: String(localized: actionName))
+            }
+        )
+    }
+}
+
+
+/// 素材の数値 (音量など) をスライダーで編集する。
+private struct SourceValueSlider: View {
+    let title: LocalizedStringKey
+    let state: MappingState
+    let source: MediaSource
+    let keyPath: WritableKeyPath<MediaSource, Double>
+    let range: ClosedRange<Double>
+    let neutral: Double
+    let actionName: String.LocalizationValue
+    var format: (Double) -> String = ValueSlider.decimalFormat
+
+    @State private var dragStart: MediaSource?
+
+    var body: some View {
+        ValueSlider(
+            title: title,
+            value: source[keyPath: keyPath],
+            range: range,
+            format: format,
+            onPreview: { value in
+                guard var updated = state.source(id: source.id) else { return }
+                updated[keyPath: keyPath] = value
+                state.previewSource(updated)
+            },
+            onEditingChanged: { editing, value in
+                if editing {
+                    dragStart = state.source(id: source.id)
+                } else if let start = dragStart, var current = state.source(id: start.id) {
+                    current[keyPath: keyPath] = value
+                    state.updateSource(current, undoingFrom: start, actionName: String(localized: actionName))
+                    dragStart = nil
+                }
+            },
+            onReset: {
+                state.updateSource(id: source.id, actionName: String(localized: actionName)) { $0[keyPath: keyPath] = neutral }
+            }
+        )
     }
 }
 
 
 /// 出力の数値 (エッジブレンド) をスライダーで編集する。出力の設定は Undo に載せず、書類の変更として扱う。
+/// ドラッグ中は出力ウィンドウにだけ反映し、離したときに変更通知を 1 回送る。
 private struct EdgeBlendSlider: View {
     let title: LocalizedStringKey
     let outputs: OutputManager
@@ -400,21 +360,17 @@ private struct EdgeBlendSlider: View {
     let range: ClosedRange<Double>
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(title)
-                Spacer()
-                Text(output[keyPath: keyPath], format: .number.precision(.fractionLength(2)))
-                    .monospacedDigit()
-                    .foregroundStyle(.secondary)
+        ValueSlider(
+            title: title,
+            value: output[keyPath: keyPath],
+            range: range,
+            onPreview: { value in
+                outputs.previewOutput(id: output.id) { $0[keyPath: keyPath] = value }
+            },
+            onEditingChanged: { editing, value in
+                guard !editing else { return }
+                outputs.updateOutput(id: output.id) { $0[keyPath: keyPath] = value }
             }
-            Slider(
-                value: Binding(
-                    get: { output[keyPath: keyPath] },
-                    set: { value in outputs.updateOutput(id: output.id) { $0[keyPath: keyPath] = value } }
-                ),
-                in: range
-            )
-        }
+        )
     }
 }

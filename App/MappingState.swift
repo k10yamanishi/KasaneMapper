@@ -178,12 +178,12 @@ final class MappingState {
 
     /// ドラッグ中の一時的な更新。Undo には載せない。確定時に `updateSurface` を呼ぶ。
     func previewSurface(_ surface: Surface) {
-        guard let index = index(of: surface.id), surfaces[index] != surface else { return }
-        surfaces[index] = surface
+        guard store(surface) else { return }
         notifyObservers(preview: true)
     }
 
     /// サーフェスを確定し、`old` へ戻す Undo を登録する。
+    /// プレビュー済みで値が変わらなくても確定の通知は送る (間引かれた SwiftUI 側を最新にするため)。
     func updateSurface(_ surface: Surface, undoingFrom old: Surface, actionName: String) {
         if old != surface {
             undoManager?.registerUndo(withTarget: self) { target in
@@ -193,7 +193,16 @@ final class MappingState {
             }
             undoManager?.setActionName(actionName)
         }
-        previewSurface(surface)
+        store(surface)
+        notifyObservers()
+    }
+
+    /// 配列へ書き込む。変わらなければ false。
+    @discardableResult
+    private func store(_ surface: Surface) -> Bool {
+        guard let index = index(of: surface.id), surfaces[index] != surface else { return false }
+        surfaces[index] = surface
+        return true
     }
 
     /// 選択中のサーフェスを変更して確定する。
@@ -344,22 +353,25 @@ final class MappingState {
             }
             undoManager?.setActionName(actionName)
         }
-        guard sources[index] != media else { return }
-        sources[index] = media
-        if let runtime = runtimeSources[media.id] {
-            applySettings(of: media, to: runtime)
-        }
+        store(media, at: index)
         notifyObservers()
     }
 
     /// ドラッグ中などの一時的な更新。Undo には載せない。
     func previewSource(_ media: MediaSource) {
-        guard let index = sources.firstIndex(where: { $0.id == media.id }), sources[index] != media else { return }
+        guard let index = sources.firstIndex(where: { $0.id == media.id }), store(media, at: index) else { return }
+        notifyObservers(preview: true)
+    }
+
+    /// 配列へ書き込み、実行中の素材へ設定を反映する。変わらなければ false。
+    @discardableResult
+    private func store(_ media: MediaSource, at index: Int) -> Bool {
+        guard sources[index] != media else { return false }
         sources[index] = media
         if let runtime = runtimeSources[media.id] {
             applySettings(of: media, to: runtime)
         }
-        notifyObservers(preview: true)
+        return true
     }
 
     func updateSource(id: UUID, actionName: String, _ change: (inout MediaSource) -> Void) {

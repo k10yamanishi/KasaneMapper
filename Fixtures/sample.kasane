@@ -1,68 +1,153 @@
 {
-  "formatVersion": 1,
-  "name": "sample",
-  "outputs": [],
-  "sources": [
+  "formatVersion" : 1,
+  "name" : "sample",
+  "outputs" : [
+
+  ],
+  "sources" : [
     {
-      "id": "43218603-8435-4C07-8D90-D3240ED50D6D",
-      "kind": {
-        "video": {
-          "path": "test-loop.mp4"
+      "id" : "43218603-8435-4C07-8D90-D3240ED50D6D",
+      "isMuted" : true,
+      "kind" : {
+        "video" : {
+          "path" : "test-loop.mp4"
         }
       },
-      "name": "test-loop.mp4"
+      "name" : "test-loop.mp4",
+      "volume" : 1
+    },
+    {
+      "id" : "0CA27D60-AD39-41FC-AB17-AFF855BE9BAD",
+      "isMuted" : true,
+      "kind" : {
+        "testPattern" : {
+
+        }
+      },
+      "name" : "Test Pattern",
+      "volume" : 1
     }
   ],
-  "surfaces": [
+  "surfaces" : [
     {
-      "id": "40FC554B-59BB-400B-B742-5E8634D75B5C",
-      "inputCrop": {
-        "p0": [
+      "blendMode" : "normal",
+      "color" : {
+        "brightness" : 0,
+        "contrast" : 1,
+        "gamma" : 1,
+        "hue" : 0,
+        "saturation" : 1
+      },
+      "id" : "40FC554B-59BB-400B-B742-5E8634D75B5C",
+      "inputCrop" : {
+        "p0" : [
           0,
           0
         ],
-        "p1": [
+        "p1" : [
           1,
           0
         ],
-        "p2": [
+        "p2" : [
           1,
           1
         ],
-        "p3": [
+        "p3" : [
           0,
           1
         ]
       },
-      "isFlippedVertically": false,
-      "isVisible": true,
-      "name": "Surface 1",
-      "opacity": 1,
-      "outputID": null,
-      "shape": {
-        "quad": {
-          "_0": {
-            "p0": [
-              -0.6,
-              0.6
+      "isFlippedVertically" : false,
+      "isVisible" : true,
+      "masks" : [
+
+      ],
+      "name" : "Surface 1",
+      "opacity" : 1,
+      "shape" : {
+        "quad" : {
+          "_0" : {
+            "p0" : [
+              -0.3334066549352104,
+              0.70058124033488
             ],
-            "p1": [
-              0.8181818181818181,
-              0.2628571428571429
+            "p1" : [
+              0.9895543985689561,
+              0.4563728470111447
             ],
-            "p2": [
-              0.6,
-              -0.6
+            "p2" : [
+              0.7713725803871379,
+              -0.40648429584599827
             ],
-            "p3": [
-              -0.6,
-              -0.6
+            "p3" : [
+              -0.42862741961286205,
+              -0.40648429584599827
             ]
           }
         }
       },
-      "sourceID": "43218603-8435-4C07-8D90-D3240ED50D6D",
-      "zIndex": 0
+      "sourceID" : "43218603-8435-4C07-8D90-D3240ED50D6D",
+      "zIndex" : 0
+    },
+    {
+      "blendMode" : "normal",
+      "color" : {
+        "brightness" : 0,
+        "contrast" : 1,
+        "gamma" : 1,
+        "hue" : 0,
+        "saturation" : 1
+      },
+      "id" : "2E5B7906-BD8B-4327-9583-563283073D37",
+      "inputCrop" : {
+        "p0" : [
+          0,
+          0
+        ],
+        "p1" : [
+          1,
+          0
+        ],
+        "p2" : [
+          1,
+          1
+        ],
+        "p3" : [
+          0,
+          1
+        ]
+      },
+      "isFlippedVertically" : false,
+      "isVisible" : true,
+      "masks" : [
+
+      ],
+      "name" : "Surface 2",
+      "opacity" : 1,
+      "shape" : {
+        "quad" : {
+          "_0" : {
+            "p0" : [
+              -0.9885978243481044,
+              0.7004994756394535
+            ],
+            "p1" : [
+              0.038543832986722176,
+              0.4303489219502657
+            ],
+            "p2" : [
+              0.21140217565189562,
+              -0.4995005243605465
+            ],
+            "p3" : [
+              -0.9885978243481044,
+              -0.4995005243605465
+            ]
+          }
+        }
+      },
+      "sourceID" : "43218603-8435-4C07-8D90-D3240ED50D6D",
+      "zIndex" : 1
     }
   ]
 }

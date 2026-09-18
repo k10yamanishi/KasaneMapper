@@ -49,6 +49,9 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
             return self.outputManager.output(id: id)?.edgeBlend
         }
         self.outputCanvas = outputCanvas
+        outputManager.onPreview = { [weak outputCanvas] in
+            outputCanvas?.needsDisplay = true
+        }
 
         let editorSplit = NSSplitViewController()
         editorSplit.splitView.isVertical = true
