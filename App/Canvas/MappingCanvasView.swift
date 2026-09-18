@@ -359,18 +359,11 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         setZoom(zoom * (1 + Double(event.magnification)), around: convert(event.locationInWindow, from: nil))
     }
 
-    /// スクロールでパン、⌘ + スクロールでズーム。
+    /// ホイール (2 本指スクロール) でカーソルを中心にズーム。パンは何もない所の左ドラッグか中ボタン。
     override func scrollWheel(with event: NSEvent) {
         let multiplier = event.hasPreciseScrollingDeltas ? 1.0 : 10.0
-        if event.modifierFlags.contains(.command) {
-            let factor = pow(1.0025, Double(event.scrollingDeltaY) * multiplier)
-            setZoom(zoom * factor, around: convert(event.locationInWindow, from: nil))
-        } else {
-            guard bounds.width > 0, bounds.height > 0 else { return }
-            pan.x += Double(event.scrollingDeltaX) * multiplier / Double(bounds.width) * 2
-            pan.y -= Double(event.scrollingDeltaY) * multiplier / Double(bounds.height) * 2
-            needsDisplay = true
-        }
+        let factor = pow(1.0025, Double(event.scrollingDeltaY) * multiplier)
+        setZoom(zoom * factor, around: convert(event.locationInWindow, from: nil))
     }
 
     /// 編集中の出力に載っているサーフェス (奥から手前)。
