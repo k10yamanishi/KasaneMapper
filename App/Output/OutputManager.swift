@@ -72,9 +72,28 @@ final class OutputManager: NSObject {
         registered[display.key] != nil
     }
 
-    /// 保存用。名前順。
+    /// 登録済みの出力を名前順に。
     var savedOutputs: [OutputDisplay] {
         registered.values.sorted { $0.name < $1.name }
+    }
+
+    /// つながっているディスプレイに対応する登録済みの出力。未登録なら nil。
+    func output(for display: DisplayInfo) -> OutputDisplay? {
+        registered[display.key]
+    }
+
+    /// 書類に保存する出力。タブを見ただけで自動登録されたもの (映していない、面の割り当てが無い、
+    /// エッジブレンドが既定、名前もディスプレイのまま) は保存しない。つながっていない登録済みのものは残す。
+    func outputsForSaving(referencedBy surfaces: [Surface]) -> [OutputDisplay] {
+        let used = Set(surfaces.compactMap(\.outputID))
+        let connected = DisplayInfo.connected()
+        return savedOutputs.filter { output in
+            if output.isEnabled || used.contains(output.id) || output.edgeBlend.isActive { return true }
+            if let display = connected.first(where: { registered[$0.key]?.id == output.id }) {
+                return display.name != output.name
+            }
+            return true
+        }
     }
 
     func output(id: UUID) -> OutputDisplay? {

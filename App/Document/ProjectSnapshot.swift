@@ -26,7 +26,7 @@ enum ProjectSnapshot {
             return saved
         }
 
-        let outputDisplays = outputs.savedOutputs
+        let outputDisplays = outputs.outputsForSaving(referencedBy: state.surfaces)
         let outputIDs = Set(outputDisplays.map(\.id))
         let surfaces = state.surfaces.enumerated().map { index, surface -> Surface in
             var saved = surface

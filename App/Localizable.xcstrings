@@ -111,16 +111,6 @@
         }
       }
     },
-    "Add %@ and project": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ を追加して映す"
-          }
-        }
-      }
-    },
     "Add Mask": {
       "localizations": {
         "ja": {
