@@ -283,19 +283,73 @@ private struct SourceRow: View {
     let source: MediaSource
     let state: MappingState
 
+    @State private var thumbnail: NSImage?
+
+    private var runtime: (any TextureSource)? { state.runtimeSource(for: source.id) }
+    private var fileURL: URL? { (runtime as? FileBackedSource)?.url }
+    /// 素材の実体が見つからない (ファイルが無い、Syphon サーバーやカメラが居ない)。
+    private var isMissing: Bool {
+        if case .testPattern = source.kind { return false }
+        return runtime == nil
+    }
+    private var usageCount: Int { state.surfaces.filter { $0.sourceID == source.id }.count }
+    private var resolution: String? {
+        if case .testPattern = source.kind { return nil }
+        return runtime?.currentTexture().map { "\($0.width)×\($0.height)" }
+    }
+
     var body: some View {
-        HStack {
-            Label(source.name, systemImage: SidebarView.icon(for: source.kind))
-                .lineLimit(1)
-                .truncationMode(.middle)
+        HStack(spacing: 8) {
+            Group {
+                if let thumbnail {
+                    Image(nsImage: thumbnail)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } else {
+                    Image(systemName: SidebarView.icon(for: source.kind))
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 36, height: 24)
+            .background(Color.black.opacity(0.25))
+            .clipShape(RoundedRectangle(cornerRadius: 3))
+
+            VStack(alignment: .leading, spacing: 1) {
+                Text(source.name)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                if let resolution {
+                    Text(resolution)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+            }
             Spacer()
-            if !state.isSourceUsed(source.id) {
+            if isMissing {
+                Image(systemName: "exclamationmark.triangle")
+                    .foregroundStyle(.yellow)
+                    .help("Not found")
+            } else if usageCount == 0 {
                 Text("unused")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
+            } else if usageCount > 1 {
+                Text("×\(usageCount)")
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.tertiary)
+                    .help("Used by \(usageCount) surfaces")
             }
         }
-        .help(source.name)
+        .help(fileURL?.path ?? source.name)
+        .task(id: fileURL) {
+            guard let url = fileURL else { return }
+            if let cached = ThumbnailStore.shared.cached(for: url) {
+                thumbnail = cached
+                return
+            }
+            thumbnail = await ThumbnailStore.shared.load(for: url)
+        }
         .contextMenu {
             Button("Assign to Selected Surface") {
                 state.assignSource(source.id, toSelectedSurface: ())

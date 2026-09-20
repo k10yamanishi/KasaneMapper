@@ -1281,6 +1281,16 @@
         }
       }
     },
+    "Not found": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見つかりません"
+          }
+        }
+      }
+    },
     "Nudge Corner": {
       "localizations": {
         "ja": {
@@ -2087,6 +2097,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ミュート解除"
+          }
+        }
+      }
+    },
+    "Used by %lld surfaces": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 枚の面で使用中"
           }
         }
       }
