@@ -51,12 +51,32 @@
         }
       }
     },
+    "(not connected)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(未接続)"
+          }
+        }
+      }
+    },
     "(off)": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "(オフ)"
+          }
+        }
+      }
+    },
+    "(projecting)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(映写中)"
           }
         }
       }
@@ -87,6 +107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "加算"
+          }
+        }
+      }
+    },
+    "Add %@ and project": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を追加して映す"
           }
         }
       }
@@ -1347,6 +1377,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "登録済みの出力と接続中のディスプレイです。全画面の表示は出力メニューでオン / オフします。"
+          }
+        }
+      }
+    },
+    "Remove %@ from Document": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を書類から外す"
+          }
+        }
+      }
+    },
+    "Remove Output": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力を外す"
           }
         }
       }

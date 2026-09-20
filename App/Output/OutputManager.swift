@@ -81,6 +81,24 @@ final class OutputManager: NSObject {
         registered.values.first { $0.id == id }
     }
 
+    /// 登録済みの出力に対応するディスプレイがいまつながっているか。
+    func isConnected(_ output: OutputDisplay) -> Bool {
+        DisplayInfo.connected().contains { registered[$0.key]?.id == output.id }
+    }
+
+    /// 全画面ウィンドウを実際に開いているか (登録上オンでも、ディスプレイが無ければ開いていない)。
+    func isProjecting(_ output: OutputDisplay) -> Bool {
+        controllers.values.contains { $0.outputID == output.id }
+    }
+
+    /// 出力を書類から外す。開いていれば閉じる。面の割り当ての付け替えは呼ぶ側 (MappingState) で行う。
+    func unregister(id: UUID) {
+        guard let key = registered.first(where: { $0.value.id == id })?.key else { return }
+        closeWindow(for: key)
+        registered.removeValue(forKey: key)
+        didChange()
+    }
+
     // MARK: - User actions
 
     /// 全画面ウィンドウのオン / オフ。未登録のディスプレイは登録してオンにする。

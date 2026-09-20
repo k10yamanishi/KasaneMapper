@@ -460,6 +460,18 @@ final class MappingState {
         assignSource(media.id, toSelectedSurface: ())
     }
 
+    /// 出力を書類から外すとき、その出力に割り当てていた面を「すべての出力」に戻す (Undo 対応)。
+    func detachSurfaces(fromOutput outputID: UUID) {
+        for surface in surfaces where surface.outputID == outputID {
+            var updated = surface
+            updated.outputID = nil
+            updateSurface(updated, undoingFrom: surface, actionName: L("Remove Output"))
+        }
+        if editingOutputID == outputID {
+            editingOutputID = nil
+        }
+    }
+
     func assignSource(_ sourceID: UUID, toSelectedSurface: Void) {
         updateSelectedSurface(actionName: L("Change Source")) { $0.sourceID = sourceID }
     }

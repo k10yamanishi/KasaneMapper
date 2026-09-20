@@ -164,31 +164,29 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         outputCanvas?.needsDisplay = true
     }
 
-    /// タブを作り直す。「すべて」+ 登録済みの出力 (映っていれば ●) + 未登録の接続中ディスプレイ。
+    /// タブを作り直す。「すべて」+ 書類に登録済みの出力だけ (映っていれば ●、つながっていなければ「未接続」)。
+    /// つながっているだけの未登録ディスプレイは並べない。追加は右端のボタンのメニューから明示的に行う。
     private func rebuildOutputTabs() {
-        let choices = outputManager.choices()
-        outputTabKeys = choices.map(\.key)
-        outputTabs.segmentCount = choices.count
-        for (index, choice) in choices.enumerated() {
-            outputTabs.setLabel(tabTitle(for: choice), forSegment: index)
-            outputTabs.setToolTip(choice.title, forSegment: index)
+        let outputs = outputManager.savedOutputs
+        outputTabKeys = ["all"] + outputs.map { "output:\($0.id.uuidString)" }
+        outputTabs.segmentCount = outputTabKeys.count
+        outputTabs.setLabel(L("All"), forSegment: 0)
+        outputTabs.setToolTip(L("All Outputs"), forSegment: 0)
+        for (offset, output) in outputs.enumerated() {
+            let index = offset + 1
+            var title = output.name
+            var tip = "\(output.name)  \(output.pixelWidth)×\(output.pixelHeight)"
+            if outputManager.isProjecting(output) {
+                title = "● " + title
+                tip += "  " + L("(projecting)")
+            } else if !outputManager.isConnected(output) {
+                title += " " + L("(not connected)")
+                tip += "  " + L("(not connected)")
+            }
+            outputTabs.setLabel(title, forSegment: index)
+            outputTabs.setToolTip(tip, forSegment: index)
         }
         syncOutputTabSelection()
-    }
-
-    private func tabTitle(for choice: OutputManager.Choice) -> String {
-        if choice.key == "all" { return L("All") }
-        if choice.key.hasPrefix("output:"), let id = UUID(uuidString: String(choice.key.dropFirst("output:".count))),
-           let output = outputManager.output(id: id) {
-            return output.isEnabled ? "● " + output.name : output.name
-        }
-        if choice.key.hasPrefix("display:") {
-            let key = String(choice.key.dropFirst("display:".count))
-            if let display = DisplayInfo.connected().first(where: { $0.key == key }) {
-                return display.name
-            }
-        }
-        return choice.title
     }
 
     private func syncOutputTabSelection() {
@@ -201,7 +199,6 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
 
     @objc private func selectOutputTab(_ sender: NSSegmentedControl) {
         guard outputTabKeys.indices.contains(sender.selectedSegment) else { return }
-        // 未登録のディスプレイのタブを選ぶとここで登録される (映すかどうかはボタンから)
         state.editingOutputID = outputManager.outputID(forChoiceKey: outputTabKeys[sender.selectedSegment])
         syncOutputTabSelection()
     }
@@ -210,6 +207,8 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         outputActionsMenu.popUp(positioning: nil, at: NSPoint(x: 0, y: sender.bounds.height + 4), in: sender)
     }
 
+    /// 右端のボタンのメニュー。つながっているディスプレイごとに「映す」(登録済み) か「追加して映す」(未登録)、
+    /// 登録済みの出力ごとに「書類から外す」、最後に「すべての出力を閉じる」。
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let displays = DisplayInfo.connected()
@@ -219,16 +218,35 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
             menu.addItem(item)
         }
         for display in displays {
-            let item = NSMenuItem(title: String(format: L("Project on %@"), display.name), action: #selector(toggleOutputDisplay(_:)), keyEquivalent: "")
+            let registeredName = outputManager.savedOutputs.first { outputManager.isRegistered(display) && $0.displayUUID == display.uuid }?.name
+            let title = registeredName.map { String(format: L("Project on %@"), $0) } ?? String(format: L("Add %@ and project"), display.name)
+            let item = NSMenuItem(title: title, action: #selector(toggleOutputDisplay(_:)), keyEquivalent: "")
             item.target = self
             item.representedObject = display
             item.state = outputManager.isEnabled(display) ? .on : .off
             menu.addItem(item)
         }
+        let outputs = outputManager.savedOutputs
+        if !outputs.isEmpty {
+            menu.addItem(.separator())
+            for output in outputs {
+                let item = NSMenuItem(title: String(format: L("Remove %@ from Document"), output.name), action: #selector(removeOutput(_:)), keyEquivalent: "")
+                item.target = self
+                item.representedObject = output.id
+                menu.addItem(item)
+            }
+        }
         menu.addItem(.separator())
         let close = NSMenuItem(title: L("Close All Outputs"), action: #selector(KasaneDocument.closeAllOutputs(_:)), keyEquivalent: "")
         close.isEnabled = outputManager.hasOutputs
         menu.addItem(close)
+    }
+
+    /// 出力を書類から外す。割り当てていた面は「すべての出力」に戻す。
+    @objc private func removeOutput(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? UUID else { return }
+        state.detachSurfaces(fromOutput: id)
+        outputManager.unregister(id: id)
     }
 
     @objc private func toggleOutputDisplay(_ sender: NSMenuItem) {
