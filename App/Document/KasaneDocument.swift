@@ -42,7 +42,8 @@ final class KasaneDocument: NSDocument {
         }
     }
 
-    override class var autosavesInPlace: Bool { false }
+    /// 自動保存。クラッシュや電源落ちで作業を失わないように。保存済みの書類はその場に、未保存の書類は自動保存の場所に書かれる。
+    override class var autosavesInPlace: Bool { true }
 
     // MARK: - Windows
 
@@ -119,6 +120,72 @@ final class KasaneDocument: NSDocument {
             relativeTo: destination.deletingLastPathComponent()
         )
         return try project.encodedJSON()
+    }
+
+    /// ファイル > 素材を書類のフォルダに集める。動画と静止画を書類の横の「<書類名> Media」へコピーし、そこを参照するようにする。
+    /// 書類と素材をまとめて持ち運べるようにするため。ファイルのコピーは Undo できない。
+    @objc func collectMedia(_ sender: Any?) {
+        guard let window = windowControllers.first?.window else { return }
+        guard let documentURL = fileURL else {
+            let alert = NSAlert()
+            alert.messageText = L("Save the document first")
+            alert.informativeText = L("Media is collected into a folder next to the document, so the document needs a location.")
+            alert.beginSheetModal(for: window)
+            return
+        }
+        let folder = documentURL.deletingLastPathComponent()
+            .appendingPathComponent(documentURL.deletingPathExtension().lastPathComponent + " Media", isDirectory: true)
+        let fileManager = FileManager.default
+        var copied = 0
+        var failures: [String] = []
+        do {
+            try fileManager.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            failures.append(error.localizedDescription)
+        }
+        if failures.isEmpty {
+            for media in state.sources {
+                guard let file = state.runtimeSource(for: media.id) as? FileBackedSource else { continue }
+                let source = file.url.standardizedFileURL
+                if source.path.hasPrefix(folder.standardizedFileURL.path + "/") { continue }
+                var destination = folder.appendingPathComponent(source.lastPathComponent)
+                var suffix = 2
+                while fileManager.fileExists(atPath: destination.path), !fileManager.contentsEqual(atPath: source.path, andPath: destination.path) {
+                    destination = folder.appendingPathComponent("\(source.deletingPathExtension().lastPathComponent) \(suffix).\(source.pathExtension)")
+                    suffix += 1
+                }
+                do {
+                    if !fileManager.fileExists(atPath: destination.path) {
+                        try fileManager.copyItem(at: source, to: destination)
+                    }
+                    let runtime = try Self.makeFileRuntime(url: destination)
+                    state.replaceRuntimeSource(id: media.id, with: runtime)
+                    copied += 1
+                } catch {
+                    failures.append("\(source.lastPathComponent): \(error.localizedDescription)")
+                }
+            }
+        }
+        if copied > 0 {
+            updateChangeCount(.changeDone)
+        }
+        let alert = NSAlert()
+        alert.messageText = failures.isEmpty ? String(format: L("Collected %lld media files"), copied) : L("Some media could not be collected")
+        alert.informativeText = failures.isEmpty ? folder.path : failures.joined(separator: "\n")
+        alert.alertStyle = failures.isEmpty ? .informational : .warning
+        alert.beginSheetModal(for: window)
+    }
+
+    /// 拡張子と中身から、静止画 / HAP / 通常の動画の実行時オブジェクトを作る。
+    static func makeFileRuntime(url: URL) throws -> any TextureSource {
+        let device = AppServices.shared.device
+        if UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true {
+            return try ImageSource(url: url, device: device)
+        }
+        if HapVideoSource.isHap(url: url) {
+            return try HapVideoSource(url: url, device: device)
+        }
+        return try VideoSource(url: url, device: device)
     }
 
     private func showLoadWarningsIfNeeded() {

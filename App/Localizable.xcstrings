@@ -481,6 +481,26 @@
         }
       }
     },
+    "Collect Media into Document Folder…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "素材を書類のフォルダに集める…"
+          }
+        }
+      }
+    },
+    "Collected %lld media files": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 個の素材を集めました"
+          }
+        }
+      }
+    },
     "Color": {
       "localizations": {
         "ja": {
@@ -771,6 +791,16 @@
         }
       }
     },
+    "Help": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ヘルプ"
+          }
+        }
+      }
+    },
     "Hide": {
       "localizations": {
         "ja": {
@@ -861,6 +891,26 @@
         }
       }
     },
+    "Kasane Mapper Help": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kasane Mapper の使い方"
+          }
+        }
+      }
+    },
+    "Keyboard Shortcuts": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ショートカット一覧"
+          }
+        }
+      }
+    },
     "Left": {
       "localizations": {
         "ja": {
@@ -917,6 +967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "マスク"
+          }
+        }
+      }
+    },
+    "Media is collected into a folder next to the document, so the document needs a location.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "素材は書類の横のフォルダに集めるので、書類の保存場所が必要です。"
           }
         }
       }
@@ -1551,6 +1611,16 @@
         }
       }
     },
+    "Save the document first": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先に書類を保存してください"
+          }
+        }
+      }
+    },
     "Screen": {
       "localizations": {
         "ja": {
@@ -1677,6 +1747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "一部の内容を読み込めませんでした"
+          }
+        }
+      }
+    },
+    "Some media could not be collected": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "集められなかった素材があります"
           }
         }
       }

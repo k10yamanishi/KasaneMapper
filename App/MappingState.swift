@@ -448,6 +448,15 @@ final class MappingState {
         updateSource(new, undoingFrom: old, actionName: actionName)
     }
 
+    /// 素材の実体 (ファイル) を差し替える。素材の収集で、コピー先を参照させるときに使う。
+    func replaceRuntimeSource(id: UUID, with runtime: any TextureSource) {
+        guard let media = source(id: id) else { return }
+        runtimeSources[id]?.stop()
+        runtimeSources[id] = runtime
+        applySettings(of: media, to: runtime)
+        notifyObservers()
+    }
+
     private func applySettings(of media: MediaSource, to runtime: any TextureSource) {
         if let audio = runtime as? AudioAdjustableSource {
             audio.applyAudio(isMuted: media.isMuted, volume: media.volume, outputDeviceUID: media.audioOutputDeviceUID)

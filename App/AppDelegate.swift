@@ -135,6 +135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         fileMenu.addItem(withTitle: L("Revert to Saved"), action: #selector(NSDocument.revertToSaved(_:)), keyEquivalent: "")
         fileMenu.addItem(.separator())
         fileMenu.addItem(withTitle: L("Import Media…"), action: #selector(KasaneDocument.importMedia(_:)), keyEquivalent: "i")
+        fileMenu.addItem(withTitle: L("Collect Media into Document Folder…"), action: #selector(KasaneDocument.collectMedia(_:)), keyEquivalent: "")
         let fileItem = NSMenuItem()
         fileItem.submenu = fileMenu
         mainMenu.addItem(fileItem)
@@ -248,6 +249,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mainMenu.addItem(windowItem)
         NSApp.windowsMenu = windowMenu
 
+        // ヘルプ
+        let helpMenu = NSMenu(title: L("Help"))
+        helpMenu.addItem(withTitle: L("Kasane Mapper Help"), action: #selector(showHelp(_:)), keyEquivalent: "?")
+        helpMenu.addItem(withTitle: L("Keyboard Shortcuts"), action: #selector(showShortcuts(_:)), keyEquivalent: "/")
+        let helpItem = NSMenuItem()
+        helpItem.submenu = helpMenu
+        mainMenu.addItem(helpItem)
+        NSApp.helpMenu = helpMenu
+
         return mainMenu
     }
 }
@@ -256,6 +266,14 @@ extension AppDelegate: NSMenuItemValidation {
     /// 表示 > 角と枠にスナップ。アプリ全体の設定 (UserDefaults)。
     @objc func toggleSnapping(_ sender: Any?) {
         MappingCanvasView.isSnappingEnabled.toggle()
+    }
+
+    @objc func showHelp(_ sender: Any?) {
+        HelpWindowController.shared.show()
+    }
+
+    @objc func showShortcuts(_ sender: Any?) {
+        HelpWindowController.shared.show(scrollingTo: L("Keyboard Shortcuts"))
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
