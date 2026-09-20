@@ -741,6 +741,16 @@
         }
       }
     },
+    "Focus Mode": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "集中モード (パネルを畳む)"
+          }
+        }
+      }
+    },
     "Gamma": {
       "localizations": {
         "ja": {
@@ -1607,6 +1617,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "出力にコントロールを表示"
+          }
+        }
+      }
+    },
+    "Show Input Pane": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力ペインを表示"
           }
         }
       }

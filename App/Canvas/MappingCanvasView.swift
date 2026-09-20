@@ -58,6 +58,25 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     var outputEdgeBlend: (@MainActor () -> EdgeBlend?)?
     /// 編集中の出力の明るさ。nil なら 1。
     var outputBrightness: (@MainActor () -> Double?)?
+    /// 座標表示に使う出力のピクセル数。nil なら 1920×1080 とみなす。
+    var outputPixelSize: (@MainActor () -> (width: Int, height: Int)?)?
+
+    /// 左下の状態表示 (カーソルの出力ピクセル座標とズーム率)。
+    private let statusPill = StatusPillView()
+    private var cursorPoint: CGPoint?
+
+    private func updateStatus() {
+        var parts: [String] = []
+        if let point = cursorPoint {
+            let size = outputPixelSize?() ?? (1920, 1080)
+            let ndc = fromStage(ndc(from: point))
+            let x = (ndc.x + 1) / 2 * Double(size.width)
+            let y = (1 - ndc.y) / 2 * Double(size.height)
+            parts.append("\(Int(x.rounded())), \(Int(y.rounded())) px")
+        }
+        parts.append("\(Int((zoom * 100).rounded()))%")
+        statusPill.text = parts.joined(separator: "   ")
+    }
 
     /// ハンドルの当たり判定半径 (ポイント)。
     private let hitRadius: CGFloat = 14
@@ -104,6 +123,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         guideCard.isHidden = true
         guideCard.onDismiss = { [weak self] in self?.showsGuide = false }
         addSubview(guideCard)
+        addSubview(statusPill)
+        updateStatus()
 
         state.addObserver(self)
     }
@@ -177,6 +198,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             let size = guideCard.preferredSize(width: width)
             guideCard.frame = NSRect(x: (bounds.width - size.width) / 2, y: bounds.height - size.height - 16, width: size.width, height: size.height)
         }
+        let pill = statusPill.preferredSize
+        statusPill.frame = NSRect(x: 10, y: 10, width: pill.width, height: pill.height)
         needsDisplay = true
     }
 
@@ -340,12 +363,14 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         zoom = clamped
         let stage = stageQuad
         pan = SIMD2(anchorView.x - anchorOutput.x * stage.p1.x * zoom, anchorView.y - anchorOutput.y * stage.p0.y * zoom)
+        updateStatus()
         needsDisplay = true
     }
 
     func zoomToFit() {
         zoom = 1
         pan = .zero
+        updateStatus()
         needsDisplay = true
     }
 
@@ -824,6 +849,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
     override func mouseMoved(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
+        cursorPoint = point
+        updateStatus()
         if isEditingMask {
             let index = maskPointIndex(near: point)
             if index != hoveredMaskPoint {
@@ -848,6 +875,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     }
 
     override func mouseExited(with event: NSEvent) {
+        cursorPoint = nil
+        updateStatus()
         if hoveredHandle != nil || hoveredMaskRef != nil {
             hoveredHandle = nil
             hoveredMaskRef = nil

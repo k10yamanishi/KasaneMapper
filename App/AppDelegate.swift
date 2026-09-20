@@ -218,6 +218,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sidebarItem.keyEquivalentModifierMask = [.command, .control]
         let inspectorItem = viewMenu.addItem(withTitle: L("Toggle Inspector"), action: #selector(MainWindowController.toggleInspectorPanel(_:)), keyEquivalent: "i")
         inspectorItem.keyEquivalentModifierMask = [.command, .control]
+        let inputPaneItem = viewMenu.addItem(withTitle: L("Show Input Pane"), action: #selector(MainWindowController.toggleInputPane(_:)), keyEquivalent: "i")
+        inputPaneItem.keyEquivalentModifierMask = [.command, .shift]
+        let focusItem = viewMenu.addItem(withTitle: L("Focus Mode"), action: #selector(MainWindowController.toggleFocusMode(_:)), keyEquivalent: "h")
+        focusItem.keyEquivalentModifierMask = [.command, .shift]
         viewMenu.addItem(.separator())
         viewMenu.addItem(withTitle: L("Zoom In"), action: #selector(MainWindowController.zoomIn(_:)), keyEquivalent: "=")
         viewMenu.addItem(withTitle: L("Zoom Out"), action: #selector(MainWindowController.zoomOut(_:)), keyEquivalent: "-")

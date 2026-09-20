@@ -11,6 +11,9 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
     private let observation: StateObservation
     private var outputCanvas: MappingCanvasView?
     private var rootSplit: NSSplitViewController?
+    private var inputSplitItem: NSSplitViewItem?
+    /// 集中モードに入る前のサイドバー / インスペクタの畳み状態。nil なら集中モードではない。
+    private var panelsBeforeFocusMode: (sidebar: Bool, inspector: Bool)?
     /// OUTPUT ペインの見出しのタブ。「すべて」+ 出力 (ディスプレイ) ごと。● は全画面で映っている出力。
     private let outputTabs = NSSegmentedControl()
     private var outputTabKeys: [String] = []
@@ -56,6 +59,12 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
             guard let self, let id = self.state.editingOutputID else { return nil }
             return self.outputManager.output(id: id)?.edgeBlend
         }
+        outputCanvas.outputPixelSize = { [weak self] in
+            guard let self else { return nil }
+            let output = self.state.editingOutputID.flatMap { self.outputManager.output(id: $0) } ?? self.outputManager.savedOutputs.first
+            guard let output, output.pixelWidth > 0, output.pixelHeight > 0 else { return nil }
+            return (output.pixelWidth, output.pixelHeight)
+        }
         outputCanvas.outputBrightness = { [weak self] in
             guard let self, let id = self.state.editingOutputID else { return nil }
             return self.outputManager.output(id: id)?.brightness
@@ -73,6 +82,7 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         let inputItem = NSSplitViewItem(viewController: PaneViewController(title: L("INPUT"), canvas: inputCanvas))
         inputItem.canCollapse = true
         inputItem.minimumThickness = 200
+        inputSplitItem = inputItem
         outputTabs.controlSize = .small
         outputTabs.segmentStyle = .automatic
         outputTabs.trackingMode = .selectOne
@@ -282,6 +292,25 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         item.animator().isCollapsed.toggle()
     }
 
+    /// 集中モード: サイドバーとインスペクタを一度に畳み、もう一度で元の状態に戻す。
+    @objc func toggleFocusMode(_ sender: Any?) {
+        guard let items = rootSplit?.splitViewItems, items.count >= 3, let sidebar = items.first, let inspector = items.last else { return }
+        if let saved = panelsBeforeFocusMode {
+            sidebar.animator().isCollapsed = saved.sidebar
+            inspector.animator().isCollapsed = saved.inspector
+            panelsBeforeFocusMode = nil
+        } else {
+            panelsBeforeFocusMode = (sidebar.isCollapsed, inspector.isCollapsed)
+            sidebar.animator().isCollapsed = true
+            inspector.animator().isCollapsed = true
+        }
+    }
+
+    /// 入力ペインだけを畳んで、出力ペインを広く使う。
+    @objc func toggleInputPane(_ sender: Any?) {
+        inputSplitItem?.animator().isCollapsed.toggle()
+    }
+
     // MARK: - Zoom (表示メニュー)
 
     @objc func zoomIn(_ sender: Any?) { outputCanvas?.zoomIn() }
@@ -340,6 +369,10 @@ extension MainWindowController: NSMenuItemValidation {
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
         if item.action == #selector(toggleXRay(_:)) {
             item.state = (outputCanvas?.isXRay ?? false) ? .on : .off
+        } else if item.action == #selector(toggleFocusMode(_:)) {
+            item.state = panelsBeforeFocusMode != nil ? .on : .off
+        } else if item.action == #selector(toggleInputPane(_:)) {
+            item.state = (inputSplitItem?.isCollapsed ?? false) ? .off : .on
         }
         return true
     }
