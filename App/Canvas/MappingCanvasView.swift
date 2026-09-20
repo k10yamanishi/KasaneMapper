@@ -56,6 +56,8 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     var outputAspectRatio: (@MainActor () -> Double?)?
     /// 編集中の出力のエッジブレンド。nil なら描かない。
     var outputEdgeBlend: (@MainActor () -> EdgeBlend?)?
+    /// 編集中の出力の明るさ。nil なら 1。
+    var outputBrightness: (@MainActor () -> Double?)?
 
     /// ハンドルの当たり判定半径 (ポイント)。
     private let hitRadius: CGFloat = 14
@@ -163,6 +165,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             overlay: overlay,
             stage: transform,
             edgeBlend: outputEdgeBlend?(),
+            brightness: outputBrightness?() ?? 1,
             in: self
         )
     }

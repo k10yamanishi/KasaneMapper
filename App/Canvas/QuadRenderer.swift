@@ -49,7 +49,7 @@ struct StageTransform {
     static let identity = StageTransform(scale: SIMD2(1, 1), offset: SIMD2(0, 0))
 }
 
-/// シェーダー側 `EdgeBlendParams` と同じレイアウト (float × 6 + float2 × 2 = 40 bytes)。
+/// シェーダー側 `EdgeBlendParams` と同じレイアウト (float × 6 + float2 × 2 + float = 48 bytes)。
 struct EdgeBlendParams {
     var left: Float
     var right: Float
@@ -59,8 +59,10 @@ struct EdgeBlendParams {
     var power: Float
     var scale: SIMD2<Float>
     var offset: SIMD2<Float>
+    /// 出力全体の明るさ (0...1)。
+    var brightness: Float
 
-    init(_ blend: EdgeBlend, stage: StageTransform) {
+    init(_ blend: EdgeBlend, stage: StageTransform, brightness: Double = 1) {
         left = Float(blend.left)
         right = Float(blend.right)
         top = Float(blend.top)
@@ -69,6 +71,7 @@ struct EdgeBlendParams {
         power = Float(max(blend.power, 0.1))
         scale = stage.scale
         offset = stage.offset
+        self.brightness = Float(min(max(brightness, 0), 1))
     }
 }
 
@@ -233,12 +236,14 @@ final class QuadRenderer {
     ///   - overlay: エディタのアウトラインとハンドル。出力ウィンドウでは nil。
     ///   - stage: 出力 NDC をビューに置く変換 (プレビュー枠への縮小とズーム / パン)。出力ウィンドウでは恒等。
     ///   - edgeBlend: 出力の縁の減光。nil なら掛けない。
+    ///   - brightness: 出力全体の明るさ (0...1)。1 なら掛けない。
     ///   - beforeCommit: 描画コマンドを積み終えたあと、commit の前に呼ばれる (Syphon 配信など)。
     func draw(
         items: [SurfaceDrawItem],
         overlay: OverlaySpec?,
         stage: StageTransform = .identity,
         edgeBlend: EdgeBlend? = nil,
+        brightness: Double = 1,
         in view: MTKView,
         beforeCommit: ((MTLCommandBuffer, MTLTexture) -> Void)? = nil
     ) {
@@ -254,8 +259,8 @@ final class QuadRenderer {
         for item in items {
             encodeSurface(item, stage: stage, with: encoder)
         }
-        if let edgeBlend, edgeBlend.isActive {
-            var params = EdgeBlendParams(edgeBlend, stage: stage)
+        if (edgeBlend?.isActive ?? false) || brightness < 1 {
+            var params = EdgeBlendParams(edgeBlend ?? .none, stage: stage, brightness: brightness)
             encoder.setRenderPipelineState(edgeBlendPipeline)
             encoder.setVertexBytes(&params, length: MemoryLayout<EdgeBlendParams>.stride, index: 0)
             encoder.setFragmentBytes(&params, length: MemoryLayout<EdgeBlendParams>.stride, index: 0)

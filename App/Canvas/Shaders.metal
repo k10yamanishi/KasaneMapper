@@ -150,6 +150,7 @@ struct EdgeBlendParams {
     float power;
     float2 scale;                    // エディタのプレビュー枠に縮めるための係数 (StageTransform と同じ)
     float2 offset;
+    float brightness;                // 出力全体の明るさ (0...1)
 };
 
 struct EdgeBlendVaryings {
@@ -181,6 +182,7 @@ fragment float4 edge_blend_fragment(EdgeBlendVaryings in [[stage_in]],
     if (params.right > 0.0)  factor *= edge_ramp((1.0 - in.uv.x) / params.right, params.power, params.gamma);
     if (params.top > 0.0)    factor *= edge_ramp(in.uv.y / params.top, params.power, params.gamma);
     if (params.bottom > 0.0) factor *= edge_ramp((1.0 - in.uv.y) / params.bottom, params.power, params.gamma);
+    factor *= params.brightness;
     return float4(factor, factor, factor, 1.0);
 }
 

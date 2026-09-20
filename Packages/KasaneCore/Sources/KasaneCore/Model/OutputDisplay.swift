@@ -42,6 +42,8 @@ public struct OutputDisplay: Codable, Identifiable, Sendable, Equatable {
     public var isEnabled: Bool
     /// エッジブレンド。
     public var edgeBlend: EdgeBlend
+    /// 出力全体の明るさ (0...1)。本番のマスターフェーダー。0 で真っ黒。
+    public var brightness: Double
 
     public init(
         id: UUID = UUID(),
@@ -50,7 +52,8 @@ public struct OutputDisplay: Codable, Identifiable, Sendable, Equatable {
         pixelWidth: Int,
         pixelHeight: Int,
         isEnabled: Bool = true,
-        edgeBlend: EdgeBlend = .none
+        edgeBlend: EdgeBlend = .none,
+        brightness: Double = 1
     ) {
         self.id = id
         self.name = name
@@ -59,10 +62,11 @@ public struct OutputDisplay: Codable, Identifiable, Sendable, Equatable {
         self.pixelHeight = pixelHeight
         self.isEnabled = isEnabled
         self.edgeBlend = edgeBlend
+        self.brightness = brightness
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, displayUUID, pixelWidth, pixelHeight, isEnabled, edgeBlend
+        case id, name, displayUUID, pixelWidth, pixelHeight, isEnabled, edgeBlend, brightness
     }
 
     /// 古い書類には isEnabled が無いので、登録されていれば表示中とみなす。
@@ -75,5 +79,6 @@ public struct OutputDisplay: Codable, Identifiable, Sendable, Equatable {
         pixelHeight = try container.decode(Int.self, forKey: .pixelHeight)
         isEnabled = try container.decodeIfPresent(Bool.self, forKey: .isEnabled) ?? true
         edgeBlend = try container.decodeIfPresent(EdgeBlend.self, forKey: .edgeBlend) ?? .none
+        brightness = try container.decodeIfPresent(Double.self, forKey: .brightness) ?? 1
     }
 }

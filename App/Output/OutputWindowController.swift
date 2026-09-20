@@ -19,6 +19,10 @@ final class OutputView: MTKView, MappingStateObserver {
     let outputID: UUID
     /// 現在のエッジブレンド。OutputManager が更新する。
     var edgeBlend: EdgeBlend = .none {
+    /// 出力全体の明るさ。
+    var brightness: Double = 1 {
+        didSet { if oldValue != brightness { needsDisplay = true } }
+    }
         didSet { if oldValue != edgeBlend { needsDisplay = true } }
     }
     /// Syphon 配信。nil なら配信しない。配信中は drawable を読める設定にする。
@@ -57,6 +61,7 @@ final class OutputView: MTKView, MappingStateObserver {
             items: blackedOut ? [] : state.drawItems(for: outputID),
             overlay: blackedOut ? nil : controlsOverlay(),
             edgeBlend: blackedOut ? nil : edgeBlend,
+            brightness: blackedOut ? 1 : brightness,
             in: self,
             beforeCommit: server.map { server in { commandBuffer, texture in server.publish(texture, on: commandBuffer) } }
         )
@@ -143,8 +148,10 @@ final class OutputWindowController: NSWindowController {
         window?.setFrame(screen.frame, display: true)
     }
 
-    func apply(edgeBlend: EdgeBlend) {
-        (window?.contentView as? OutputView)?.edgeBlend = edgeBlend
+    func apply(edgeBlend: EdgeBlend, brightness: Double) {
+        guard let view = window?.contentView as? OutputView else { return }
+        view.edgeBlend = edgeBlend
+        view.brightness = brightness
     }
 
     /// Syphon 配信のオン / オフ。`name` はサーバー名。

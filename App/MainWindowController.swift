@@ -56,6 +56,10 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
             guard let self, let id = self.state.editingOutputID else { return nil }
             return self.outputManager.output(id: id)?.edgeBlend
         }
+        outputCanvas.outputBrightness = { [weak self] in
+            guard let self, let id = self.state.editingOutputID else { return nil }
+            return self.outputManager.output(id: id)?.brightness
+        }
         self.outputCanvas = outputCanvas
         // 新規書類だけ初回ガイドを出す
         outputCanvas.showsGuide = document.fileURL == nil

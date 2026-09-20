@@ -18,6 +18,7 @@ struct InspectorView: View {
                 if let outputID = state.editingOutputID, let output = observation.outputs.output(id: outputID) {
                     Section("Editing Output: \(output.name)") {
                         OutputNameField(outputs: observation.outputs, output: output)
+                        EdgeBlendSlider(title: "Brightness", outputs: observation.outputs, output: output, keyPath: \.brightness, range: 0...1)
                         EdgeBlendSlider(title: "Left", outputs: observation.outputs, output: output, keyPath: \.edgeBlend.left, range: 0...0.5)
                         EdgeBlendSlider(title: "Right", outputs: observation.outputs, output: output, keyPath: \.edgeBlend.right, range: 0...0.5)
                         EdgeBlendSlider(title: "Top", outputs: observation.outputs, output: output, keyPath: \.edgeBlend.top, range: 0...0.5)
@@ -455,8 +456,9 @@ private struct HandleCoordinateFields: View {
     }
 
     private func commit() {
-        guard handles.indices.contains(index), let x = Double(xText.replacingOccurrences(of: ",", with: "")),
-              let y = Double(yText.replacingOccurrences(of: ",", with: ""))
+        // "1920/3" のような式も受け付ける
+        guard handles.indices.contains(index), let x = ArithmeticExpression.evaluate(xText),
+              let y = ArithmeticExpression.evaluate(yText)
         else {
             load()
             return

@@ -159,7 +159,7 @@ final class OutputManager: NSObject {
         change(&output)
         guard output != registered[key] else { return false }
         registered[key] = output
-        controllers[key]?.apply(edgeBlend: output.edgeBlend)
+        controllers[key]?.apply(edgeBlend: output.edgeBlend, brightness: output.brightness)
         return true
     }
 
@@ -268,7 +268,7 @@ final class OutputManager: NSObject {
             renderer: renderer
         )
         controllers[display.key] = controller
-        controller.apply(edgeBlend: output.edgeBlend)
+        controller.apply(edgeBlend: output.edgeBlend, brightness: output.brightness)
         if publishesSyphon {
             controller.setSyphonPublishing(true, name: syphonName(for: output), device: renderer.device)
         }
