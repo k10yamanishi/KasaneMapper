@@ -11,13 +11,16 @@ public struct MappingProject: Codable, Sendable, Equatable {
     public var outputs: [OutputDisplay]
     /// 出力ペインの背景に敷く現場写真。無ければ nil (古い書類も nil)。
     public var referenceImage: ReferenceImage?
+    /// 名前付きのスナップショット。古い書類は空。
+    public var scenes: [Scene]
 
     public init(
         name: String,
         sources: [MediaSource] = [],
         surfaces: [Surface] = [],
         outputs: [OutputDisplay] = [],
-        referenceImage: ReferenceImage? = nil
+        referenceImage: ReferenceImage? = nil,
+        scenes: [Scene] = []
     ) {
         self.formatVersion = Self.currentFormatVersion
         self.name = name
@@ -25,6 +28,23 @@ public struct MappingProject: Codable, Sendable, Equatable {
         self.surfaces = surfaces
         self.outputs = outputs
         self.referenceImage = referenceImage
+        self.scenes = scenes
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case formatVersion, name, sources, surfaces, outputs, referenceImage, scenes
+    }
+
+    /// 後から増えた項目は既定値で補い、古い書類も開けるようにする。
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        formatVersion = try container.decodeIfPresent(Int.self, forKey: .formatVersion) ?? Self.currentFormatVersion
+        name = try container.decodeIfPresent(String.self, forKey: .name) ?? ""
+        sources = try container.decodeIfPresent([MediaSource].self, forKey: .sources) ?? []
+        surfaces = try container.decodeIfPresent([Surface].self, forKey: .surfaces) ?? []
+        outputs = try container.decodeIfPresent([OutputDisplay].self, forKey: .outputs) ?? []
+        referenceImage = try container.decodeIfPresent(ReferenceImage.self, forKey: .referenceImage)
+        scenes = try container.decodeIfPresent([Scene].self, forKey: .scenes) ?? []
     }
 }
 

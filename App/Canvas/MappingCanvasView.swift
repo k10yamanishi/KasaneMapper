@@ -927,6 +927,12 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         case 0x20: // Space: 再生 / 一時停止
             NSApp.sendAction(#selector(KasaneDocument.togglePlayback(_:)), to: nil, from: self)
             return
+        case 0x31...0x39 where event.modifierFlags.intersection([.command, .option, .control]).isEmpty: // 1〜9: シーンを呼び出す
+            let index = Int(key.value - 0x31)
+            if state.scenes.indices.contains(index) {
+                state.applyScene(id: state.scenes[index].id)
+            }
+            return
         case 0x7F, 0x08, UInt32(NSDeleteFunctionKey): // Delete: カーソル下のマスクの点、それが無ければ選択中のサーフェスを削除
             if let ref = hoveredMaskRef {
                 deleteMaskPoint(mask: ref.mask, point: ref.point, minimum: 3)

@@ -93,6 +93,93 @@ final class MappingState {
         return index
     }
 
+    // MARK: - Scenes
+
+    /// 名前付きのスナップショット。書類に保存する。
+    private(set) var scenes: [Scene] = []
+
+    func setScenes(_ scenes: [Scene]) {
+        self.scenes = scenes
+    }
+
+    /// いまの面の状態をシーンとして保存する。
+    @discardableResult
+    func captureScene(named name: String? = nil) -> Scene {
+        let scene = Scene(name: name ?? String(format: L("Scene %lld"), scenes.count + 1), capturing: surfaces)
+        insertScene(scene, at: scenes.count, actionName: L("Add Scene"))
+        return scene
+    }
+
+    /// シーンをいまの状態で上書きする。
+    func recaptureScene(id: UUID) {
+        guard let index = scenes.firstIndex(where: { $0.id == id }) else { return }
+        var updated = scenes[index]
+        updated.surfaces = Scene(name: updated.name, capturing: surfaces).surfaces
+        replaceScene(at: index, with: updated, actionName: L("Update Scene"))
+    }
+
+    func renameScene(id: UUID, to name: String) {
+        guard let index = scenes.firstIndex(where: { $0.id == id }), scenes[index].name != name else { return }
+        var updated = scenes[index]
+        updated.name = name
+        replaceScene(at: index, with: updated, actionName: L("Rename Scene"))
+    }
+
+    func deleteScene(id: UUID) {
+        guard let index = scenes.firstIndex(where: { $0.id == id }) else { return }
+        let scene = scenes[index]
+        undoManager?.registerUndo(withTarget: self) { target in
+            MainActor.assumeIsolated { target.insertScene(scene, at: index, actionName: L("Delete Scene")) }
+        }
+        undoManager?.setActionName(L("Delete Scene"))
+        scenes.remove(at: index)
+        onNonUndoableChange?()
+        notifyObservers()
+    }
+
+    /// シーンを適用する。面ごとの変更を 1 つの Undo にまとめる。
+    func applyScene(id: UUID) {
+        guard let scene = scenes.first(where: { $0.id == id }) else { return }
+        undoManager?.beginUndoGrouping()
+        for surface in surfaces {
+            guard let saved = scene.state(for: surface) else { continue }
+            var updated = surface
+            updated.isVisible = saved.isVisible
+            updated.opacity = saved.opacity
+            updated.shape = saved.shape
+            if updated != surface {
+                updateSurface(updated, undoingFrom: surface, actionName: L("Apply Scene"))
+            }
+        }
+        undoManager?.endUndoGrouping()
+        undoManager?.setActionName(L("Apply Scene"))
+    }
+
+    private func insertScene(_ scene: Scene, at index: Int, actionName: String) {
+        undoManager?.registerUndo(withTarget: self) { target in
+            MainActor.assumeIsolated { target.deleteScene(id: scene.id) }
+        }
+        undoManager?.setActionName(actionName)
+        scenes.insert(scene, at: min(index, scenes.count))
+        onNonUndoableChange?()
+        notifyObservers()
+    }
+
+    private func replaceScene(at index: Int, with scene: Scene, actionName: String) {
+        let old = scenes[index]
+        undoManager?.registerUndo(withTarget: self) { target in
+            MainActor.assumeIsolated {
+                if let current = target.scenes.firstIndex(where: { $0.id == old.id }) {
+                    target.replaceScene(at: current, with: old, actionName: actionName)
+                }
+            }
+        }
+        undoManager?.setActionName(actionName)
+        scenes[index] = scene
+        onNonUndoableChange?()
+        notifyObservers()
+    }
+
     /// 出力ペインの背景に敷く現場写真。出力には出ない。書類に保存する (Undo には載せない)。
     struct Reference {
         var url: URL

@@ -42,7 +42,7 @@ enum ProjectSnapshot {
             let path = base.map { RelativePath.make(from: reference.url, relativeTo: $0) } ?? reference.url.path
             return ReferenceImage(path: path, opacity: reference.opacity, isVisible: reference.isVisible)
         }
-        return MappingProject(name: name, sources: sources, surfaces: surfaces, outputs: outputDisplays, referenceImage: referenceImage)
+        return MappingProject(name: name, sources: sources, surfaces: surfaces, outputs: outputDisplays, referenceImage: referenceImage, scenes: state.scenes)
     }
 
     /// プロジェクトを編集状態へ適用する。出力ウィンドウは呼び出し側が `OutputManager.restore` で復元する。
@@ -81,6 +81,7 @@ enum ProjectSnapshot {
         }
 
         state.load(surfaces: surfaces, sources: sources, runtimes: runtimes)
+        state.setScenes(project.scenes)
 
         if let reference = project.referenceImage {
             let url = RelativePath.resolve(reference.path, relativeTo: base)

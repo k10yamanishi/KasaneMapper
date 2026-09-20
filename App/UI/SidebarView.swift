@@ -70,6 +70,30 @@ struct SidebarView: View {
             }
 
             Section {
+                ForEach(state.scenes) { scene in
+                    SceneRow(scene: scene, state: state, index: state.scenes.firstIndex(where: { $0.id == scene.id }) ?? 0, renamingID: $renamingID)
+                        .tag(scene.id)
+                }
+                if state.scenes.isEmpty {
+                    Text("Save the current layout as a scene with +, then recall it with the number keys.")
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                }
+            } header: {
+                HStack {
+                    Text("Scenes")
+                    Spacer()
+                    Button {
+                        state.captureScene()
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .buttonStyle(.plain)
+                    .help("Save Current Layout as Scene")
+                }
+            }
+
+            Section {
                 ForEach(state.sources) { source in
                     SourceRow(source: source, state: state)
                         .tag(source.id)
@@ -93,6 +117,12 @@ struct SidebarView: View {
         .onKeyPress(.return) {
             guard renamingID == nil, let id = state.selectedSurfaceID else { return .ignored }
             renamingID = id
+            return .handled
+        }
+        .onKeyPress(characters: .decimalDigits) { press in
+            // 1〜9 でシーンを呼び出す (出力ペインでも同じ)
+            guard let digit = press.characters.first?.wholeNumberValue, digit >= 1, state.scenes.indices.contains(digit - 1) else { return .ignored }
+            state.applyScene(id: state.scenes[digit - 1].id)
             return .handled
         }
     }
@@ -361,5 +391,74 @@ private struct SourceRow: View {
             }
             .disabled(!state.canRemoveSource(source.id))
         }
+    }
+}
+
+
+/// シーンの行。クリックで適用、Return か右クリックで名前を変える。
+private struct SceneRow: View {
+    let scene: KasaneCore.Scene
+    let state: MappingState
+    let index: Int
+    @Binding var renamingID: UUID?
+
+    @State private var draft = ""
+    @FocusState private var isNameFocused: Bool
+
+    private var isEditing: Bool { renamingID == scene.id }
+
+    var body: some View {
+        HStack {
+            Text(index < 9 ? "\(index + 1)" : "·")
+                .font(.caption)
+                .monospacedDigit()
+                .foregroundStyle(.tertiary)
+                .frame(width: 14)
+            if isEditing {
+                TextField("Name", text: $draft)
+                    .textFieldStyle(.plain)
+                    .focused($isNameFocused)
+                    .onSubmit { commitRename() }
+                    .onChange(of: isNameFocused) { _, focused in
+                        if !focused { commitRename() }
+                    }
+                    .onAppear {
+                        draft = scene.name
+                        isNameFocused = true
+                    }
+            } else {
+                Text(scene.name)
+                    .lineLimit(1)
+            }
+            Spacer()
+            Button {
+                state.applyScene(id: scene.id)
+            } label: {
+                Image(systemName: "play.fill")
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .help("Apply Scene")
+        }
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button("Apply Scene") { state.applyScene(id: scene.id) }
+            Button("Update Scene with Current Layout") { state.recaptureScene(id: scene.id) }
+            Button("Rename") { renamingID = scene.id }
+            Divider()
+            Button("Delete Scene", role: .destructive) { state.deleteScene(id: scene.id) }
+        }
+    }
+
+    private func commitRename() {
+        defer {
+            if renamingID == scene.id { renamingID = nil }
+            DispatchQueue.main.async {
+                NSApp.keyWindow?.makeFirstResponder(nil)
+            }
+        }
+        let trimmed = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        state.renameScene(id: scene.id, to: trimmed)
     }
 }

@@ -131,6 +131,16 @@
         }
       }
     },
+    "Add Scene": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シーンを追加"
+          }
+        }
+      }
+    },
     "Add Surface": {
       "localizations": {
         "ja": {
@@ -157,6 +167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "すべての出力"
+          }
+        }
+      }
+    },
+    "Apply Scene": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シーンを適用"
           }
         }
       }
@@ -657,6 +677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "マスク点の削除"
+          }
+        }
+      }
+    },
+    "Delete Scene": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シーンを削除"
           }
         }
       }
@@ -1621,6 +1651,16 @@
         }
       }
     },
+    "Rename Scene": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シーン名を変更"
+          }
+        }
+      }
+    },
     "Rename Surface": {
       "localizations": {
         "ja": {
@@ -1751,12 +1791,52 @@
         }
       }
     },
+    "Save Current Layout as Scene": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いまの状態をシーンとして保存"
+          }
+        }
+      }
+    },
+    "Save the current layout as a scene with +, then recall it with the number keys.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「+」でいまの状態をシーンとして保存し、数字キーで呼び出せます。"
+          }
+        }
+      }
+    },
     "Save the document first": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "先に書類を保存してください"
+          }
+        }
+      }
+    },
+    "Scene %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シーン %lld"
+          }
+        }
+      }
+    },
+    "Scenes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シーン"
           }
         }
       }
@@ -2097,6 +2177,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "ミュート解除"
+          }
+        }
+      }
+    },
+    "Update Scene": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シーンを更新"
+          }
+        }
+      }
+    },
+    "Update Scene with Current Layout": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いまの状態でシーンを更新"
           }
         }
       }
