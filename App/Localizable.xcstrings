@@ -241,6 +241,16 @@
         }
       }
     },
+    "Blue": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "青"
+          }
+        }
+      }
+    },
     "Bottom": {
       "localizations": {
         "ja": {
@@ -267,6 +277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "前面へ"
+          }
+        }
+      }
+    },
+    "Built-in Visuals": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内蔵の素材"
           }
         }
       }
@@ -507,6 +527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "色"
+          }
+        }
+      }
+    },
+    "Color Gradient": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色のグラデーション"
           }
         }
       }
@@ -787,6 +817,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "ジオメトリ"
+          }
+        }
+      }
+    },
+    "Green": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "緑"
+          }
+        }
+      }
+    },
+    "Grid": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グリッド"
           }
         }
       }
@@ -1081,6 +1131,16 @@
         }
       }
     },
+    "Moving Stripes": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "動くストライプ"
+          }
+        }
+      }
+    },
     "Multiply": {
       "localizations": {
         "ja": {
@@ -1177,6 +1237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Syphon サーバーがありません"
+          }
+        }
+      }
+    },
+    "Noise": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ノイズ"
           }
         }
       }
@@ -1417,6 +1487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kasane Mapper を終了"
+          }
+        }
+      }
+    },
+    "Red": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "赤"
           }
         }
       }
@@ -1977,6 +2057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "音量"
+          }
+        }
+      }
+    },
+    "White": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "白"
           }
         }
       }

@@ -1,3 +1,4 @@
+import KasaneCore
 import AppKit
 import UniformTypeIdentifiers
 
@@ -162,6 +163,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let cameraItem = NSMenuItem(title: L("Camera"), action: nil, keyEquivalent: "")
         cameraItem.submenu = cameraMenu.menu
         sourceMenu.addItem(cameraItem)
+        // 内蔵の生成素材。素材ファイルが無くても「まず映る」ようにする
+        let generatorMenu = NSMenu(title: L("Built-in Visuals"))
+        for kind in GeneratorKind.allCases {
+            let item = NSMenuItem(title: GeneratorSource.name(for: kind), action: #selector(KasaneDocument.useGenerator(_:)), keyEquivalent: "")
+            item.representedObject = kind.rawValue
+            generatorMenu.addItem(item)
+        }
+        let generatorItem = NSMenuItem(title: L("Built-in Visuals"), action: nil, keyEquivalent: "")
+        generatorItem.submenu = generatorMenu
+        sourceMenu.addItem(generatorItem)
         sourceMenu.addItem(.separator())
         sourceMenu.addItem(withTitle: L("Play / Pause"), action: #selector(KasaneDocument.togglePlayback(_:)), keyEquivalent: " ")
         let flipItem = sourceMenu.addItem(withTitle: L("Flip Vertically"), action: #selector(KasaneDocument.toggleFlip(_:)), keyEquivalent: "f")

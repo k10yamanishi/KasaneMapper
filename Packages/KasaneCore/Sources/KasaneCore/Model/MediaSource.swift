@@ -62,4 +62,34 @@ public enum SourceKind: Codable, Sendable, Equatable {
     case syphon(appName: String, serverName: String)
     /// カメラ。AVCaptureDevice の uniqueID で識別。
     case camera(uniqueID: String, name: String)
+    /// 内蔵の生成素材 (単色、グラデーション、ストライプなど)。素材ファイルが無くても映せる。
+    case generator(GeneratorKind)
+}
+
+/// 内蔵の生成素材の種類。描画はアプリ側のシェーダーが担う。
+public enum GeneratorKind: String, Codable, Sendable, CaseIterable {
+    case white, red, green, blue
+    case gradient, stripes, noise, grid
+
+    /// 時間で動く素材か。
+    public var isAnimated: Bool {
+        switch self {
+        case .gradient, .stripes, .noise: return true
+        case .white, .red, .green, .blue, .grid: return false
+        }
+    }
+
+    /// シェーダーに渡す番号。
+    public var shaderIndex: Int32 {
+        switch self {
+        case .white: return 0
+        case .red: return 1
+        case .green: return 2
+        case .blue: return 3
+        case .gradient: return 4
+        case .stripes: return 5
+        case .noise: return 6
+        case .grid: return 7
+        }
+    }
 }

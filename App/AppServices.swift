@@ -15,6 +15,8 @@ final class AppServices {
     let maskRenderer: MaskRenderer
     /// 位置合わせ用パターン。静的なので全書類で共有する。
     let testPatternSource: TestPatternSource
+    /// 内蔵の生成素材を描く。
+    let generatorRenderer: GeneratorRenderer
 
     init() throws {
         guard let device = MTLCreateSystemDefaultDevice() else {
@@ -24,5 +26,6 @@ final class AppServices {
         renderer = try QuadRenderer(device: device, pixelFormat: .bgra8Unorm)
         maskRenderer = try MaskRenderer(device: device, commandQueue: renderer.commandQueue)
         testPatternSource = try TestPatternSource(device: device)
+        generatorRenderer = try GeneratorRenderer(device: device, commandQueue: renderer.commandQueue)
     }
 }

@@ -127,6 +127,14 @@ enum ProjectSnapshot {
             warnings.append(String(localized: "Syphon server not found: \(appName + " – " + serverName)"))
             return nil
 
+        case .generator(let kind):
+            do {
+                return try GeneratorSource(kind: kind, renderer: services.generatorRenderer)
+            } catch {
+                warnings.append(error.localizedDescription)
+                return nil
+            }
+
         case .camera(let uniqueID, let name):
             guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized,
                   let device = CameraSource.availableDevices.first(where: { $0.uniqueID == uniqueID })
@@ -144,6 +152,10 @@ enum ProjectSnapshot {
     }
 
     // MARK: - Media descriptions
+
+    static func media(for generator: GeneratorSource) -> MediaSource {
+        MediaSource(name: generator.displayName, kind: .generator(generator.kind))
+    }
 
     static func media(for video: VideoSource) -> MediaSource {
         MediaSource(name: video.displayName, kind: .video(path: video.url.path))

@@ -276,6 +276,17 @@ final class KasaneDocument: NSDocument {
         }
     }
 
+    /// 素材 > 内蔵の素材。representedObject に GeneratorKind の rawValue。
+    @objc func useGenerator(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let kind = GeneratorKind(rawValue: raw) else { return }
+        do {
+            let source = try GeneratorSource(kind: kind, renderer: AppServices.shared.generatorRenderer)
+            state.addSourceAndAssign(ProjectSnapshot.media(for: source), runtime: source)
+        } catch {
+            presentError(error)
+        }
+    }
+
     @objc func useTestPattern(_ sender: Any?) {
         guard let id = state.testPatternSourceID else { return }
         state.assignSource(id, toSelectedSurface: ())
@@ -372,7 +383,7 @@ final class KasaneDocument: NSDocument {
         case #selector(toggleFlip(_:)):
             (item as? NSMenuItem)?.state = (selected?.isFlippedVertically ?? false) ? .on : .off
             return selected != nil
-        case #selector(useTestPattern(_:)):
+        case #selector(useTestPattern(_:)), #selector(useGenerator(_:)):
             return selected != nil
         case #selector(setBlendMode(_:)):
             if let menuItem = item as? NSMenuItem, let raw = menuItem.representedObject as? String {

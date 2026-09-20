@@ -126,6 +126,59 @@ struct MaskQuadVaryings {
     float2 uv;
 };
 
+// MARK: - Generator (内蔵の生成素材)
+
+/// Swift 側の GeneratorParams と同じレイアウト。
+struct GeneratorParams {
+    float time;
+    int kind;
+    float2 size;
+};
+
+static float3 hsv_to_rgb(float3 c) {
+    float3 p = abs(fract(c.xxx + float3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
+    return c.z * mix(float3(1.0), clamp(p - 1.0, 0.0, 1.0), c.y);
+}
+
+static float hash21(float2 p) {
+    float3 p3 = fract(float3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
+
+fragment float4 generator_fragment(MaskQuadVaryings in [[stage_in]],
+                                   constant GeneratorParams &p [[buffer(0)]]) {
+    float2 uv = in.uv;
+    switch (p.kind) {
+    case 0: return float4(1.0, 1.0, 1.0, 1.0);
+    case 1: return float4(1.0, 0.1, 0.1, 1.0);
+    case 2: return float4(0.1, 1.0, 0.2, 1.0);
+    case 3: return float4(0.15, 0.3, 1.0, 1.0);
+    case 4: {
+        float h = fract(uv.x * 0.8 + uv.y * 0.2 + p.time * 0.04);
+        return float4(hsv_to_rgb(float3(h, 0.85, 1.0)), 1.0);
+    }
+    case 5: {
+        float v = fract((uv.x + uv.y) * 6.0 - p.time * 0.6);
+        float c = v < 0.5 ? 1.0 : 0.12;
+        return float4(c, c, c, 1.0);
+    }
+    case 6: {
+        float2 cell = floor(uv * p.size / 6.0);
+        float n = hash21(cell + floor(p.time * 12.0) * 17.0);
+        return float4(n, n, n, 1.0);
+    }
+    default: {
+        float2 g = abs(fract(uv * 16.0) - 0.5);
+        float line = step(0.47, max(g.x, g.y)) * 0.75;
+        float2 c = abs(uv - 0.5);
+        float cross = step(min(c.x, c.y), 0.004);
+        float v = max(line, cross);
+        return float4(v, v, v, 1.0);
+    }
+    }
+}
+
 // 全面を覆う三角形ストリップ
 vertex MaskQuadVaryings mask_quad_vertex(uint vid [[vertex_id]]) {
     const float2 positions[4] = { float2(-1, -1), float2(1, -1), float2(-1, 1), float2(1, 1) };

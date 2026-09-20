@@ -77,6 +77,7 @@
 | 動画 (mp4, mov など) | Import Media、ドラッグ＆ドロップ、Finder の「このアプリケーションで開く」 |
 | 静止画 (png, jpg など) | 同上 |
 | テストパターン | Source > Test Pattern (⌘T)。位置合わせ用 |
+| 内蔵の素材 | Source > 内蔵の素材 に 白 / 赤 / 緑 / 青 / 色のグラデーション / 動くストライプ / ノイズ / グリッド。素材ファイルが無くても映せる。輪郭の確認や授業のデモに |
 | Syphon | Source > Syphon に他アプリのサーバーが並ぶ。選ぶとその映像が貼られる |
 | カメラ | Source > カメラ に接続中のカメラが並ぶ。初回はカメラの許可を求められる |
 | NDI | NDI Tools の「NDI Virtual Input」で受けたい NDI ソースを選ぶと「NDI Virtual Camera」として Source > カメラ に現れる |
