@@ -251,8 +251,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         // ヘルプ
         let helpMenu = NSMenu(title: L("Help"))
-        helpMenu.addItem(withTitle: L("Kasane Mapper Help"), action: #selector(showHelp(_:)), keyEquivalent: "?")
-        helpMenu.addItem(withTitle: L("Keyboard Shortcuts"), action: #selector(showShortcuts(_:)), keyEquivalent: "/")
+        // showHelp: は NSApplication の標準 (ヘルプブック) に取られるので、別名にして target も明示する
+        let usageItem = helpMenu.addItem(withTitle: L("Kasane Mapper Help"), action: #selector(openUsageGuide(_:)), keyEquivalent: "?")
+        usageItem.target = self
+        let shortcutsItem = helpMenu.addItem(withTitle: L("Keyboard Shortcuts"), action: #selector(openShortcutList(_:)), keyEquivalent: "/")
+        shortcutsItem.target = self
         let helpItem = NSMenuItem()
         helpItem.submenu = helpMenu
         mainMenu.addItem(helpItem)
@@ -268,11 +271,11 @@ extension AppDelegate: NSMenuItemValidation {
         MappingCanvasView.isSnappingEnabled.toggle()
     }
 
-    @objc func showHelp(_ sender: Any?) {
+    @objc func openUsageGuide(_ sender: Any?) {
         HelpWindowController.shared.show()
     }
 
-    @objc func showShortcuts(_ sender: Any?) {
+    @objc func openShortcutList(_ sender: Any?) {
         HelpWindowController.shared.show(scrollingTo: L("Keyboard Shortcuts"))
     }
 
