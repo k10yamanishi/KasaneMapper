@@ -1371,16 +1371,6 @@
         }
       }
     },
-    "Registered outputs and connected displays. Turn the fullscreen window on or off from the Output menu.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "登録済みの出力と接続中のディスプレイです。全画面の表示は出力メニューでオン / オフします。"
-          }
-        }
-      }
-    },
     "Remove %@ from Document": {
       "localizations": {
         "ja": {

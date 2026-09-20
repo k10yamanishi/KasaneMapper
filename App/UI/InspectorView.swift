@@ -50,6 +50,21 @@ struct InspectorView: View {
                         }
                     ))
 
+                    Picker("Output", selection: Binding(
+                        get: { surface.outputID },
+                        set: { id in
+                            state.updateSelectedSurface(actionName: L("Assign Output")) { $0.outputID = id }
+                        }
+                    )) {
+                        Text("All Outputs").tag(Optional<UUID>.none)
+                        ForEach(observation.outputs.savedOutputs) { output in
+                            Text(output.name).tag(Optional(output.id))
+                        }
+                        if let id = surface.outputID, observation.outputs.output(id: id) == nil {
+                            Text("Missing Output").tag(Optional(id))
+                        }
+                    }
+
                     SurfaceValueSlider(title: "Opacity", state: state, surface: surface, keyPath: \.opacity, range: 0...1, neutral: 1, actionName: "Change Opacity", format: ValueSlider.percentFormat)
                 }
 
@@ -130,27 +145,6 @@ struct InspectorView: View {
                         state.updateSelectedSurface(actionName: L("Reset Color")) { $0.color = .identity }
                     }
                     .disabled(surface.color.isIdentity)
-                }
-
-                Section("Output") {
-                    Picker("Output", selection: Binding(
-                        get: { observation.outputs.choiceKey(for: surface.outputID) },
-                        set: { key in
-                            let id = observation.outputs.outputID(forChoiceKey: key)
-                            state.updateSelectedSurface(actionName: L("Assign Output")) { $0.outputID = id }
-                        }
-                    )) {
-                        ForEach(observation.outputs.choices()) { choice in
-                            Text(choice.title).tag(choice.key)
-                        }
-                        if let id = surface.outputID, observation.outputs.output(id: id) == nil {
-                            Text("Missing Output").tag(observation.outputs.choiceKey(for: id))
-                        }
-                    }
-                    .labelsHidden()
-                    Text("Registered outputs and connected displays. Turn the fullscreen window on or off from the Output menu.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
                 }
 
                 Section("Masks") {
