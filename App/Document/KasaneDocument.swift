@@ -122,6 +122,35 @@ final class KasaneDocument: NSDocument {
         return try project.encodedJSON()
     }
 
+    // MARK: - Reference image (表示 > 参考画像)
+
+    @objc func chooseReferenceImage(_ sender: Any?) {
+        let panel = NSOpenPanel()
+        panel.title = L("Choose Reference Image")
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try state.setReference(url: url, opacity: state.reference?.opacity ?? 0.5, isVisible: true)
+        } catch {
+            presentError(error)
+        }
+    }
+
+    @objc func toggleReferenceImage(_ sender: Any?) {
+        state.updateReference { $0.isVisible.toggle() }
+    }
+
+    /// representedObject に不透明度 (Double)。
+    @objc func setReferenceOpacity(_ sender: NSMenuItem) {
+        guard let opacity = sender.representedObject as? Double else { return }
+        state.updateReference { $0.opacity = opacity; $0.isVisible = true }
+    }
+
+    @objc func clearReferenceImage(_ sender: Any?) {
+        state.clearReference()
+    }
+
     /// ファイル > 素材を書類のフォルダに集める。動画と静止画を書類の横の「<書類名> Media」へコピーし、そこを参照するようにする。
     /// 書類と素材をまとめて持ち運べるようにするため。ファイルのコピーは Undo できない。
     @objc func collectMedia(_ sender: Any?) {
@@ -420,6 +449,16 @@ final class KasaneDocument: NSDocument {
         case #selector(toggleAlignmentPattern(_:)):
             (item as? NSMenuItem)?.state = state.showsAlignmentPattern ? .on : .off
             return true
+        case #selector(toggleReferenceImage(_:)):
+            (item as? NSMenuItem)?.state = (state.reference?.isVisible ?? false) ? .on : .off
+            return state.reference != nil
+        case #selector(setReferenceOpacity(_:)):
+            if let menuItem = item as? NSMenuItem, let opacity = menuItem.representedObject as? Double {
+                menuItem.state = state.reference.map { abs($0.opacity - opacity) < 0.01 } ?? false ? .on : .off
+            }
+            return state.reference != nil
+        case #selector(clearReferenceImage(_:)):
+            return state.reference != nil
         case #selector(toggleControlsInOutput(_:)):
             (item as? NSMenuItem)?.state = state.showsControlsInOutput ? .on : .off
             return true

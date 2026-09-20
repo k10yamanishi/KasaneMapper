@@ -451,6 +451,26 @@
         }
       }
     },
+    "Choose Image…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像を選ぶ…"
+          }
+        }
+      }
+    },
+    "Choose Reference Image": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参考画像を選ぶ"
+          }
+        }
+      }
+    },
     "Clear Menu": {
       "localizations": {
         "ja": {
@@ -1331,6 +1351,16 @@
         }
       }
     },
+    "Opacity %lld%%": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不透明度 %lld%%"
+          }
+        }
+      }
+    },
     "Open Output": {
       "localizations": {
         "ja": {
@@ -1511,6 +1541,16 @@
         }
       }
     },
+    "Reference Image": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参考画像"
+          }
+        }
+      }
+    },
     "Remove %@ from Document": {
       "localizations": {
         "ja": {
@@ -1527,6 +1567,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "出力を外す"
+          }
+        }
+      }
+    },
+    "Remove Reference Image": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参考画像を消す"
           }
         }
       }
@@ -1777,6 +1827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "入力ペインを表示"
+          }
+        }
+      }
+    },
+    "Show Reference Image": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参考画像を表示"
           }
         }
       }

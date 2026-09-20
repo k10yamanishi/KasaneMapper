@@ -26,6 +26,17 @@
       },
       "name" : "Test Pattern",
       "volume" : 1
+    },
+    {
+      "id" : "6A994723-C987-4662-B6B3-8FCEBA834DF6",
+      "isMuted" : true,
+      "kind" : {
+        "generator" : {
+          "_0" : "stripes"
+        }
+      },
+      "name" : "動くストライプ",
+      "volume" : 1
     }
   ],
   "surfaces" : [
@@ -58,6 +69,7 @@
         ]
       },
       "isFlippedVertically" : false,
+      "isLocked" : false,
       "isVisible" : true,
       "masks" : [
 
@@ -86,7 +98,7 @@
           }
         }
       },
-      "sourceID" : "43218603-8435-4C07-8D90-D3240ED50D6D",
+      "sourceID" : "6A994723-C987-4662-B6B3-8FCEBA834DF6",
       "zIndex" : 0
     },
     {
@@ -118,6 +130,7 @@
         ]
       },
       "isFlippedVertically" : false,
+      "isLocked" : false,
       "isVisible" : true,
       "masks" : [
 

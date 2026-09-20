@@ -93,6 +93,63 @@ final class MappingState {
         return index
     }
 
+    /// 出力ペインの背景に敷く現場写真。出力には出ない。書類に保存する (Undo には載せない)。
+    struct Reference {
+        var url: URL
+        var texture: MTLTexture
+        var opacity: Double
+        var isVisible: Bool
+    }
+
+    private(set) var reference: Reference?
+    private var referenceGeometry: SurfaceGeometry?
+
+    /// 写真を読み込んで背景にする。
+    func setReference(url: URL, opacity: Double = 0.5, isVisible: Bool = true) throws {
+        let image = try ImageSource(url: url, device: AppServices.shared.device)
+        guard let texture = image.currentTexture() else { return }
+        reference = Reference(url: url, texture: texture, opacity: opacity, isVisible: isVisible)
+        onNonUndoableChange?()
+        notifyObservers()
+    }
+
+    func updateReference(_ change: (inout Reference) -> Void) {
+        guard var current = reference else { return }
+        change(&current)
+        guard current.opacity != reference?.opacity || current.isVisible != reference?.isVisible else { return }
+        reference = current
+        onNonUndoableChange?()
+        notifyObservers()
+    }
+
+    func clearReference() {
+        guard reference != nil else { return }
+        reference = nil
+        onNonUndoableChange?()
+        notifyObservers()
+    }
+
+    /// 出力ペインで最初に描く背景写真。枠いっぱいに敷く。
+    func referenceDrawItem() -> SurfaceDrawItem? {
+        guard let reference, reference.isVisible, reference.opacity > 0 else { return nil }
+        let key = SurfaceGeometryKey(
+            shape: .quad(Quad(p0: [-1, 1], p1: [1, 1], p2: [1, -1], p3: [-1, -1])),
+            inputCrop: .unitSquare,
+            isFlippedVertically: false
+        )
+        if referenceGeometry?.key != key {
+            referenceGeometry = SurfaceGeometryBuilder.build(key: key, device: AppServices.shared.device, reusing: referenceGeometry)
+        }
+        guard let geometry = referenceGeometry else { return nil }
+        return SurfaceDrawItem(
+            geometry: geometry,
+            texture: reference.texture,
+            maskTexture: nil,
+            params: SurfaceParams(opacity: reference.opacity, color: .identity),
+            blendMode: .normal
+        )
+    }
+
     /// 出力ウィンドウにも選択中の面の輪郭とハンドルを描く (壁を見ながら合わせる)。保存しない。
     var showsControlsInOutput = false {
         didSet {

@@ -240,6 +240,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         viewMenu.addItem(withTitle: L("Zoom to Fit"), action: #selector(MainWindowController.zoomToFit(_:)), keyEquivalent: "0")
         let xRayItem = viewMenu.addItem(withTitle: L("Outline Only (X-ray)"), action: #selector(MainWindowController.toggleXRay(_:)), keyEquivalent: "x")
         xRayItem.keyEquivalentModifierMask = [.command, .shift]
+        // 参考画像: プロジェクターの位置から撮った写真を出力ペインの背景に敷く
+        let referenceMenu = NSMenu(title: L("Reference Image"))
+        referenceMenu.addItem(withTitle: L("Choose Image…"), action: #selector(KasaneDocument.chooseReferenceImage(_:)), keyEquivalent: "")
+        referenceMenu.addItem(withTitle: L("Show Reference Image"), action: #selector(KasaneDocument.toggleReferenceImage(_:)), keyEquivalent: "")
+        referenceMenu.addItem(.separator())
+        for percent in [25, 50, 75, 100] {
+            let item = NSMenuItem(title: String(format: L("Opacity %lld%%"), percent), action: #selector(KasaneDocument.setReferenceOpacity(_:)), keyEquivalent: "")
+            item.representedObject = Double(percent) / 100
+            referenceMenu.addItem(item)
+        }
+        referenceMenu.addItem(.separator())
+        referenceMenu.addItem(withTitle: L("Remove Reference Image"), action: #selector(KasaneDocument.clearReferenceImage(_:)), keyEquivalent: "")
+        let referenceItem = NSMenuItem(title: L("Reference Image"), action: nil, keyEquivalent: "")
+        referenceItem.submenu = referenceMenu
+        viewMenu.addItem(referenceItem)
         viewMenu.addItem(.separator())
         viewMenu.addItem(withTitle: L("Snap to Corners and Edges"), action: #selector(toggleSnapping(_:)), keyEquivalent: "")
         viewMenu.addItem(.separator())

@@ -181,8 +181,9 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             scale: SIMD2(Float(stage.p1.x * zoom), Float(stage.p0.y * zoom)),
             offset: SIMD2(Float(pan.x), Float(pan.y))
         )
+        let referenceItems = state.referenceDrawItem().map { [$0] } ?? []
         renderer.draw(
-            items: isXRay ? [] : state.drawItems(for: outputID),
+            items: referenceItems + (isXRay ? [] : state.drawItems(for: outputID)),
             overlay: overlay,
             stage: transform,
             edgeBlend: outputEdgeBlend?(),
