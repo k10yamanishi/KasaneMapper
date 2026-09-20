@@ -281,6 +281,16 @@
         }
       }
     },
+    "Box (2 Faces)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "箱 (2 面)"
+          }
+        }
+      }
+    },
     "Brightness": {
       "localizations": {
         "ja": {
@@ -407,6 +417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "色の調整"
+          }
+        }
+      }
+    },
+    "Change Edge Fade": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縁のフェードを変更"
           }
         }
       }
@@ -751,6 +771,16 @@
         }
       }
     },
+    "Edge Fade": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縁のフェード"
+          }
+        }
+      }
+    },
     "Edge blend darkens the edges of this output so overlapping projectors match.": {
       "localizations": {
         "ja": {
@@ -797,6 +827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "編集中の出力: %@"
+          }
+        }
+      }
+    },
+    "Fades this surface's edges to transparent. Use it on the side that overlaps a neighboring surface.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この面の縁をなだらかに透明にします。隣の面と重なる側に使います。"
           }
         }
       }
@@ -1021,6 +1061,16 @@
         }
       }
     },
+    "Left Face": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左の面"
+          }
+        }
+      }
+    },
     "Lock": {
       "localizations": {
         "ja": {
@@ -1227,6 +1277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "新規"
+          }
+        }
+      }
+    },
+    "New from Template": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テンプレートから新規"
           }
         }
       }
@@ -1477,6 +1537,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "ペースト"
+          }
+        }
+      }
+    },
+    "Pillar": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "柱"
+          }
+        }
+      }
+    },
+    "Pillar (Mesh)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "柱 (メッシュ)"
           }
         }
       }
@@ -1747,6 +1827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "右"
+          }
+        }
+      }
+    },
+    "Right Face": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右の面"
           }
         }
       }

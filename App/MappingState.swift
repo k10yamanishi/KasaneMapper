@@ -433,6 +433,15 @@ final class MappingState {
         return copy
     }
 
+    /// 面を丸ごと入れ替える (テンプレート用。Undo には載せない)。
+    func replaceSurfaces(_ newSurfaces: [Surface]) {
+        surfaces = newSurfaces
+        selectedSurfaceID = newSurfaces.first?.id
+        undoManager?.removeAllActions()
+        onNonUndoableChange?()
+        notifyObservers()
+    }
+
     func insert(_ surface: Surface, at index: Int, actionName: String) {
         undoManager?.registerUndo(withTarget: self) { target in
             MainActor.assumeIsolated {

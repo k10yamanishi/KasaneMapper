@@ -17,5 +17,14 @@ import Testing
         json.removeValue(forKey: "isLocked")
         let old = try decoder.decode(Surface.self, from: try JSONSerialization.data(withJSONObject: json))
         #expect(old.isLocked == false)
+        #expect(old.edgeFade == .none)
+    }
+
+    @Test func edgeFadeRoundTrips() throws {
+        var surface = Surface(name: "A", shape: .quad(.unitSquare))
+        surface.edgeFade = EdgeFade(left: 0.1, right: 0, top: 0.2, bottom: 0)
+        let decoded = try JSONDecoder().decode(Surface.self, from: try JSONEncoder().encode(surface))
+        #expect(decoded.edgeFade == surface.edgeFade)
+        #expect(decoded.edgeFade.isActive)
     }
 }

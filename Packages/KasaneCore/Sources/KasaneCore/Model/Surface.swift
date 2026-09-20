@@ -25,6 +25,8 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
     public var blendMode: BlendMode
     /// 合わせ終えた面を誤って動かさないためのロック。出力ペインでの移動と微調整を受け付けない (表示はそのまま)。
     public var isLocked: Bool
+    /// 縁のフェード (面の内側で透明に落とす)。
+    public var edgeFade: EdgeFade
 
     public init(
         id: UUID = UUID(),
@@ -40,7 +42,8 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         masks: [SurfaceMask] = [],
         color: ColorAdjustment = .identity,
         blendMode: BlendMode = .normal,
-        isLocked: Bool = false
+        isLocked: Bool = false,
+        edgeFade: EdgeFade = .none
     ) {
         self.id = id
         self.name = name
@@ -56,10 +59,11 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         self.color = color
         self.blendMode = blendMode
         self.isLocked = isLocked
+        self.edgeFade = edgeFade
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, sourceID, outputID, shape, inputCrop, opacity, zIndex, isVisible, isFlippedVertically, masks, color, blendMode, isLocked
+        case id, name, sourceID, outputID, shape, inputCrop, opacity, zIndex, isVisible, isFlippedVertically, masks, color, blendMode, isLocked, edgeFade
     }
 
     /// 後から増えた項目は既定値で補い、古い書類も開けるようにする。
@@ -79,6 +83,7 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         color = try container.decodeIfPresent(ColorAdjustment.self, forKey: .color) ?? .identity
         blendMode = try container.decodeIfPresent(BlendMode.self, forKey: .blendMode) ?? .normal
         isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
+        edgeFade = try container.decodeIfPresent(EdgeFade.self, forKey: .edgeFade) ?? .none
     }
 }
 

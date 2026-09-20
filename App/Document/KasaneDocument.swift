@@ -122,6 +122,30 @@ final class KasaneDocument: NSDocument {
         return try project.encodedJSON()
     }
 
+    // MARK: - Templates (ファイル > テンプレートから新規)
+
+    enum Template: String {
+        case box, pillar
+    }
+
+    /// 新しい書類の中身をテンプレートで置き換える。学生が「箱」「柱」から始められるように。
+    func apply(template: Template) {
+        let pattern = state.testPatternSourceID
+        let surfaces: [Surface]
+        switch template {
+        case .box:
+            surfaces = [
+                Surface(name: L("Left Face"), sourceID: pattern, shape: .quad(Quad(p0: [-0.7, 0.6], p1: [0, 0.45], p2: [0, -0.45], p3: [-0.7, -0.6]))),
+                Surface(name: L("Right Face"), sourceID: pattern, shape: .quad(Quad(p0: [0, 0.45], p1: [0.7, 0.6], p2: [0.7, -0.6], p3: [0, -0.45]))),
+            ]
+        case .pillar:
+            surfaces = [
+                Surface(name: L("Pillar"), sourceID: pattern, shape: .mesh(MeshWarp.fromQuad(Quad(p0: [-0.35, 0.8], p1: [0.35, 0.8], p2: [0.35, -0.8], p3: [-0.35, -0.8]), columns: 5, rows: 3))),
+            ]
+        }
+        state.replaceSurfaces(surfaces)
+    }
+
     // MARK: - Reference image (表示 > 参考画像)
 
     @objc func chooseReferenceImage(_ sender: Any?) {

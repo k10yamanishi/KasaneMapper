@@ -115,6 +115,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // File
         let fileMenu = NSMenu(title: L("File"))
         fileMenu.addItem(withTitle: L("New"), action: #selector(NSDocumentController.newDocument(_:)), keyEquivalent: "n")
+        let templateMenu = NSMenu(title: L("New from Template"))
+        for (key, title) in [("box", L("Box (2 Faces)")), ("pillar", L("Pillar (Mesh)"))] {
+            let item = NSMenuItem(title: title, action: #selector(newDocumentFromTemplate(_:)), keyEquivalent: "")
+            item.representedObject = key
+            item.target = self
+            templateMenu.addItem(item)
+        }
+        let templateItem = NSMenuItem(title: L("New from Template"), action: nil, keyEquivalent: "")
+        templateItem.submenu = templateMenu
+        fileMenu.addItem(templateItem)
         fileMenu.addItem(withTitle: L("Open…"), action: #selector(NSDocumentController.openDocument(_:)), keyEquivalent: "o")
 
         // AppKit が「Clear Menu」を持つサブメニューを最近使った書類で埋める
@@ -295,6 +305,17 @@ extension AppDelegate: NSMenuItemValidation {
     /// 表示 > 角と枠にスナップ。アプリ全体の設定 (UserDefaults)。
     @objc func toggleSnapping(_ sender: Any?) {
         MappingCanvasView.isSnappingEnabled.toggle()
+    }
+
+    /// ファイル > テンプレートから新規。
+    @objc func newDocumentFromTemplate(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String, let template = KasaneDocument.Template(rawValue: key) else { return }
+        do {
+            let document = try NSDocumentController.shared.openUntitledDocumentAndDisplay(true)
+            (document as? KasaneDocument)?.apply(template: template)
+        } catch {
+            NSApp.presentError(error)
+        }
     }
 
     @objc func openUsageGuide(_ sender: Any?) {

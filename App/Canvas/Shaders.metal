@@ -32,7 +32,7 @@ vertex QuadVaryings quad_vertex(uint vid [[vertex_id]],
     return out;
 }
 
-/// 面ごとの見た目。Swift 側の SurfaceParams と同じレイアウト (float × 6 = 24 bytes)。
+/// 面ごとの見た目。Swift 側の SurfaceParams と同じレイアウト (float × 10 = 40 bytes)。
 struct SurfaceParams {
     float opacity;
     float brightness;   // -1...1
@@ -40,7 +40,21 @@ struct SurfaceParams {
     float saturation;   // 0...2
     float gamma;        // 0.2...5
     float hue;          // 回転 (ラジアン)
+    float fadeLeft;     // 縁のフェード幅 (パラメータ座標の比率)。0 なら無し
+    float fadeRight;
+    float fadeTop;
+    float fadeBottom;
 };
+
+/// 面の縁をなだらかに透明にする係数。パラメータ座標 (0...1) で左上が原点。
+static float edge_fade(float2 pv, constant SurfaceParams &params) {
+    float f = 1.0;
+    if (params.fadeLeft > 0.0)   f *= smoothstep(0.0, params.fadeLeft, pv.x);
+    if (params.fadeRight > 0.0)  f *= smoothstep(0.0, params.fadeRight, 1.0 - pv.x);
+    if (params.fadeTop > 0.0)    f *= smoothstep(0.0, params.fadeTop, pv.y);
+    if (params.fadeBottom > 0.0) f *= smoothstep(0.0, params.fadeBottom, 1.0 - pv.y);
+    return f;
+}
 
 static float3 adjust_color(float3 rgb, constant SurfaceParams &params) {
     rgb = (rgb - 0.5) * params.contrast + 0.5 + params.brightness;
@@ -75,7 +89,7 @@ fragment float4 quad_fragment(QuadVaryings in [[stage_in]],
     float2 uv = in.texcoord.xy / in.texcoord.z;
     float2 pv = in.paramcoord.xy / in.paramcoord.z;
     float4 color = source.sample(smp, uv);
-    float alpha = color.a * params.opacity * mask.sample(smp, pv).r;
+    float alpha = color.a * params.opacity * mask.sample(smp, pv).r * edge_fade(pv, params);
     float3 rgb = adjust_color(color.rgb, params);
     // ブレンドモードのために α を掛けた色 (premultiplied) で返す
     return float4(rgb * alpha, alpha);

@@ -29,14 +29,23 @@ struct SurfaceParams {
     var saturation: Float
     var gamma: Float
     var hue: Float
+    /// 縁のフェード幅 (パラメータ座標の比率)。0 なら無し。
+    var fadeLeft: Float
+    var fadeRight: Float
+    var fadeTop: Float
+    var fadeBottom: Float
 
-    init(opacity: Double, color: ColorAdjustment) {
+    init(opacity: Double, color: ColorAdjustment, edgeFade: EdgeFade = .none) {
         self.opacity = Float(opacity)
         brightness = Float(color.brightness)
         contrast = Float(color.contrast)
         saturation = Float(color.saturation)
         gamma = Float(max(color.gamma, 0.01))
         hue = Float(color.hue * .pi / 180)
+        fadeLeft = Float(edgeFade.left)
+        fadeRight = Float(edgeFade.right)
+        fadeTop = Float(edgeFade.top)
+        fadeBottom = Float(edgeFade.bottom)
     }
 }
 
@@ -390,7 +399,7 @@ extension MappingState {
                 geometry: geometry,
                 texture: texture,
                 maskTexture: maskTexture(for: surface),
-                params: SurfaceParams(opacity: surface.opacity, color: surface.color),
+                params: SurfaceParams(opacity: surface.opacity, color: surface.color, edgeFade: surface.edgeFade),
                 blendMode: surface.blendMode
             )
         }

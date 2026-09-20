@@ -148,6 +148,16 @@ struct InspectorView: View {
                     .disabled(surface.color.isIdentity)
                 }
 
+                Section("Edge Fade") {
+                    SurfaceValueSlider(title: "Left", state: state, surface: surface, keyPath: \.edgeFade.left, range: 0...0.5, neutral: 0, actionName: "Change Edge Fade")
+                    SurfaceValueSlider(title: "Right", state: state, surface: surface, keyPath: \.edgeFade.right, range: 0...0.5, neutral: 0, actionName: "Change Edge Fade")
+                    SurfaceValueSlider(title: "Top", state: state, surface: surface, keyPath: \.edgeFade.top, range: 0...0.5, neutral: 0, actionName: "Change Edge Fade")
+                    SurfaceValueSlider(title: "Bottom", state: state, surface: surface, keyPath: \.edgeFade.bottom, range: 0...0.5, neutral: 0, actionName: "Change Edge Fade")
+                    Text("Fades this surface's edges to transparent. Use it on the side that overlaps a neighboring surface.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 Section("Masks") {
                     ForEach(Array(surface.masks.enumerated()), id: \.offset) { index, mask in
                         VStack(alignment: .leading, spacing: 6) {
