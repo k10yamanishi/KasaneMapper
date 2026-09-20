@@ -19,11 +19,11 @@ final class OutputView: MTKView, MappingStateObserver {
     let outputID: UUID
     /// 現在のエッジブレンド。OutputManager が更新する。
     var edgeBlend: EdgeBlend = .none {
+        didSet { if oldValue != edgeBlend { needsDisplay = true } }
+    }
     /// 出力全体の明るさ。
     var brightness: Double = 1 {
         didSet { if oldValue != brightness { needsDisplay = true } }
-    }
-        didSet { if oldValue != edgeBlend { needsDisplay = true } }
     }
     /// Syphon 配信。nil なら配信しない。配信中は drawable を読める設定にする。
     var syphonServer: SyphonOutputServer? {
