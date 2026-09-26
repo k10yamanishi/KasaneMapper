@@ -651,6 +651,16 @@
         }
       }
     },
+    "Convert to Curved Edges": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辺を曲げる形に変換"
+          }
+        }
+      }
+    },
     "Convert to Mesh": {
       "localizations": {
         "ja": {
@@ -687,6 +697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Syphon サーバーに接続できませんでした"
+          }
+        }
+      }
+    },
+    "Curved Edges": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "辺を曲げる"
           }
         }
       }

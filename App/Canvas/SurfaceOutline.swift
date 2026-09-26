@@ -5,22 +5,31 @@ enum SurfaceOutline {
     /// 外周や格子線を曲線として描くときの 1 セルあたりの分割数。
     static let samplesPerCell = 6
 
-    /// ドラッグできる点。四隅、またはメッシュの制御点。
+    /// ドラッグできる点。四隅、メッシュの制御点、「辺を曲げる」なら外周の制御点だけ。
     static func handles(of shape: SurfaceShape) -> [SIMD2<Double>] {
         switch shape {
         case .quad(let quad): return quad.corners
-        case .mesh(let mesh): return mesh.points
+        case .mesh(let mesh): return mesh.boundaryOnly ? mesh.boundaryIndices.map { mesh.points[$0] } : mesh.points
         }
     }
 
-    /// ハンドルを 1 つ動かした形。
+    /// ハンドルを 1 つ動かした形。「辺を曲げる」では内側の点を外周から決め直す。
     static func shape(_ shape: SurfaceShape, movingHandle index: Int, to point: SIMD2<Double>) -> SurfaceShape {
         switch shape {
         case .quad(var quad):
+            guard quad.corners.indices.contains(index) else { return shape }
             quad[index] = point
             return .quad(quad)
         case .mesh(var mesh):
-            mesh.points[index] = point
+            if mesh.boundaryOnly {
+                let indices = mesh.boundaryIndices
+                guard indices.indices.contains(index) else { return shape }
+                mesh.points[indices[index]] = point
+                mesh.fillInteriorFromBoundary()
+            } else {
+                guard mesh.points.indices.contains(index) else { return shape }
+                mesh.points[index] = point
+            }
             return .mesh(mesh)
         }
     }

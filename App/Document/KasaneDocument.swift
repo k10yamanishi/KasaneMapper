@@ -414,6 +414,10 @@ final class KasaneDocument: NSDocument {
         state.convertSelectedToMesh()
     }
 
+    @objc func convertToCurvedEdges(_ sender: Any?) {
+        state.convertSelectedToCurvedEdges()
+    }
+
     @objc func convertToQuad(_ sender: Any?) {
         state.convertSelectedToQuad()
     }
@@ -443,8 +447,11 @@ final class KasaneDocument: NSDocument {
             }
             return selected != nil
         case #selector(convertToMesh(_:)):
-            if case .quad = selected?.shape { return true }
-            return false
+            if case .mesh(let mesh) = selected?.shape { return mesh.boundaryOnly }
+            return selected != nil
+        case #selector(convertToCurvedEdges(_:)):
+            if case .mesh(let mesh) = selected?.shape { return !mesh.boundaryOnly }
+            return selected != nil
         case #selector(convertToQuad(_:)):
             if case .mesh = selected?.shape { return true }
             return false

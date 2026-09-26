@@ -220,6 +220,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         blendItem.submenu = blendMenu
         surfaceMenu.addItem(blendItem)
         surfaceMenu.addItem(.separator())
+        surfaceMenu.addItem(withTitle: L("Convert to Curved Edges"), action: #selector(KasaneDocument.convertToCurvedEdges(_:)), keyEquivalent: "")
         surfaceMenu.addItem(withTitle: L("Convert to Mesh"), action: #selector(KasaneDocument.convertToMesh(_:)), keyEquivalent: "")
         surfaceMenu.addItem(withTitle: L("Convert to Quad"), action: #selector(KasaneDocument.convertToQuad(_:)), keyEquivalent: "")
         surfaceMenu.addItem(.separator())

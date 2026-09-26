@@ -573,9 +573,34 @@ final class MappingState {
 
     /// 選択中の面を、いまの形を保ったままメッシュにする。
     func convertSelectedToMesh() {
-        guard let surface = selectedSurface, case .quad(let quad) = surface.shape else { return }
-        let mesh = MeshWarp.fromQuad(quad, columns: Self.defaultMeshDivisions, rows: Self.defaultMeshDivisions)
+        guard let surface = selectedSurface else { return }
+        let mesh: MeshWarp
+        switch surface.shape {
+        case .quad(let quad):
+            mesh = MeshWarp.fromQuad(quad, columns: Self.defaultMeshDivisions, rows: Self.defaultMeshDivisions)
+        case .mesh(var existing):
+            // 「辺を曲げる」から全部の点を触れるメッシュへ (点はそのまま)
+            guard existing.boundaryOnly else { return }
+            existing.boundaryOnly = false
+            mesh = existing
+        }
         updateSelectedSurface(actionName: L("Convert to Mesh")) { $0.shape = .mesh(mesh) }
+    }
+
+    /// 選択中の面を「辺を曲げる」(外周の制御点だけ動かす 3×3 のメッシュ) にする。
+    func convertSelectedToCurvedEdges() {
+        guard let surface = selectedSurface else { return }
+        var mesh: MeshWarp
+        switch surface.shape {
+        case .quad(let quad):
+            mesh = MeshWarp.fromQuad(quad, columns: 3, rows: 3)
+        case .mesh(let existing):
+            guard !existing.boundaryOnly else { return }
+            mesh = existing
+        }
+        mesh.boundaryOnly = true
+        mesh.fillInteriorFromBoundary()
+        updateSelectedSurface(actionName: L("Convert to Curved Edges")) { $0.shape = .mesh(mesh) }
     }
 
     /// 選択中のメッシュを四隅の面に戻す (制御点の四隅を使う)。
@@ -591,7 +616,9 @@ final class MappingState {
             case .quad:
                 surface.shape = .quad(Self.defaultQuad)
             case .mesh(let mesh):
-                surface.shape = .mesh(MeshWarp.fromQuad(Self.defaultQuad, columns: mesh.columns, rows: mesh.rows, interpolation: mesh.interpolation))
+                var reset = MeshWarp.fromQuad(Self.defaultQuad, columns: mesh.columns, rows: mesh.rows, interpolation: mesh.interpolation)
+                reset.boundaryOnly = mesh.boundaryOnly
+                surface.shape = .mesh(reset)
             }
         }
     }

@@ -240,13 +240,21 @@ struct InspectorView: View {
                     }
 
                     Picker("Shape", selection: Binding(
-                        get: { if case .mesh = surface.shape { return 1 } else { return 0 } },
+                        get: {
+                            if case .mesh(let mesh) = surface.shape { return mesh.boundaryOnly ? 1 : 2 }
+                            return 0
+                        },
                         set: { value in
-                            if value == 1 { state.convertSelectedToMesh() } else { state.convertSelectedToQuad() }
+                            switch value {
+                            case 1: state.convertSelectedToCurvedEdges()
+                            case 2: state.convertSelectedToMesh()
+                            default: state.convertSelectedToQuad()
+                            }
                         }
                     )) {
                         Text("Quad").tag(0)
-                        Text("Mesh").tag(1)
+                        Text("Curved Edges").tag(1)
+                        Text("Mesh").tag(2)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()

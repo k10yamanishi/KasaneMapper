@@ -14,17 +14,70 @@ public struct MeshWarp: Codable, Sendable, Equatable {
     public var rows: Int
     public var points: [SIMD2<Double>]
     public var interpolation: Interpolation
+    /// 「辺を曲げる」モード。外周の制御点だけを動かし、内側は外周から自動で決める (Coons 補間)。
+    /// 柱やアーチのように辺だけ曲げたいときに、内側の点を触らずに済む。
+    public var boundaryOnly: Bool
 
     public static let minimumDivisions = 2
     public static let maximumDivisions = 12
 
-    public init(columns: Int, rows: Int, points: [SIMD2<Double>], interpolation: Interpolation = .smooth) {
+    public init(columns: Int, rows: Int, points: [SIMD2<Double>], interpolation: Interpolation = .smooth, boundaryOnly: Bool = false) {
         precondition(columns >= 2 && rows >= 2, "MeshWarp needs at least 2×2 control points")
         precondition(points.count == columns * rows, "MeshWarp needs columns × rows points")
         self.columns = columns
         self.rows = rows
         self.points = points
         self.interpolation = interpolation
+        self.boundaryOnly = boundaryOnly
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case columns, rows, points, interpolation, boundaryOnly
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        let columns = try container.decode(Int.self, forKey: .columns)
+        let rows = try container.decode(Int.self, forKey: .rows)
+        let points = try container.decode([SIMD2<Double>].self, forKey: .points)
+        guard columns >= 2, rows >= 2, points.count == columns * rows else {
+            throw DecodingError.dataCorruptedError(forKey: .points, in: container, debugDescription: "mesh size mismatch")
+        }
+        self.columns = columns
+        self.rows = rows
+        self.points = points
+        interpolation = try container.decodeIfPresent(Interpolation.self, forKey: .interpolation) ?? .smooth
+        boundaryOnly = try container.decodeIfPresent(Bool.self, forKey: .boundaryOnly) ?? false
+    }
+
+    /// 外周の制御点の添字 (行優先の順)。「辺を曲げる」モードのハンドルに使う。
+    public var boundaryIndices: [Int] {
+        (0..<(columns * rows)).filter { index in
+            let r = index / columns, c = index % columns
+            return r == 0 || r == rows - 1 || c == 0 || c == columns - 1
+        }
+    }
+
+    /// 内側の制御点を外周から決める (制御点の格子に対する Coons 補間)。
+    public mutating func fillInteriorFromBoundary() {
+        guard columns > 2, rows > 2 else { return }
+        let p00 = point(row: 0, column: 0)
+        let p10 = point(row: 0, column: columns - 1)
+        let p01 = point(row: rows - 1, column: 0)
+        let p11 = point(row: rows - 1, column: columns - 1)
+        for r in 1..<(rows - 1) {
+            let v = Double(r) / Double(rows - 1)
+            for c in 1..<(columns - 1) {
+                let u = Double(c) / Double(columns - 1)
+                let top = point(row: 0, column: c)
+                let bottom = point(row: rows - 1, column: c)
+                let left = point(row: r, column: 0)
+                let right = point(row: r, column: columns - 1)
+                let ruled = (1 - v) * top + v * bottom + (1 - u) * left + u * right
+                let bilinear = (1 - u) * (1 - v) * p00 + u * (1 - v) * p10 + (1 - u) * v * p01 + u * v * p11
+                setPoint(ruled - bilinear, row: r, column: c)
+            }
+        }
     }
 
     /// 四隅の面と同じ形になるように、射影で格子を配置する。
@@ -165,7 +218,11 @@ public struct MeshWarp: Codable, Sendable, Equatable {
                 points.append(evaluate(u: Double(c) / Double(newColumns - 1), v: Double(r) / Double(newRows - 1)))
             }
         }
-        return MeshWarp(columns: newColumns, rows: newRows, points: points, interpolation: interpolation)
+        var result = MeshWarp(columns: newColumns, rows: newRows, points: points, interpolation: interpolation, boundaryOnly: boundaryOnly)
+        if boundaryOnly {
+            result.fillInteriorFromBoundary()
+        }
+        return result
     }
 
     // MARK: - Tessellation
