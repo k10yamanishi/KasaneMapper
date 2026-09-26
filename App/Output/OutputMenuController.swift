@@ -146,9 +146,6 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
         let arrangeItem = NSMenuItem(title: L("Arrange Projectors Side by Side…"), action: #selector(KasaneDocument.arrangeProjectors(_:)), keyEquivalent: "")
         arrangeItem.isEnabled = state != nil
         menu.addItem(arrangeItem)
-        let calibrateItem = NSMenuItem(title: L("Calibrate Corners with Camera…"), action: #selector(KasaneDocument.showCameraCalibration(_:)), keyEquivalent: "")
-        calibrateItem.isEnabled = state != nil
-        menu.addItem(calibrateItem)
 
         menu.addItem(.separator())
         let syphonItem = NSMenuItem(title: L("Publish Outputs via Syphon"), action: #selector(KasaneDocument.toggleSyphonOutput(_:)), keyEquivalent: "")

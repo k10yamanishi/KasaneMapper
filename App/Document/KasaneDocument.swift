@@ -122,18 +122,6 @@ final class KasaneDocument: NSDocument {
         return try project.encodedJSON()
     }
 
-    // MARK: - Camera calibration (出力 > カメラで四隅を合わせる…)
-
-    private var calibrationWindow: CalibrationWindowController?
-
-    @objc func showCameraCalibration(_ sender: Any?) {
-        if calibrationWindow == nil {
-            calibrationWindow = CalibrationWindowController(state: state, outputs: outputManager)
-        }
-        calibrationWindow?.showWindow(nil)
-        calibrationWindow?.window?.makeKeyAndOrderFront(nil)
-    }
-
     // MARK: - Multi projector (出力 > プロジェクターを横に並べる…)
 
     /// つながっている出力を名前順に左から並べたものとして、重なりの比率からエッジブレンドの幅と、1 本の素材を分けて貼る面を一括で作る。

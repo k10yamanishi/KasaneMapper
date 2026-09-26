@@ -90,11 +90,6 @@ final class CameraSource: NSObject, TextureSource {
         }
     }
 
-    /// 最新のフレームをそのまま返す (カメラ校正で明暗を読むため)。
-    func copyLatestPixelBuffer() -> CVPixelBuffer? {
-        latestBuffer.withLockUnchecked { $0 }
-    }
-
     func advanceFrame() -> Bool {
         guard let pixelBuffer = latestBuffer.withLockUnchecked({ $0 }) else { return false }
         let id = ObjectIdentifier(pixelBuffer)

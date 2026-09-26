@@ -91,16 +91,6 @@
         }
       }
     },
-    "(turn on an output first)": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "(先に出力を映してください)"
-          }
-        }
-      }
-    },
     "1. Choose a projector in the Output menu\n2. Drag the corners to fit the projection\n3. Press ⌘I to import a video or image": {
       "localizations": {
         "ja": {
@@ -211,16 +201,6 @@
         }
       }
     },
-    "All 4 corners set. Apply them to the selected surface.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "四隅がそろいました。選択中の面に適用してください。"
-          }
-        }
-      }
-    },
     "All Outputs": {
       "localizations": {
         "ja": {
@@ -237,16 +217,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "シーンを適用"
-          }
-        }
-      }
-    },
-    "Apply to Selected Surface": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "選択中の面の四隅に適用"
           }
         }
       }
@@ -441,46 +411,6 @@
         }
       }
     },
-    "Calibrate Corners with Camera": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "カメラで四隅を合わせる"
-          }
-        }
-      }
-    },
-    "Calibrate Corners with Camera…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "カメラで四隅を合わせる…"
-          }
-        }
-      }
-    },
-    "Calibrate with Camera": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "カメラで校正"
-          }
-        }
-      }
-    },
-    "Calibration was cancelled.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "校正を中止しました。"
-          }
-        }
-      }
-    },
     "Camera": {
       "localizations": {
         "ja": {
@@ -497,16 +427,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "カメラへのアクセスが許可されていません。システム設定 > プライバシーとセキュリティ > カメラ で許可してください。"
-          }
-        }
-      }
-    },
-    "Camera access was denied.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "カメラの使用が許可されていません。"
           }
         }
       }
@@ -557,16 +477,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "画像として開けないファイルです: %@"
-          }
-        }
-      }
-    },
-    "Capturing %lld of %lld…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "撮影中 %lld / %lld…"
           }
         }
       }
@@ -717,16 +627,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "メニューを消去"
-          }
-        }
-      }
-    },
-    "Clear Points": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "点をやり直す"
           }
         }
       }
@@ -977,26 +877,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "完了"
-          }
-        }
-      }
-    },
-    "Done (%lld%% of the camera image sees the projector). Click the 4 corners of the object in the camera image: top-left, top-right, bottom-right, bottom-left.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "撮影完了 (カメラ画像の %lld%% に投影が届いています)。カメラ画像で対象の四隅を順にクリック: 左上、右上、右下、左下。"
-          }
-        }
-      }
-    },
-    "Done. The corners were set from the camera.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "完了。カメラから四隅を設定しました。"
           }
         }
       }
@@ -1651,26 +1531,6 @@
         }
       }
     },
-    "No frames arrived from the camera.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "カメラから映像が届きませんでした。"
-          }
-        }
-      }
-    },
-    "No projection reaches that point. Try a spot inside the projected area.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "その場所には投影が届いていません。投影されている範囲の中をクリックしてください。"
-          }
-        }
-      }
-    },
     "Noise": {
       "localizations": {
         "ja": {
@@ -1951,42 +1811,12 @@
         }
       }
     },
-    "Point %lld set (projector %lld, %lld). Next: %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "点 %lld を設定 (プロジェクター座標 %lld, %lld)。次: %@"
-          }
-        }
-      }
-    },
-    "Point the camera at the projected area, keep it still and the room dark, then start.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "カメラを投影範囲に向けて固定し、部屋を暗くしてから開始してください。"
-          }
-        }
-      }
-    },
     "Previous Point": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "前の頂点"
-          }
-        }
-      }
-    },
-    "Project Patterns and Capture": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "パターンを投影して撮影"
           }
         }
       }
@@ -2641,16 +2471,6 @@
         }
       }
     },
-    "Turn on the output first (menu at the right of the Output pane header).": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "先に出力を映してください (出力ペインの見出し右端のメニュー)。"
-          }
-        }
-      }
-    },
     "Turn the fullscreen output of each display on or off": {
       "localizations": {
         "ja": {
@@ -2781,16 +2601,6 @@
         }
       }
     },
-    "Waiting for the camera…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "カメラを待っています…"
-          }
-        }
-      }
-    },
     "Web Remote is on": {
       "localizations": {
         "ja": {
@@ -2867,46 +2677,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "全体を表示"
-          }
-        }
-      }
-    },
-    "bottom-left": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "左下"
-          }
-        }
-      }
-    },
-    "bottom-right": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右下"
-          }
-        }
-      }
-    },
-    "top-left": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "左上"
-          }
-        }
-      }
-    },
-    "top-right": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "右上"
           }
         }
       }
