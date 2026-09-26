@@ -151,6 +151,11 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         overlay.outlines = visibleSurfaces.map { surface in
             (outline(for: surface).map(toStage), state.isSelected(surface.id))
         }
+        // 図形で切り抜いている面は、その輪郭も出す (四角の枠は位置合わせ用に残す)
+        for surface in visibleSurfaces where surface.clipShape != .none {
+            let points = surface.clipShape.outline.map { toStage(paramToOutput($0, shape: surface.shape)) }
+            overlay.outlines.append((points, state.isSelected(surface.id)))
+        }
 
         if let surface = state.selectedSurface {
             if case .mesh = surface.shape {

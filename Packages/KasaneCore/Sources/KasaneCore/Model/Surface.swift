@@ -27,6 +27,8 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
     public var isLocked: Bool
     /// 縁のフェード (面の内側で透明に落とす)。
     public var edgeFade: EdgeFade
+    /// 四隅の枠の内側を切り抜く図形 (三角 / 円 / 六角形)。`none` なら四角のまま。
+    public var clipShape: ClipShape
 
     public init(
         id: UUID = UUID(),
@@ -43,7 +45,8 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         color: ColorAdjustment = .identity,
         blendMode: BlendMode = .normal,
         isLocked: Bool = false,
-        edgeFade: EdgeFade = .none
+        edgeFade: EdgeFade = .none,
+        clipShape: ClipShape = .none
     ) {
         self.id = id
         self.name = name
@@ -60,10 +63,11 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         self.blendMode = blendMode
         self.isLocked = isLocked
         self.edgeFade = edgeFade
+        self.clipShape = clipShape
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, sourceID, outputID, shape, inputCrop, opacity, zIndex, isVisible, isFlippedVertically, masks, color, blendMode, isLocked, edgeFade
+        case id, name, sourceID, outputID, shape, inputCrop, opacity, zIndex, isVisible, isFlippedVertically, masks, color, blendMode, isLocked, edgeFade, clipShape
     }
 
     /// 後から増えた項目は既定値で補い、古い書類も開けるようにする。
@@ -84,6 +88,7 @@ public struct Surface: Codable, Identifiable, Sendable, Equatable {
         blendMode = try container.decodeIfPresent(BlendMode.self, forKey: .blendMode) ?? .normal
         isLocked = try container.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
         edgeFade = try container.decodeIfPresent(EdgeFade.self, forKey: .edgeFade) ?? .none
+        clipShape = try container.decodeIfPresent(ClipShape.self, forKey: .clipShape) ?? .none
     }
 }
 

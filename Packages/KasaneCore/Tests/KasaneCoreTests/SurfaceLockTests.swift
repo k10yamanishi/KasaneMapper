@@ -18,6 +18,17 @@ import Testing
         let old = try decoder.decode(Surface.self, from: try JSONSerialization.data(withJSONObject: json))
         #expect(old.isLocked == false)
         #expect(old.edgeFade == .none)
+        #expect(old.clipShape == .none)
+    }
+
+    @Test func clipShapeRoundTripsAndHasOutlines() throws {
+        var surface = Surface(name: "A", shape: .quad(.unitSquare))
+        surface.clipShape = .hexagon
+        let decoded = try JSONDecoder().decode(Surface.self, from: try JSONEncoder().encode(surface))
+        #expect(decoded.clipShape == .hexagon)
+        #expect(ClipShape.hexagon.outline.count == 6)
+        #expect(ClipShape.ellipse.outline.count == 48)
+        #expect(ClipShape.none.outline.isEmpty)
     }
 
     @Test func edgeFadeRoundTrips() throws {

@@ -468,14 +468,15 @@ final class MappingState {
     }
 
     @discardableResult
-    func addSurface() -> Surface {
+    func addSurface(clipShape: ClipShape = .none) -> Surface {
         // 新しい面は必ずテストパターンから始める。素材を貼る前に位置合わせに入れる。
         // 出力のタブを選んでいれば、その出力の面になる (「すべて」ならどの出力にも載る)
         let surface = Surface(
             name: "Surface \(surfaces.count + 1)",
             sourceID: testPatternSourceID ?? sources.first?.id,
             outputID: editingOutputID,
-            shape: .quad(Self.defaultQuad)
+            shape: .quad(Self.defaultQuad),
+            clipShape: clipShape
         )
         insert(surface, at: surfaces.count, actionName: L("Add Surface"))
         select(surface.id)

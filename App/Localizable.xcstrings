@@ -481,6 +481,16 @@
         }
       }
     },
+    "Change Outline": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "図形を変更"
+          }
+        }
+      }
+    },
     "Change Source": {
       "localizations": {
         "ja": {
@@ -517,6 +527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "参考画像を選ぶ"
+          }
+        }
+      }
+    },
+    "Circle": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "円"
           }
         }
       }
@@ -947,6 +967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ヘルプ"
+          }
+        }
+      }
+    },
+    "Hexagon": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "六角形"
           }
         }
       }
@@ -1501,6 +1531,16 @@
         }
       }
     },
+    "Outline": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "図形"
+          }
+        }
+      }
+    },
     "Outline Only (X-ray)": {
       "localizations": {
         "ja": {
@@ -1647,6 +1687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kasane Mapper を終了"
+          }
+        }
+      }
+    },
+    "Rectangle": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四角"
           }
         }
       }
@@ -2217,6 +2267,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "上"
+          }
+        }
+      }
+    },
+    "Triangle": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "三角"
           }
         }
       }

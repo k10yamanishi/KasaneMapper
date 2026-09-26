@@ -59,12 +59,18 @@ struct SidebarView: View {
                             .truncationMode(.middle)
                     }
                     Spacer()
-                    Button {
-                        NSApp.sendAction(#selector(KasaneDocument.addSurface(_:)), to: nil, from: nil)
+                    // 形を選んで追加。四角以外は四隅の枠の中を図形で切り抜く
+                    Menu {
+                        Button("Rectangle") { state.addSurface(clipShape: .none) }
+                        Button("Triangle") { state.addSurface(clipShape: .triangle) }
+                        Button("Circle") { state.addSurface(clipShape: .ellipse) }
+                        Button("Hexagon") { state.addSurface(clipShape: .hexagon) }
                     } label: {
                         Image(systemName: "plus")
                     }
-                    .buttonStyle(.plain)
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
                     .help("Add Surface")
                 }
             }

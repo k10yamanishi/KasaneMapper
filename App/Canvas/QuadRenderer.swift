@@ -34,8 +34,10 @@ struct SurfaceParams {
     var fadeRight: Float
     var fadeTop: Float
     var fadeBottom: Float
+    /// 切り抜く図形 (ClipShape.shaderIndex)。
+    var clipShape: Int32
 
-    init(opacity: Double, color: ColorAdjustment, edgeFade: EdgeFade = .none) {
+    init(opacity: Double, color: ColorAdjustment, edgeFade: EdgeFade = .none, clipShape: ClipShape = .none) {
         self.opacity = Float(opacity)
         brightness = Float(color.brightness)
         contrast = Float(color.contrast)
@@ -46,6 +48,7 @@ struct SurfaceParams {
         fadeRight = Float(edgeFade.right)
         fadeTop = Float(edgeFade.top)
         fadeBottom = Float(edgeFade.bottom)
+        self.clipShape = clipShape.shaderIndex
     }
 }
 
@@ -408,7 +411,7 @@ extension MappingState {
                 geometry: geometry,
                 texture: texture,
                 maskTexture: maskTexture(for: surface),
-                params: SurfaceParams(opacity: surface.opacity, color: surface.color, edgeFade: surface.edgeFade),
+                params: SurfaceParams(opacity: surface.opacity, color: surface.color, edgeFade: surface.edgeFade, clipShape: surface.clipShape),
                 blendMode: surface.blendMode
             )
         }

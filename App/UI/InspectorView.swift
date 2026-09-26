@@ -227,6 +227,18 @@ struct InspectorView: View {
                             .foregroundStyle(.secondary)
                     }
 
+                    Picker("Outline", selection: Binding(
+                        get: { surface.clipShape },
+                        set: { value in
+                            state.updateSelectedSurface(actionName: L("Change Outline")) { $0.clipShape = value }
+                        }
+                    )) {
+                        Text("Rectangle").tag(ClipShape.none)
+                        Text("Triangle").tag(ClipShape.triangle)
+                        Text("Circle").tag(ClipShape.ellipse)
+                        Text("Hexagon").tag(ClipShape.hexagon)
+                    }
+
                     Picker("Shape", selection: Binding(
                         get: { if case .mesh = surface.shape { return 1 } else { return 0 } },
                         set: { value in
