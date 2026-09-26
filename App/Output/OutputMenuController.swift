@@ -142,6 +142,10 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
         controlsItem.isEnabled = state != nil
         controlsItem.state = (state?.showsControlsInOutput ?? false) ? .on : .off
         menu.addItem(controlsItem)
+        menu.addItem(.separator())
+        let arrangeItem = NSMenuItem(title: L("Arrange Projectors Side by Side…"), action: #selector(KasaneDocument.arrangeProjectors(_:)), keyEquivalent: "")
+        arrangeItem.isEnabled = state != nil
+        menu.addItem(arrangeItem)
 
         menu.addItem(.separator())
         let syphonItem = NSMenuItem(title: L("Publish Outputs via Syphon"), action: #selector(KasaneDocument.toggleSyphonOutput(_:)), keyEquivalent: "")

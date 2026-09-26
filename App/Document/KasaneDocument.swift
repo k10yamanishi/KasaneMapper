@@ -122,6 +122,64 @@ final class KasaneDocument: NSDocument {
         return try project.encodedJSON()
     }
 
+    // MARK: - Multi projector (出力 > プロジェクターを横に並べる…)
+
+    /// つながっている出力を名前順に左から並べたものとして、重なりの比率からエッジブレンドの幅と、1 本の素材を分けて貼る面を一括で作る。
+    @objc func arrangeProjectors(_ sender: Any?) {
+        guard let window = windowControllers.first?.window else { return }
+        let outputs = outputManager.savedOutputs.filter { outputManager.isConnected($0) }
+        guard outputs.count >= 2 else {
+            let alert = NSAlert()
+            alert.messageText = L("Two or more connected outputs are needed")
+            alert.informativeText = L("Turn on each projector from the menu at the right of the Output pane header, then try again.")
+            alert.beginSheetModal(for: window)
+            return
+        }
+        let alert = NSAlert()
+        alert.messageText = L("Arrange Projectors Side by Side")
+        alert.informativeText = String(
+            format: L("Order (left to right): %@\n\nRename outputs to change the order. Each output gets an edge blend as wide as the overlap, and a surface that shows its slice of the selected surface's source."),
+            outputs.map(\.name).joined(separator: " → ")
+        )
+        let field = NSTextField(string: "15")
+        field.alignment = .right
+        field.widthAnchor.constraint(equalToConstant: 60).isActive = true
+        let label = NSTextField(labelWithString: L("Overlap (% of one projector's width)"))
+        let stack = NSStackView(views: [label, field])
+        stack.orientation = .horizontal
+        stack.spacing = 8
+        stack.frame = NSRect(x: 0, y: 0, width: 360, height: 24)
+        alert.accessoryView = stack
+        alert.addButton(withTitle: L("Arrange"))
+        alert.addButton(withTitle: L("Cancel"))
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let overlap = min(max((ArithmeticExpression.evaluate(field.stringValue) ?? 15) / 100, 0), 0.45)
+
+        let count = outputs.count
+        let total = Double(count) - Double(count - 1) * overlap
+        let sourceID = state.selectedSurface?.sourceID ?? state.testPatternSourceID
+        for (index, output) in outputs.enumerated() {
+            outputManager.updateOutput(id: output.id) { o in
+                o.edgeBlend.left = index > 0 ? overlap : 0
+                o.edgeBlend.right = index < count - 1 ? overlap : 0
+            }
+        }
+        state.performGrouped(actionName: L("Arrange Projectors")) {
+            for (index, output) in outputs.enumerated() {
+                let x0 = Double(index) * (1 - overlap) / total
+                let x1 = x0 + 1 / total
+                let surface = Surface(
+                    name: output.name,
+                    sourceID: sourceID,
+                    outputID: output.id,
+                    shape: .quad(MappingState.fullStage),
+                    inputCrop: Quad(p0: [x0, 0], p1: [x1, 0], p2: [x1, 1], p3: [x0, 1])
+                )
+                state.insert(surface, at: state.surfaces.count, actionName: L("Arrange Projectors"))
+            }
+        }
+    }
+
     // MARK: - Templates (ファイル > テンプレートから新規)
 
     enum Template: String {
@@ -335,6 +393,23 @@ final class KasaneDocument: NSDocument {
         do {
             let source = try GeneratorSource(kind: kind, renderer: AppServices.shared.generatorRenderer)
             state.addSourceAndAssign(ProjectSnapshot.media(for: source), runtime: source)
+        } catch {
+            presentError(error)
+        }
+    }
+
+    /// サーフェス > 出力全体のマスク面を追加。黒い面を手前に置き、隠したい範囲を多角形で描く。
+    @objc func addMaskSurface(_ sender: Any?) {
+        do {
+            let media: MediaSource
+            if let existing = state.sources.first(where: { if case .generator(.black) = $0.kind { return true } else { return false } }) {
+                media = existing
+            } else {
+                let source = try GeneratorSource(kind: .black, renderer: AppServices.shared.generatorRenderer)
+                media = ProjectSnapshot.media(for: source)
+                state.addSource(media, runtime: source)
+            }
+            state.addMaskSurface(sourceID: media.id)
         } catch {
             presentError(error)
         }

@@ -224,6 +224,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         surfaceMenu.addItem(withTitle: L("Convert to Mesh"), action: #selector(KasaneDocument.convertToMesh(_:)), keyEquivalent: "")
         surfaceMenu.addItem(withTitle: L("Convert to Quad"), action: #selector(KasaneDocument.convertToQuad(_:)), keyEquivalent: "")
         surfaceMenu.addItem(.separator())
+        surfaceMenu.addItem(withTitle: L("Add Mask Surface"), action: #selector(KasaneDocument.addMaskSurface(_:)), keyEquivalent: "")
         let maskItem = surfaceMenu.addItem(withTitle: L("Edit Mask"), action: #selector(KasaneDocument.toggleMaskEditing(_:)), keyEquivalent: "m")
         maskItem.keyEquivalentModifierMask = [.command, .shift]
         let surfaceItem = NSMenuItem()

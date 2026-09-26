@@ -141,6 +141,16 @@
         }
       }
     },
+    "Add Mask Surface": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力全体のマスク面を追加"
+          }
+        }
+      }
+    },
     "Add Scene": {
       "localizations": {
         "ja": {
@@ -191,6 +201,46 @@
         }
       }
     },
+    "Arrange": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "並べる"
+          }
+        }
+      }
+    },
+    "Arrange Projectors": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクターを並べる"
+          }
+        }
+      }
+    },
+    "Arrange Projectors Side by Side": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクターを横に並べる"
+          }
+        }
+      }
+    },
+    "Arrange Projectors Side by Side…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プロジェクターを横に並べる…"
+          }
+        }
+      }
+    },
     "Assign Output": {
       "localizations": {
         "ja": {
@@ -227,6 +277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "音声"
+          }
+        }
+      }
+    },
+    "Black": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "黒"
           }
         }
       }
@@ -1171,6 +1231,16 @@
         }
       }
     },
+    "Mask Surface": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マスク面"
+          }
+        }
+      }
+    },
     "Masks": {
       "localizations": {
         "ja": {
@@ -1551,6 +1621,16 @@
         }
       }
     },
+    "Order (left to right): %@\n\nRename outputs to change the order. Each output gets an edge blend as wide as the overlap, and a surface that shows its slice of the selected surface's source.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "並び順 (左→右): %@\n\n順番を変えるには出力の名前を変えてください。各出力に重なりと同じ幅のエッジブレンドを入れ、選択中の面の素材をその出力の分だけ切り出した面を作ります。"
+          }
+        }
+      }
+    },
     "Outline": {
       "localizations": {
         "ja": {
@@ -1597,6 +1677,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "出力"
+          }
+        }
+      }
+    },
+    "Overlap (% of one projector's width)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重なり (プロジェクター 1 台の幅に対する %)"
           }
         }
       }
@@ -2301,12 +2391,32 @@
         }
       }
     },
+    "Turn on each projector from the menu at the right of the Output pane header, then try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力ペインの見出し右端のメニューで各プロジェクターを映してから、もう一度実行してください。"
+          }
+        }
+      }
+    },
     "Turn the fullscreen output of each display on or off": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "ディスプレイごとに全画面で映す / 閉じる"
+          }
+        }
+      }
+    },
+    "Two or more connected outputs are needed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながっている出力が 2 つ以上必要です"
           }
         }
       }

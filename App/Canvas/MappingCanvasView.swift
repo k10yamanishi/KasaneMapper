@@ -184,6 +184,11 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             }
         }
         overlay.snapGuides = snapGuides
+        if state.showsAlignmentPattern {
+            let t = (state.alignmentPhase / 4).truncatingRemainder(dividingBy: 1)
+            let x = -1 + 2 * t
+            overlay.snapGuides.append([toStage(SIMD2(x, -1)), toStage(SIMD2(x, 1))])
+        }
         if let rect = marqueeRect {
             overlay.selectionRect = [
                 ndc(from: CGPoint(x: rect.minX, y: rect.minY)), ndc(from: CGPoint(x: rect.maxX, y: rect.minY)),
@@ -223,7 +228,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     }
 
     func mappingStateDidAdvanceFrame(_ state: MappingState) {
-        guard state.hasAdvancedFrame(on: state.editingOutputID) else { return }
+        guard state.hasAdvancedFrame(on: state.editingOutputID) || state.showsAlignmentPattern else { return }
         needsDisplay = true
     }
 

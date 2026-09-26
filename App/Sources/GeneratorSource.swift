@@ -90,6 +90,7 @@ final class GeneratorSource: TextureSource {
         case .stripes: return L("Moving Stripes")
         case .noise: return L("Noise")
         case .grid: return L("Grid")
+        case .black: return L("Black")
         }
     }
 

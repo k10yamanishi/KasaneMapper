@@ -70,12 +70,14 @@ public enum SourceKind: Codable, Sendable, Equatable {
 public enum GeneratorKind: String, Codable, Sendable, CaseIterable {
     case white, red, green, blue
     case gradient, stripes, noise, grid
+    /// 黒。出力全体にかかるマスク面 (柱や窓を避ける) に使う。
+    case black
 
     /// 時間で動く素材か。
     public var isAnimated: Bool {
         switch self {
         case .gradient, .stripes, .noise: return true
-        case .white, .red, .green, .blue, .grid: return false
+        case .white, .red, .green, .blue, .grid, .black: return false
         }
     }
 
@@ -90,6 +92,7 @@ public enum GeneratorKind: String, Codable, Sendable, CaseIterable {
         case .stripes: return 5
         case .noise: return 6
         case .grid: return 7
+        case .black: return 8
         }
     }
 }

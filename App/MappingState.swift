@@ -1,5 +1,6 @@
 import Foundation
 import Metal
+import QuartzCore
 import KasaneCore
 
 /// 状態変化の通知を受け取る側。弱参照で保持されるので登録解除は不要。
@@ -84,6 +85,8 @@ final class MappingState {
             if oldValue != showsAlignmentPattern { notifyObservers() }
         }
     }
+    /// 位置合わせパターンの「動く線」の時刻。映像が止まっていないことを目で確かめるため。
+    private(set) var alignmentPhase: Double = 0
 
     /// 出力ペインでフォーカス中のハンドル (四隅かメッシュの制御点の添字)。Tab で巡回し、矢印キーとインスペクタの座標欄が対象にする。保存しない。
     var focusedHandleIndex: Int? {
@@ -570,6 +573,16 @@ final class MappingState {
     }
 
     static let defaultMeshDivisions = 4
+    /// 出力全面 (出力 NDC)。
+    static let fullStage = Quad(p0: [-1, 1], p1: [1, 1], p2: [1, -1], p3: [-1, -1])
+
+    /// 出力全体にかかる黒い面を一番手前に足し、マスクの点打ちを始める (柱や窓を避けるための「黒い面」)。
+    func addMaskSurface(sourceID: UUID) {
+        let surface = Surface(name: L("Mask Surface"), sourceID: sourceID, outputID: editingOutputID, shape: .quad(Self.fullStage))
+        insert(surface, at: surfaces.count, actionName: L("Add Mask Surface"))
+        select(surface.id)
+        beginNewMask()
+    }
 
     /// 選択中の面を、いまの形を保ったままメッシュにする。
     func convertSelectedToMesh() {
@@ -853,7 +866,7 @@ final class MappingState {
     // MARK: - Frame clock
 
     private func updateFrameClock() {
-        if isLive {
+        if isLive || showsAlignmentPattern {
             if !frameClock.isRunning {
                 frameClock.tick = { [weak self] in self?.pollLiveFrames() }
                 frameClock.start()
@@ -878,7 +891,10 @@ final class MappingState {
                 advanced.insert(id)
             }
         }
-        guard !advanced.isEmpty else { return }
+        if showsAlignmentPattern {
+            alignmentPhase = CACurrentMediaTime()
+        }
+        guard !advanced.isEmpty || showsAlignmentPattern else { return }
         advancedSourceIDs = advanced
         for case let observer as MappingStateObserver in observers.allObjects {
             observer.mappingStateDidAdvanceFrame(self)

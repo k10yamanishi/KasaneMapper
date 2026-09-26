@@ -25,6 +25,11 @@ final class OutputView: MTKView, MappingStateObserver {
     var brightness: Double = 1 {
         didSet { if oldValue != brightness { needsDisplay = true } }
     }
+    /// 位置合わせパターン中に出す出力名と解像度。
+    private let infoLabel = NSTextField(labelWithString: "")
+    var infoText: String = "" {
+        didSet { infoLabel.stringValue = infoText }
+    }
     /// Syphon 配信。nil なら配信しない。配信中は drawable を読める設定にする。
     var syphonServer: SyphonOutputServer? {
         didSet {
@@ -45,6 +50,13 @@ final class OutputView: MTKView, MappingStateObserver {
 
         isPaused = true
         enableSetNeedsDisplay = true
+        infoLabel.font = .monospacedSystemFont(ofSize: 36, weight: .bold)
+        infoLabel.textColor = .white
+        infoLabel.backgroundColor = NSColor.black.withAlphaComponent(0.6)
+        infoLabel.drawsBackground = true
+        infoLabel.isHidden = true
+        infoLabel.autoresizingMask = [.minYMargin, .maxXMargin]
+        addSubview(infoLabel)
         state.addObserver(self)
     }
 
@@ -53,13 +65,28 @@ final class OutputView: MTKView, MappingStateObserver {
         fatalError("init(coder:) is not supported")
     }
 
+    override func layout() {
+        super.layout()
+        infoLabel.sizeToFit()
+        infoLabel.frame.origin = NSPoint(x: 40, y: bounds.height - infoLabel.frame.height - 40)
+    }
+
     override func draw(_ dirtyRect: NSRect) {
         let server = syphonServer
         // ブラックアウト中は何も描かない (Syphon にも黒が流れる)
         let blackedOut = state.isBlackedOut
+        var overlay = controlsOverlay()
+        if !blackedOut, state.showsAlignmentPattern {
+            // 左から右へ 4 秒で流れる縦線。止まっていれば映像が更新されていない
+            let t = (state.alignmentPhase / 4).truncatingRemainder(dividingBy: 1)
+            let x = -1 + 2 * t
+            var spec = overlay ?? OverlaySpec()
+            spec.snapGuides.append([SIMD2(x, -1), SIMD2(x, 1)])
+            overlay = spec
+        }
         renderer.draw(
             items: blackedOut ? [] : state.drawItems(for: outputID),
-            overlay: blackedOut ? nil : controlsOverlay(),
+            overlay: blackedOut ? nil : overlay,
             edgeBlend: blackedOut ? nil : edgeBlend,
             brightness: blackedOut ? 1 : brightness,
             in: self,
@@ -84,11 +111,13 @@ final class OutputView: MTKView, MappingStateObserver {
     }
 
     func mappingStateDidChange(_ state: MappingState) {
+        infoLabel.isHidden = !state.showsAlignmentPattern || state.isBlackedOut
+        needsLayout = true
         needsDisplay = true
     }
 
     func mappingStateDidAdvanceFrame(_ state: MappingState) {
-        guard state.hasAdvancedFrame(on: outputID) else { return }
+        guard state.hasAdvancedFrame(on: outputID) || state.showsAlignmentPattern else { return }
         needsDisplay = true
     }
 }
@@ -152,6 +181,11 @@ final class OutputWindowController: NSWindowController {
         guard let view = window?.contentView as? OutputView else { return }
         view.edgeBlend = edgeBlend
         view.brightness = brightness
+    }
+
+    /// 位置合わせパターン中に出す名前と解像度。
+    func apply(name: String) {
+        (window?.contentView as? OutputView)?.infoText = "\(name)  \(display.pixelWidth)×\(display.pixelHeight)"
     }
 
     /// Syphon 配信のオン / オフ。`name` はサーバー名。

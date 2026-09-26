@@ -194,6 +194,7 @@ fragment float4 generator_fragment(MaskQuadVaryings in [[stage_in]],
         float c = v < 0.5 ? 1.0 : 0.12;
         return float4(c, c, c, 1.0);
     }
+    case 8: return float4(0.0, 0.0, 0.0, 1.0);
     case 6: {
         float2 cell = floor(uv * p.size / 6.0);
         float n = hash21(cell + floor(p.time * 12.0) * 17.0);
