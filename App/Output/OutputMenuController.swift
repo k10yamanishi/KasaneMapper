@@ -161,6 +161,9 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
         let midiItem = NSMenuItem(title: L("Accept MIDI"), action: #selector(AppDelegate.toggleMIDI(_:)), keyEquivalent: "")
         midiItem.state = RemoteHub.shared.isMIDIEnabled ? .on : .off
         menu.addItem(midiItem)
+        let webItem = NSMenuItem(title: L("Control from iPhone / iPad (Web Remote)…"), action: #selector(AppDelegate.toggleWebRemote(_:)), keyEquivalent: "")
+        webItem.state = RemoteHub.shared.isWebRemoteEnabled ? .on : .off
+        menu.addItem(webItem)
     }
 
     /// OUTPUT ペインのボタンからも同じ経路で切り替える (編集ウィンドウの退避を含む)。

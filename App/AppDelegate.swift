@@ -332,6 +332,29 @@ extension AppDelegate: NSMenuItemValidation {
         }
     }
 
+    /// 出力 > iPhone / iPad から操作。オンにして URL を案内する。
+    @objc func toggleWebRemote(_ sender: Any?) {
+        let hub = RemoteHub.shared
+        if hub.isWebRemoteEnabled {
+            hub.isWebRemoteEnabled = false
+            return
+        }
+        hub.isWebRemoteEnabled = true
+        let alert = NSAlert()
+        if let error = hub.lastError {
+            alert.messageText = L("Web remote could not be started")
+            alert.informativeText = error
+            hub.isWebRemoteEnabled = false
+        } else {
+            alert.messageText = L("Web Remote is on")
+            let urls = hub.webRemoteURLs
+            alert.informativeText = urls.isEmpty
+                ? L("Connect this Mac to Wi-Fi or Ethernet, then open the address shown here on the iPhone or iPad.")
+                : String(format: L("On an iPhone or iPad on the same Wi-Fi, open:\n%@\n\nScenes, blackout, the alignment pattern, play / pause and brightness can be controlled from there. Turn it off from the same menu when done."), urls.joined(separator: "\n"))
+        }
+        alert.runModal()
+    }
+
     /// ファイル > テンプレートから新規。
     @objc func newDocumentFromTemplate(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String, let template = KasaneDocument.Template(rawValue: key) else { return }

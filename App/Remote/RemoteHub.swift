@@ -5,9 +5,11 @@ import Foundation
 final class RemoteHub {
     static let shared = RemoteHub()
     static let oscPort: UInt16 = 9000
+    static let webPort: UInt16 = 9001
 
     private var osc: OSCServer?
     private var midi: MIDIReceiver?
+    private var web: WebRemoteServer?
     /// 直近の起動エラー (ポートが使えないなど)。
     private(set) var lastError: String?
 
@@ -20,6 +22,17 @@ final class RemoteHub {
             apply()
         }
     }
+
+    var isWebRemoteEnabled: Bool {
+        get { defaults.bool(forKey: "KasaneWebRemoteEnabled") }
+        set {
+            defaults.set(newValue, forKey: "KasaneWebRemoteEnabled")
+            apply()
+        }
+    }
+
+    /// iPhone / iPad で開く URL の候補。
+    var webRemoteURLs: [String] { WebRemoteServer.urls(port: Self.webPort) }
 
     var isMIDIEnabled: Bool {
         get { defaults.bool(forKey: "KasaneMIDIEnabled") }
@@ -51,6 +64,21 @@ final class RemoteHub {
 
     /// 設定に合わせて受け口を起動 / 停止する。
     func apply() {
+        if isWebRemoteEnabled {
+            if web == nil {
+                let server = WebRemoteServer(port: Self.webPort)
+                do {
+                    try server.start()
+                    web = server
+                    lastError = nil
+                } catch {
+                    lastError = error.localizedDescription
+                }
+            }
+        } else {
+            web?.stop()
+            web = nil
+        }
         if isMIDIEnabled {
             if midi == nil {
                 let receiver = MIDIReceiver()

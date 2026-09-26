@@ -721,12 +721,32 @@
         }
       }
     },
+    "Connect this Mac to Wi-Fi or Ethernet, then open the address shown here on the iPhone or iPad.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac を Wi-Fi か有線につないでから、ここに出る住所を iPhone / iPad で開いてください。"
+          }
+        }
+      }
+    },
     "Contrast": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "コントラスト"
+          }
+        }
+      }
+    },
+    "Control from iPhone / iPad (Web Remote)…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iPhone / iPad から操作 (Web リモコン)…"
           }
         }
       }
@@ -1607,6 +1627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "出力"
+          }
+        }
+      }
+    },
+    "On an iPhone or iPad on the same Wi-Fi, open:\n%@\n\nScenes, blackout, the alignment pattern, play / pause and brightness can be controlled from there. Turn it off from the same menu when done.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同じ Wi-Fi の iPhone / iPad で次を開いてください:\n%@\n\nシーン、ブラックアウト、位置合わせパターン、再生 / 一時停止、明るさを操作できます。終わったら同じメニューでオフにしてください。"
           }
         }
       }
@@ -2567,6 +2597,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "音量"
+          }
+        }
+      }
+    },
+    "Web Remote is on": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web リモコンをオンにしました"
+          }
+        }
+      }
+    },
+    "Web remote could not be started": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Web リモコンを開始できませんでした"
           }
         }
       }
