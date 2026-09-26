@@ -111,6 +111,16 @@
         }
       }
     },
+    "Accept OSC (port %lld)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OSC を受け付ける (ポート %lld)"
+          }
+        }
+      }
+    },
     "Add": {
       "localizations": {
         "ja": {
@@ -1557,6 +1567,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "サーフェスの微調整"
+          }
+        }
+      }
+    },
+    "OSC could not be started": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OSC を開始できませんでした"
           }
         }
       }

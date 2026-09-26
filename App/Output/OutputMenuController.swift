@@ -152,6 +152,12 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
         syphonItem.isEnabled = manager != nil
         syphonItem.state = (manager?.publishesSyphon ?? false) ? .on : .off
         menu.addItem(syphonItem)
+
+        // リモート操作
+        menu.addItem(.separator())
+        let oscItem = NSMenuItem(title: String(format: L("Accept OSC (port %lld)"), Int(RemoteHub.oscPort)), action: #selector(AppDelegate.toggleOSC(_:)), keyEquivalent: "")
+        oscItem.state = RemoteHub.shared.isOSCEnabled ? .on : .off
+        menu.addItem(oscItem)
     }
 
     /// OUTPUT ペインのボタンからも同じ経路で切り替える (編集ウィンドウの退避を含む)。

@@ -43,6 +43,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        RemoteHub.shared.apply()
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -307,6 +308,17 @@ extension AppDelegate: NSMenuItemValidation {
     /// 表示 > 角と枠にスナップ。アプリ全体の設定 (UserDefaults)。
     @objc func toggleSnapping(_ sender: Any?) {
         MappingCanvasView.isSnappingEnabled.toggle()
+    }
+
+    /// 出力 > OSC を受け付ける。
+    @objc func toggleOSC(_ sender: Any?) {
+        RemoteHub.shared.isOSCEnabled.toggle()
+        if let error = RemoteHub.shared.lastError {
+            let alert = NSAlert()
+            alert.messageText = L("OSC could not be started")
+            alert.informativeText = error
+            alert.runModal()
+        }
     }
 
     /// ファイル > テンプレートから新規。
