@@ -112,6 +112,8 @@ struct OverlaySpec {
     var highlightedMaskPoint: Int?
     /// スナップで吸着したときのガイド (開いた折れ線、白)。
     var snapGuides: [[SIMD2<Double>]] = []
+    /// 矩形選択の枠 (閉じて描く)。
+    var selectionRect: [SIMD2<Double>]?
 }
 
 /// サーフェス群をテクスチャ付きで透視ワープ描画し、必要ならアウトラインとハンドルを重ねる。
@@ -362,6 +364,13 @@ final class QuadRenderer {
             encoder.setVertexBytes(&handles, length: MemoryLayout<OverlayVertex>.stride * handles.count, index: 0)
             encoder.setVertexBytes(&pointSize, length: MemoryLayout<Float>.size, index: 1)
             encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: handles.count)
+        }
+
+        // 矩形選択の枠
+        if let rect = overlay.selectionRect, rect.count >= 2 {
+            var strip = (rect + [rect[0]]).map { OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.snapColor) }
+            encoder.setVertexBytes(&strip, length: MemoryLayout<OverlayVertex>.stride * strip.count, index: 0)
+            encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: strip.count)
         }
 
         // スナップのガイド

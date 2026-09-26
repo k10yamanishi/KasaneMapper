@@ -358,8 +358,7 @@ final class KasaneDocument: NSDocument {
     }
 
     @objc func deleteSurface(_ sender: Any?) {
-        guard let id = state.selectedSurfaceID else { return }
-        state.remove(surfaceID: id)
+        state.removeSelectedSurfaces()
     }
 
     @objc func duplicateSurface(_ sender: Any?) {

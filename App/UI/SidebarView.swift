@@ -129,14 +129,15 @@ struct SidebarView: View {
 
     // MARK: - Selection
 
-    private var selectionBinding: Binding<UUID?> {
+    /// ⌘クリック / Shift クリックで複数選択。素材やシーンの行は面の選択に影響しない。
+    private var selectionBinding: Binding<Set<UUID>> {
         Binding(
-            get: { state.selectedSurfaceID },
-            set: { id in
-                // 素材の行は選べないので、サーフェス以外は無視する
-                if let id, state.surface(id: id) != nil {
-                    state.select(id)
-                }
+            get: { state.selectedSurfaceIDs },
+            set: { ids in
+                let surfaceIDs = ids.filter { state.surface(id: $0) != nil }
+                guard !surfaceIDs.isEmpty else { return }
+                let primary = state.selectedSurfaceID.flatMap { surfaceIDs.contains($0) ? $0 : nil }
+                state.select(ids: surfaceIDs, primary: primary)
             }
         )
     }

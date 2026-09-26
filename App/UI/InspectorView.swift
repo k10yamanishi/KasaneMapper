@@ -32,6 +32,11 @@ struct InspectorView: View {
                 }
 
                 Section("Surface") {
+                    if state.selectedSurfaceIDs.count > 1 {
+                        Text(String(format: L("%lld surfaces selected. Moving, nudging and deleting apply to all of them; the settings below are for the primary one."), state.selectedSurfaceIDs.count))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                     TextField("Name", text: $nameDraft)
                         .onSubmit { commitName() }
                         .onAppear { nameDraft = surface.name }

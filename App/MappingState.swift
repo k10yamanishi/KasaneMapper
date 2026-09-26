@@ -47,6 +47,13 @@ final class MappingState {
     /// ライブラリから外した素材の実行時オブジェクト。Undo で戻せるように保持する。
     private var detachedRuntimes: [UUID: any TextureSource] = [:]
     private(set) var selectedSurfaceID: UUID?
+    /// 複数選択。主選択 (`selectedSurfaceID`) を必ず含む。移動 / 微調整 / 削除は全部に効き、インスペクタとハンドルは主選択に効く。
+    private(set) var selectedSurfaceIDs: Set<UUID> = []
+
+    private func setSelection(_ id: UUID?) {
+        selectedSurfaceID = id
+        selectedSurfaceIDs = id.map { [$0] } ?? []
+    }
 
     /// マスクの編集状態。保存しない。
     struct MaskEditing: Equatable {
@@ -250,7 +257,7 @@ final class MappingState {
             guard oldValue != editingOutputID else { return }
             // 選択中の面がこの出力に載っていなければ、載っている一番手前の面を選び直す
             if let selected = selectedSurface, !surface(selected, appearsOn: editingOutputID) {
-                selectedSurfaceID = surfaces.last { surface($0, appearsOn: editingOutputID) }?.id
+                setSelection(surfaces.last { surface($0, appearsOn: editingOutputID) }?.id)
             }
             notifyObservers()
         }
@@ -267,7 +274,7 @@ final class MappingState {
 
         let surface = Surface(name: "Surface 1", sourceID: media.id, shape: .quad(Self.defaultQuad))
         surfaces = [surface]
-        selectedSurfaceID = surface.id
+        setSelection(surface.id)
     }
 
     func addObserver(_ observer: MappingStateObserver) {
@@ -299,12 +306,68 @@ final class MappingState {
     }
 
     func select(_ surfaceID: UUID?) {
-        guard surfaceID != selectedSurfaceID else { return }
-        selectedSurfaceID = surfaceID
+        let ids: Set<UUID> = surfaceID.map { [$0] } ?? []
+        guard surfaceID != selectedSurfaceID || ids != selectedSurfaceIDs else { return }
+        setSelection(surfaceID)
         if let editing = maskEditing, editing.surfaceID != surfaceID {
             maskEditing = nil
         }
         notifyObservers()
+    }
+
+    /// 複数の面を選ぶ。`primary` はインスペクタとハンドルの対象 (集合に無ければ一番手前の面)。
+    func select(ids: Set<UUID>, primary: UUID?) {
+        let valid = ids.filter { surface(id: $0) != nil }
+        var primaryID = primary.flatMap { valid.contains($0) ? $0 : nil }
+        if primaryID == nil {
+            primaryID = surfaces.last { valid.contains($0.id) }?.id
+        }
+        guard primaryID != selectedSurfaceID || valid != selectedSurfaceIDs else { return }
+        selectedSurfaceID = primaryID
+        selectedSurfaceIDs = valid
+        if let editing = maskEditing, editing.surfaceID != primaryID {
+            maskEditing = nil
+        }
+        notifyObservers()
+    }
+
+    /// Shift+クリック: 選択に足す / 外す。
+    func toggleSelection(_ id: UUID) {
+        var ids = selectedSurfaceIDs
+        if ids.contains(id) {
+            ids.remove(id)
+        } else {
+            ids.insert(id)
+        }
+        select(ids: ids, primary: ids.contains(id) ? id : selectedSurfaceID)
+    }
+
+    func isSelected(_ id: UUID) -> Bool {
+        selectedSurfaceIDs.contains(id)
+    }
+
+    /// 選択中の面 (奥→手前)。
+    var selectedSurfaces: [Surface] {
+        surfaces.filter { selectedSurfaceIDs.contains($0.id) }
+    }
+
+    /// 複数の変更を 1 つの Undo にまとめる。
+    func performGrouped(actionName: String, _ body: () -> Void) {
+        undoManager?.beginUndoGrouping()
+        body()
+        undoManager?.endUndoGrouping()
+        undoManager?.setActionName(actionName)
+    }
+
+    /// 選択中の面を全部消す (最後の 1 枚は残す)。
+    func removeSelectedSurfaces() {
+        let ids = surfaces.filter { selectedSurfaceIDs.contains($0.id) }.map(\.id)
+        guard !ids.isEmpty else { return }
+        performGrouped(actionName: L("Delete Surface")) {
+            for id in ids where surfaces.count > 1 {
+                remove(surfaceID: id)
+            }
+        }
     }
 
     // MARK: - Masks
@@ -436,7 +499,7 @@ final class MappingState {
     /// 面を丸ごと入れ替える (テンプレート用。Undo には載せない)。
     func replaceSurfaces(_ newSurfaces: [Surface]) {
         surfaces = newSurfaces
-        selectedSurfaceID = newSurfaces.first?.id
+        setSelection(newSurfaces.first?.id)
         undoManager?.removeAllActions()
         onNonUndoableChange?()
         notifyObservers()
@@ -464,8 +527,13 @@ final class MappingState {
         }
         undoManager?.setActionName(actionName)
         surfaces.remove(at: index)
+        selectedSurfaceIDs.remove(surfaceID)
         if selectedSurfaceID == surfaceID {
-            selectedSurfaceID = surfaces.indices.contains(index) ? surfaces[index].id : surfaces.last?.id
+            // 他にも選んでいればその中から、無ければ隣の面を選ぶ
+            let next = surfaces.last { selectedSurfaceIDs.contains($0.id) }?.id
+                ?? (surfaces.indices.contains(index) ? surfaces[index].id : surfaces.last?.id)
+            selectedSurfaceID = next
+            if let next { selectedSurfaceIDs.insert(next) }
         }
         notifyObservers()
     }
@@ -739,7 +807,7 @@ final class MappingState {
                 applySettings(of: media, to: runtime)
             }
         }
-        selectedSurfaceID = surfaces.first?.id
+        setSelection(surfaces.first?.id)
         notifyObservers()
     }
 

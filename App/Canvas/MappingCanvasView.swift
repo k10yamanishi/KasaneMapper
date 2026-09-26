@@ -97,8 +97,11 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     private let snapRadius: CGFloat = 8
     /// ドラッグ中に吸着したガイド (ビュー NDC の折れ線)。
     private var snapGuides: [[SIMD2<Double>]] = []
-    /// 面全体を動かしているときの、吸着前の形。吸着の補正が累積しないように別に持つ。
-    private var unsnappedShape: SurfaceShape?
+    /// 面全体を動かしているときの、動かす面ごとの開始時の状態と吸着前の形 (複数選択なら全部)。
+    private var movingSurfaces: [(start: Surface, unsnapped: SurfaceShape)] = []
+    /// 矩形選択のドラッグ開始点とその枠 (ビュー座標)。
+    private var marqueeStart: CGPoint?
+    private var marqueeRect: CGRect?
 
     init(frame: CGRect, state: MappingState, renderer: QuadRenderer) {
         self.state = state
@@ -146,7 +149,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         var overlay = OverlaySpec()
         overlay.stage = Quad(p0: toStage([-1, 1]), p1: toStage([1, 1]), p2: toStage([1, -1]), p3: toStage([-1, -1]))
         overlay.outlines = visibleSurfaces.map { surface in
-            (outline(for: surface).map(toStage), surface.id == state.selectedSurfaceID)
+            (outline(for: surface).map(toStage), state.isSelected(surface.id))
         }
 
         if let surface = state.selectedSurface {
@@ -176,6 +179,12 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             }
         }
         overlay.snapGuides = snapGuides
+        if let rect = marqueeRect {
+            overlay.selectionRect = [
+                ndc(from: CGPoint(x: rect.minX, y: rect.minY)), ndc(from: CGPoint(x: rect.maxX, y: rect.minY)),
+                ndc(from: CGPoint(x: rect.maxX, y: rect.maxY)), ndc(from: CGPoint(x: rect.minX, y: rect.maxY)),
+            ]
+        }
 
         let transform = StageTransform(
             scale: SIMD2(Float(stage.p1.x * zoom), Float(stage.p0.y * zoom)),
@@ -615,10 +624,10 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         let ys: [Double] = [-1, 0, 1]
     }
 
-    /// 選択中以外の表示中の面の角 (出力 NDC)。
-    private func snapTargets(excluding id: UUID?) -> SnapTargets {
+    /// 動かしている面以外の表示中の面の角 (出力 NDC)。
+    private func snapTargets(excluding ids: Set<UUID>) -> SnapTargets {
         var targets = SnapTargets()
-        for surface in visibleSurfaces where surface.id != id && surface.isVisible {
+        for surface in visibleSurfaces where !ids.contains(surface.id) && surface.isVisible {
             targets.points += handles(of: surface.shape)
         }
         return targets
@@ -653,9 +662,9 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     }
 
     /// 面全体を動かすときの補正。どれかの角が吸着先に近ければ、その分だけ全体をずらす。
-    private func snapTranslation(of shape: SurfaceShape, targets: SnapTargets) -> (delta: SIMD2<Double>, guides: [[SIMD2<Double>]]) {
+    private func snapTranslation(ofPoints points: [SIMD2<Double>], targets: SnapTargets) -> (delta: SIMD2<Double>, guides: [[SIMD2<Double>]]) {
         var best: (delta: SIMD2<Double>, guides: [[SIMD2<Double>]], distance: CGFloat)?
-        for handle in handles(of: shape) {
+        for handle in points {
             let snapped = snap(handle, targets: targets)
             let delta = snapped.point - handle
             guard delta != .zero else { continue }
@@ -730,10 +739,20 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             }
         }
 
-        // 3. 内側クリックで選択し、そのままドラッグで全体を動かす (手前のものを優先)。⌥ を押していれば複製してから動かす
+        // 3. 内側クリックで選択し、そのままドラッグで全体を動かす (手前のものを優先)。
+        //    Shift+クリックで選択に足す / 外す。複数選んでいれば全部一緒に動く。⌥ を押していれば複製してから動かす
         let ndcPoint = fromStage(ndc(from: point))
         if let hit = candidates.reversed().first(where: { shapeContains($0, ndcPoint) }) {
-            state.select(hit.id)
+            if event.modifierFlags.contains(.shift) {
+                state.toggleSelection(hit.id)
+                needsDisplay = true
+                return
+            }
+            if state.isSelected(hit.id), state.selectedSurfaceIDs.count > 1 {
+                state.select(ids: state.selectedSurfaceIDs, primary: hit.id)
+            } else {
+                state.select(hit.id)
+            }
             guard !hit.isLocked else {
                 needsDisplay = true
                 return
@@ -743,13 +762,16 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             }
             state.focusedHandleIndex = nil
             isMovingSurface = true
-            dragStartSurface = state.selectedSurface
-            unsnappedShape = state.selectedSurface?.shape
+            movingSurfaces = state.selectedSurfaces.filter { !$0.isLocked }.map { ($0, $0.shape) }
             lastDragPoint = point
             NSCursor.closedHand.set()
         } else if event.clickCount == 2 {
             // 空白のダブルクリックで全体表示に戻す
             zoomToFit()
+        } else {
+            // 何もない所からのドラッグは矩形選択。動かさずに離せば選択を解除 (Shift なら残す)
+            marqueeStart = point
+            marqueeRect = nil
         }
         needsDisplay = true
     }
@@ -772,6 +794,11 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             maskMouseDragged(to: point)
             return
         }
+        if let start = marqueeStart {
+            marqueeRect = CGRect(x: min(start.x, point.x), y: min(start.y, point.y), width: abs(point.x - start.x), height: abs(point.y - start.y))
+            needsDisplay = true
+            return
+        }
         if let ref = draggingMaskRef, var surface = state.selectedSurface, surface.masks.indices.contains(ref.mask),
            surface.masks[ref.mask].points.indices.contains(ref.point) {
             surface.masks[ref.mask].points[ref.point] = outputToParam(fromStage(ndc(from: point)), shape: surface.shape)
@@ -785,7 +812,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         if let index = draggingHandle {
             var target = fromStage(ndc(from: point))
             if snapping {
-                let snapped = snap(target, targets: snapTargets(excluding: state.selectedSurfaceID))
+                let snapped = snap(target, targets: snapTargets(excluding: Set(state.selectedSurfaceID.map { [$0] } ?? [])))
                 target = snapped.point
                 snapGuides = snapped.guides
             }
@@ -793,16 +820,22 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         } else if isMovingSurface {
             let delta = fromStage(ndc(from: point)) - fromStage(ndc(from: lastDragPoint))
             lastDragPoint = point
-            // 吸着の補正はカーソルに追従する「吸着前の形」に対して毎回かけ直す
-            let base = (unsnappedShape ?? shape).translated(by: delta)
-            unsnappedShape = base
-            var moved = base
+            // 吸着の補正はカーソルに追従する「吸着前の形」に対して毎回かけ直す (複数選択なら全部の角で吸着先を探す)
+            for index in movingSurfaces.indices {
+                movingSurfaces[index].unsnapped = movingSurfaces[index].unsnapped.translated(by: delta)
+            }
+            var correction = SIMD2<Double>(0, 0)
             if snapping {
-                let snapped = snapTranslation(of: base, targets: snapTargets(excluding: state.selectedSurfaceID))
-                moved = base.translated(by: snapped.delta)
+                let points = movingSurfaces.flatMap { handles(of: $0.unsnapped) }
+                let snapped = snapTranslation(ofPoints: points, targets: snapTargets(excluding: Set(movingSurfaces.map(\.start.id))))
+                correction = snapped.delta
                 snapGuides = snapped.guides
             }
-            previewSelectedShape(moved)
+            for entry in movingSurfaces {
+                guard var surface = state.surface(id: entry.start.id) else { continue }
+                surface.shape = entry.unsnapped.translated(by: correction)
+                state.previewSurface(surface)
+            }
         }
     }
 
@@ -825,14 +858,39 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             needsDisplay = true
             return
         }
-        if dragStartSurface != nil {
+        if let start = marqueeStart {
+            marqueeStart = nil
+            let shift = event.modifierFlags.contains(.shift)
+            if let rect = marqueeRect, rect.width > 3 || rect.height > 3 {
+                // 角のどれかが枠に入っている面を選ぶ
+                let hits = visibleSurfaces.filter { surface in
+                    handles(of: surface.shape).contains { rect.contains(viewPoint(from: toStage($0))) }
+                }
+                var ids = Set(hits.map(\.id))
+                if shift { ids.formUnion(state.selectedSurfaceIDs) }
+                state.select(ids: ids, primary: hits.last?.id ?? state.selectedSurfaceID)
+            } else if !shift {
+                state.select(nil)
+            }
+            marqueeRect = nil
+            _ = start
+            needsDisplay = true
+            return
+        }
+        if dragStartSurface != nil || isMovingSurface {
             showsGuide = false
         }
-        if let start = dragStartSurface, let current = state.selectedSurface, current.id == start.id {
+        if isMovingSurface {
+            let moved = movingSurfaces
+            state.performGrouped(actionName: L("Move Surface")) {
+                for entry in moved {
+                    guard let current = state.surface(id: entry.start.id) else { continue }
+                    state.updateSurface(current, undoingFrom: entry.start, actionName: L("Move Surface"))
+                }
+            }
+        } else if let start = dragStartSurface, let current = state.selectedSurface, current.id == start.id {
             let actionName: String
-            if isMovingSurface {
-                actionName = L("Move Surface")
-            } else if case .mesh = current.shape {
+            if case .mesh = current.shape {
                 actionName = L("Move Mesh Point")
             } else {
                 actionName = L("Move Corner")
@@ -842,7 +900,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         dragStartSurface = nil
         draggingHandle = nil
         isMovingSurface = false
-        unsnappedShape = nil
+        movingSurfaces = []
         snapGuides = []
         updateCursor(at: convert(event.locationInWindow, from: nil))
         needsDisplay = true
@@ -983,10 +1041,18 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             let name = { if case .mesh = shape { return L("Nudge Mesh Point") } else { return L("Nudge Corner") } }()
             state.updateSelectedSurface(actionName: name) { $0.shape = nudged }
         } else if let origin = points.first {
+            // 選んでいる面を全部 (ロック中は除く) 同じだけ動かす
             let current = viewPoint(from: toStage(origin))
             let moved = fromStage(ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y)))
-            let nudged = shape.translated(by: moved - origin)
-            state.updateSelectedSurface(actionName: L("Nudge Surface")) { $0.shape = nudged }
+            let ndcDelta = moved - origin
+            let targets = state.selectedSurfaces.filter { !$0.isLocked }
+            state.performGrouped(actionName: L("Nudge Surface")) {
+                for surface in targets {
+                    var updated = surface
+                    updated.shape = surface.shape.translated(by: ndcDelta)
+                    state.updateSurface(updated, undoingFrom: surface, actionName: L("Nudge Surface"))
+                }
+            }
         }
     }
 

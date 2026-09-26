@@ -11,6 +11,16 @@
         }
       }
     },
+    "%lld surfaces selected. Moving, nudging and deleting apply to all of them; the settings below are for the primary one.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 枚の面を選択中。移動・微調整・削除は全部に効き、下の設定は主選択の面に効きます。"
+          }
+        }
+      }
+    },
     "(Blackout)": {
       "localizations": {
         "ja": {

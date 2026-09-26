@@ -4,6 +4,9 @@
   "outputs" : [
 
   ],
+  "scenes" : [
+
+  ],
   "sources" : [
     {
       "id" : "43218603-8435-4C07-8D90-D3240ED50D6D",
@@ -48,6 +51,12 @@
         "gamma" : 1,
         "hue" : 0,
         "saturation" : 1
+      },
+      "edgeFade" : {
+        "bottom" : 0,
+        "left" : 0,
+        "right" : 0,
+        "top" : 0
       },
       "id" : "40FC554B-59BB-400B-B742-5E8634D75B5C",
       "inputCrop" : {
@@ -109,6 +118,12 @@
         "gamma" : 1,
         "hue" : 0,
         "saturation" : 1
+      },
+      "edgeFade" : {
+        "bottom" : 0,
+        "left" : 0,
+        "right" : 0,
+        "top" : 0
       },
       "id" : "2E5B7906-BD8B-4327-9583-563283073D37",
       "inputCrop" : {
