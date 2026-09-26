@@ -183,6 +183,26 @@ final class OutputWindowController: NSWindowController {
         view.brightness = brightness
     }
 
+    private var calibrationImageView: NSImageView?
+
+    /// カメラ校正のパターンを出力全面に出す。nil で消す。
+    func showCalibrationImage(_ image: NSImage?) {
+        guard let contentView = window?.contentView else { return }
+        if let image {
+            if calibrationImageView == nil {
+                let view = NSImageView(frame: contentView.bounds)
+                view.imageScaling = .scaleAxesIndependently
+                view.autoresizingMask = [.width, .height]
+                contentView.addSubview(view)
+                calibrationImageView = view
+            }
+            calibrationImageView?.image = image
+        } else {
+            calibrationImageView?.removeFromSuperview()
+            calibrationImageView = nil
+        }
+    }
+
     /// 位置合わせパターン中に出す名前と解像度。
     func apply(name: String) {
         (window?.contentView as? OutputView)?.infoText = "\(name)  \(display.pixelWidth)×\(display.pixelHeight)"

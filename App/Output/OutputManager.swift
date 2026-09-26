@@ -110,6 +110,11 @@ final class OutputManager: NSObject {
         controllers.values.contains { $0.outputID == output.id }
     }
 
+    /// 開いている出力ウィンドウ (カメラ校正でパターンを出すため)。
+    func windowController(forOutputID id: UUID) -> OutputWindowController? {
+        controllers.values.first { $0.outputID == id }
+    }
+
     /// 出力を書類から外す。開いていれば閉じる。面の割り当ての付け替えは呼ぶ側 (MappingState) で行う。
     func unregister(id: UUID) {
         guard let key = registered.first(where: { $0.value.id == id })?.key else { return }
