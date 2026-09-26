@@ -7,6 +7,7 @@ final class RemoteHub {
     static let oscPort: UInt16 = 9000
 
     private var osc: OSCServer?
+    private var midi: MIDIReceiver?
     /// 直近の起動エラー (ポートが使えないなど)。
     private(set) var lastError: String?
 
@@ -20,8 +21,52 @@ final class RemoteHub {
         }
     }
 
+    var isMIDIEnabled: Bool {
+        get { defaults.bool(forKey: "KasaneMIDIEnabled") }
+        set {
+            defaults.set(newValue, forKey: "KasaneMIDIEnabled")
+            apply()
+        }
+    }
+
+    /// MIDI の固定割り当てを OSC と同じコマンドに翻訳する。
+    private static func handle(_ event: MIDIReceiver.Event) {
+        switch event {
+        case .noteOn(let note, _):
+            switch note {
+            case 60...68: RemoteCommands.handle(address: "/scene/\(note - 59)", arguments: [])
+            case 69: RemoteCommands.handle(address: "/blackout", arguments: [])
+            case 70: RemoteCommands.handle(address: "/pattern", arguments: [])
+            case 71: RemoteCommands.handle(address: "/playpause", arguments: [])
+            default: break
+            }
+        case .controlChange(let controller, let value):
+            if controller == 7 || controller == 1 {
+                RemoteCommands.handle(address: "/brightness", arguments: [.float(Float(value) / 127)])
+            }
+        case .programChange(let program):
+            RemoteCommands.handle(address: "/scene/\(program + 1)", arguments: [])
+        }
+    }
+
     /// 設定に合わせて受け口を起動 / 停止する。
     func apply() {
+        if isMIDIEnabled {
+            if midi == nil {
+                let receiver = MIDIReceiver()
+                receiver.onEvent = { event in Self.handle(event) }
+                do {
+                    try receiver.start()
+                    midi = receiver
+                    lastError = nil
+                } catch {
+                    lastError = error.localizedDescription
+                }
+            }
+        } else {
+            midi?.stop()
+            midi = nil
+        }
         if isOSCEnabled {
             if osc == nil {
                 let server = OSCServer(port: Self.oscPort)

@@ -111,6 +111,16 @@
         }
       }
     },
+    "Accept MIDI": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MIDI を受け付ける"
+          }
+        }
+      }
+    },
     "Accept OSC (port %lld)": {
       "localizations": {
         "ja": {
@@ -1227,6 +1237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ロック"
+          }
+        }
+      }
+    },
+    "MIDI could not be started": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MIDI を開始できませんでした"
           }
         }
       }

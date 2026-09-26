@@ -321,6 +321,17 @@ extension AppDelegate: NSMenuItemValidation {
         }
     }
 
+    /// 出力 > MIDI を受け付ける。
+    @objc func toggleMIDI(_ sender: Any?) {
+        RemoteHub.shared.isMIDIEnabled.toggle()
+        if let error = RemoteHub.shared.lastError {
+            let alert = NSAlert()
+            alert.messageText = L("MIDI could not be started")
+            alert.informativeText = error
+            alert.runModal()
+        }
+    }
+
     /// ファイル > テンプレートから新規。
     @objc func newDocumentFromTemplate(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String, let template = KasaneDocument.Template(rawValue: key) else { return }

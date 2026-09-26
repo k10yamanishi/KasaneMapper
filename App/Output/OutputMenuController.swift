@@ -158,6 +158,9 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
         let oscItem = NSMenuItem(title: String(format: L("Accept OSC (port %lld)"), Int(RemoteHub.oscPort)), action: #selector(AppDelegate.toggleOSC(_:)), keyEquivalent: "")
         oscItem.state = RemoteHub.shared.isOSCEnabled ? .on : .off
         menu.addItem(oscItem)
+        let midiItem = NSMenuItem(title: L("Accept MIDI"), action: #selector(AppDelegate.toggleMIDI(_:)), keyEquivalent: "")
+        midiItem.state = RemoteHub.shared.isMIDIEnabled ? .on : .off
+        menu.addItem(midiItem)
     }
 
     /// OUTPUT ペインのボタンからも同じ経路で切り替える (編集ウィンドウの退避を含む)。
