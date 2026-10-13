@@ -1,13 +1,28 @@
 # 引き継ぎメモ
 
-最終更新: 2026-09-17
+最終更新: 2026-10-13
 
 ## いまの状態
 
-- Phase 0〜2 の機能は実装済みで、`main` に push 済み (GitHub: https://github.com/k10yamanishi/KasaneMapper 、非公開)。
-- Phase 2 の後半 (色補正 / ブレンド、エッジブレンド、カメラ、Syphon 出力、HAP) は、値を入れた書類を開いて表示を確認した。
-  スライダーの手操作とカメラの許可ダイアログは、Mac の前で一度確かめてほしい。
-- 次の候補は Phase 3: OSC / MIDI の制御、キューとシーン、DMX / LED、カメラを使った自動キャリブレーション (`docs/PLAN.md`)。
+- Phase 0〜2 と、`docs/UX-RESEARCH.md` の P0〜P2 (カメラ校正を除く) は実装済み。Phase 3 からは OSC / MIDI / Web リモコンとシーンが入っている。
+  すべて `main` に push 済み (GitHub: https://github.com/k10yamanishi/KasaneMapper 、非公開)。最後の作業は 2026-09-26。
+- 何が入っているかの一覧と次の候補は `docs/PLAN.md` の 9.5、使い方は `docs/USAGE.md`。
+- カメラで四隅を合わせる機能 (グレイコードの構造化光) は一度入れたが、「最初は入れない」と決めて revert した (43f3eca → 565aa7f)。
+  戻すときは 565aa7f を revert する。実機では一度も試していない。
+- Mac の前で確かめてほしいこと (自動操作では試せていない、または記録がない):
+  - インスペクタのスライダーの手操作、カメラの許可ダイアログ
+  - OSC (TouchOSC など)、MIDI 機器、iPhone / iPad の Safari からの Web リモコン
+
+## 次の候補
+
+`docs/PLAN.md` 9.5 の末尾と同じ。
+
+1. 図形の追加 (任意の多角形、ベジェの輪郭) と面の回転 / 拡縮ハンドル
+2. OSC / MIDI のラーン (UI の項目をクリックして割り当て) と Web リモコンでの四隅ナッジ
+3. 書類のテンプレート追加、チュートリアルの動画 / GIF
+4. (保留) カメラ校正の実機検証
+
+Phase 3 の残り: シーン間のフェード、ISF / シェーダー素材、DMX / LED。
 
 ## どこから作業するか
 
@@ -18,7 +33,7 @@
 | GitHub のモバイルアプリ | 差分の確認、小さな修正、Actions の結果の確認 | ビルド |
 
 クラウドから進めるときの流れ: 編集 → `swift test --package-path Packages/KasaneCore` → コミット → push → Actions の結果を見る → 通っていれば次へ。
-アプリの見た目に関わる変更は、あとで Mac で起動して確かめる。
+アプリの見た目に関わる変更は、あとで Mac で起動して確かめる。体感 (重さ) の確認は Release ビルドで行う (`docs/PLAN.md` 8.6)。
 
 ## 最初にやること (新しい環境)
 
@@ -33,19 +48,25 @@ Xcode 26 では Metal Toolchain が別部品なので、初回は `xcodebuild -d
 
 ## 確認に使うもの
 
-- `Fixtures/sample.kasane`: 1 面の書類。`Fixtures/test-loop.mp4` を相対パスで参照。
+- `Fixtures/sample.kasane`: 2 面の書類。素材は `Fixtures/test-loop.mp4` (相対パス)、テストパターン、生成素材のストライプ。
 - `Fixtures/test-image.png`、`Fixtures/test-hap.mov`、`Fixtures/test-hapq.mov`: 静止画と HAP / HAP Q の動画。
 - 素材 > Syphon > 「テストパターンを Syphon で配信」: 自分自身が Syphon サーバーになる。他アプリなしで Syphon 入力を試せる。
+- リモート操作は Output メニューでオンにする: OSC は UDP 9000、Web リモコンは `http://<Mac の IP>:9001/`、MIDI はつながっている全機器から受ける。
 
 ## 設計の要点
 
-- 面は `Surface` (四隅かメッシュ、クロップ、マスク、色、ブレンド、出力の割り当て)。素材は `MediaSource` + 実行時の `TextureSource`。
+- 面は `Surface` (四隅 / 辺を曲げる / メッシュ、図形の切り抜き、クロップ、マスク、色、ブレンド、縁のフェード、出力の割り当て、ロック)。素材は `MediaSource` + 実行時の `TextureSource` (`App/Sources/`。内蔵の生成素材は `GeneratorSource`)。
+- 状態の変更は `MappingState` 経由で、編集は Undo に載せる。選択は `selectedSurfaceIDs` (複数選択)。シーン (`Scene`) は面の表示 / 不透明度 / 形を保存する。
 - 描画は `QuadRenderer`。頂点バッファは `SurfaceGeometry` としてキャッシュ。マスクは `MaskRenderer` が GPU で塗る。
-- 出力は「登録」と「表示中」を分ける (`OutputDisplay.isEnabled`)。表示中の出力はディスプレイの再接続で自動復帰。
-- 書類は `KasaneDocument` (NSDocument)。読み書きは nonisolated 宣言なので `MainActor.assumeIsolated` で包む。
+- ビューは常時描画しない。`FrameClock` が素材の `hasNewFrame` を見て、新しいフレームがあるときだけ再描画を頼む (`docs/PLAN.md` 8.6)。
+- 出力は「登録」と「表示中」を分ける (`OutputDisplay.isEnabled`)。表示中の出力はディスプレイの再接続で自動復帰。出力ペインのタブは書類に追加した出力ごと。
+- リモート操作は `App/Remote/`。`OSCServer` / `MIDIReceiver` / `WebRemoteServer` が受け、`RemoteCommands` が最前面の書類に適用する。設定は `RemoteHub` が持つ。
+- 書類は `KasaneDocument` (NSDocument)。読み書きは nonisolated 宣言なので `MainActor.assumeIsolated` で包む。書類はタブにまとめない (`tabbingMode = .disallowed`、タブの見た目は出力の切り替えに使っている)。
 
 ## 未解決・注意
 
 - NDI SDK は未導入。NDI Tools の NDI Virtual Input 経由でカメラとして受ける。
 - `External/Syphon-Framework` と `External/hap-in-avfoundation` はサブモジュール。フレームワークは `External/build/` に生成 (Git 管理外)。
+  Finder で開くとサブモジュールの中に `.DS_Store` ができ、`git status` に `? External/Syphon-Framework` と出るが害はない。
 - 出力ウィンドウを編集画面のあるディスプレイに開くと、編集ウィンドウは別のディスプレイへ自動で移る。1 台構成では確認が出る。
+- 署名は ad-hoc で Hardened Runtime を切っている。配布するときは `docs/PLAN.md` 8.5 の手順で戻す。
