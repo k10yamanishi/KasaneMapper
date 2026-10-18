@@ -97,6 +97,14 @@ struct SurfaceDrawItem {
     var blendMode: BlendMode
 }
 
+/// オーバーレイの折れ線 (回転 / 拡縮のつまみなど)。
+struct OverlayPath {
+    var points: [SIMD2<Double>]
+    var isClosed: Bool
+    /// カーソルが乗っている / ドラッグ中なら白で描く。
+    var isHighlighted: Bool
+}
+
 /// エディタ用のオーバーレイ。座標はビューの NDC。
 struct OverlaySpec {
     /// 出力の範囲を示す枠。エディタのプレビューで使う。
@@ -117,6 +125,8 @@ struct OverlaySpec {
     var snapGuides: [[SIMD2<Double>]] = []
     /// 矩形選択の枠 (閉じて描く)。
     var selectionRect: [SIMD2<Double>]?
+    /// 選択中の面を回す / 拡縮するつまみ。
+    var gizmo: [OverlayPath] = []
 }
 
 /// サーフェス群をテクスチャ付きで透視ワープ描画し、必要ならアウトラインとハンドルを重ねる。
@@ -324,77 +334,102 @@ final class QuadRenderer {
 
         // 出力範囲の枠
         if let stage = overlay.stage {
-            var frame = [stage.p0, stage.p1, stage.p2, stage.p3, stage.p0].map {
+            let frame = [stage.p0, stage.p1, stage.p2, stage.p3, stage.p0].map {
                 OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.stageColor)
             }
-            encoder.setVertexBytes(&frame, length: MemoryLayout<OverlayVertex>.stride * frame.count, index: 0)
+            encoder.setVertexArray(frame, index: 0)
             encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: frame.count)
         }
 
         // 格子線
         for line in overlay.gridLines where line.count >= 2 {
-            var strip = line.map { OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.gridColor) }
-            encoder.setVertexBytes(&strip, length: MemoryLayout<OverlayVertex>.stride * strip.count, index: 0)
+            let strip = line.map { OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.gridColor) }
+            encoder.setVertexArray(strip, index: 0)
             encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: strip.count)
         }
 
         // アウトライン。選択中のものは最後に描いて手前に出す。
         for (points, isSelected) in overlay.outlines.sorted(by: { !$0.isSelected && $1.isSelected }) where points.count >= 2 {
             let color = isSelected ? Self.selectedColor : Self.unselectedColor
-            var outline = (points + [points[0]]).map {
+            let outline = (points + [points[0]]).map {
                 OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: color)
             }
-            encoder.setVertexBytes(&outline, length: MemoryLayout<OverlayVertex>.stride * outline.count, index: 0)
+            encoder.setVertexArray(outline, index: 0)
             encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: outline.count)
         }
 
         // マスクの多角形
         for polygon in overlay.maskPolygons where polygon.count >= 2 {
-            var line = (polygon + [polygon[0]]).map {
+            let line = (polygon + [polygon[0]]).map {
                 OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.maskColor)
             }
-            encoder.setVertexBytes(&line, length: MemoryLayout<OverlayVertex>.stride * line.count, index: 0)
+            encoder.setVertexArray(line, index: 0)
             encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: line.count)
         }
         if !overlay.maskHandles.isEmpty {
-            var handles = overlay.maskHandles.enumerated().map { index, p in
+            let handles = overlay.maskHandles.enumerated().map { index, p in
                 OverlayVertex(
                     position: SIMD2(Float(p.x), Float(p.y)),
                     color: index == overlay.highlightedMaskPoint ? Self.highlightColor : Self.maskColor
                 )
             }
             pointSize = 8 * scale
-            encoder.setVertexBytes(&handles, length: MemoryLayout<OverlayVertex>.stride * handles.count, index: 0)
+            encoder.setVertexArray(handles, index: 0)
             encoder.setVertexBytes(&pointSize, length: MemoryLayout<Float>.size, index: 1)
             encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: handles.count)
         }
 
         // 矩形選択の枠
         if let rect = overlay.selectionRect, rect.count >= 2 {
-            var strip = (rect + [rect[0]]).map { OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.snapColor) }
-            encoder.setVertexBytes(&strip, length: MemoryLayout<OverlayVertex>.stride * strip.count, index: 0)
+            let strip = (rect + [rect[0]]).map { OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.snapColor) }
+            encoder.setVertexArray(strip, index: 0)
             encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: strip.count)
         }
 
         // スナップのガイド
         for guide in overlay.snapGuides where guide.count >= 2 {
-            var strip = guide.map { OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.snapColor) }
-            encoder.setVertexBytes(&strip, length: MemoryLayout<OverlayVertex>.stride * strip.count, index: 0)
+            let strip = guide.map { OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.snapColor) }
+            encoder.setVertexArray(strip, index: 0)
+            encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: strip.count)
+        }
+
+        // 回転 / 拡縮のつまみ
+        for path in overlay.gizmo where path.points.count >= 2 {
+            let color = path.isHighlighted ? Self.highlightColor : Self.selectedColor
+            let strip = (path.isClosed ? path.points + [path.points[0]] : path.points).map {
+                OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: color)
+            }
+            encoder.setVertexArray(strip, index: 0)
             encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: strip.count)
         }
 
         // ハンドル
         if !overlay.handles.isEmpty {
-            var handles = overlay.handles.enumerated().map { index, p in
+            let handles = overlay.handles.enumerated().map { index, p in
                 OverlayVertex(
                     position: SIMD2(Float(p.x), Float(p.y)),
                     color: index == overlay.highlightedHandle ? Self.highlightColor : Self.selectedColor
                 )
             }
             pointSize = 10 * scale
-            encoder.setVertexBytes(&handles, length: MemoryLayout<OverlayVertex>.stride * handles.count, index: 0)
+            encoder.setVertexArray(handles, index: 0)
             encoder.setVertexBytes(&pointSize, length: MemoryLayout<Float>.size, index: 1)
             encoder.drawPrimitives(type: .point, vertexStart: 0, vertexCount: handles.count)
+        }
+    }
+}
+
+extension MTLRenderCommandEncoder {
+    /// 頂点の配列を渡す。setVertexBytes は 4 KB までなので、それを超える (細かい曲線や大きなメッシュの輪郭) ときは使い捨てのバッファにする。
+    func setVertexArray<T>(_ array: [T], index: Int) {
+        let length = MemoryLayout<T>.stride * array.count
+        guard length > 0 else { return }
+        array.withUnsafeBytes { bytes in
+            if length <= 4096 {
+                setVertexBytes(bytes.baseAddress!, length: length, index: index)
+            } else if let buffer = device.makeBuffer(bytes: bytes.baseAddress!, length: length, options: [.storageModeShared]) {
+                setVertexBuffer(buffer, offset: 0, index: index)
+            }
         }
     }
 }

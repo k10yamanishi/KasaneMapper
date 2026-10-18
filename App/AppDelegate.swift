@@ -43,6 +43,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        DebugEventInjector.install()
+        #endif
         RemoteHub.shared.apply()
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
@@ -196,6 +199,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let surfaceMenu = NSMenu(title: L("Surface"))
         let addSurface = surfaceMenu.addItem(withTitle: L("Add Surface"), action: #selector(KasaneDocument.addSurface(_:)), keyEquivalent: "n")
         addSurface.keyEquivalentModifierMask = [.command, .shift]
+        // サイドバーの「+」と同じ図形の一覧
+        let shapeMenu = NSMenu(title: L("Add Shape"))
+        for shape in KasaneDocument.SurfaceShapeChoice.allCases {
+            let item = NSMenuItem(title: shape.title, action: #selector(KasaneDocument.addShapedSurface(_:)), keyEquivalent: "")
+            item.representedObject = shape.rawValue
+            shapeMenu.addItem(item)
+            if shape == .hexagon { shapeMenu.addItem(.separator()) }
+        }
+        let shapeItem = NSMenuItem(title: L("Add Shape"), action: nil, keyEquivalent: "")
+        shapeItem.submenu = shapeMenu
+        surfaceMenu.addItem(shapeItem)
         surfaceMenu.addItem(withTitle: L("Delete Surface"), action: #selector(KasaneDocument.deleteSurface(_:)), keyEquivalent: "\u{8}")
         surfaceMenu.addItem(withTitle: L("Duplicate Surface"), action: #selector(KasaneDocument.duplicateSurface(_:)), keyEquivalent: "d")
         surfaceMenu.addItem(withTitle: L("Lock Surface"), action: #selector(KasaneDocument.toggleLock(_:)), keyEquivalent: "l")
@@ -207,6 +221,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         assignItem.submenu = outputMenu.assignMenu
         surfaceMenu.addItem(assignItem)
         surfaceMenu.addItem(.separator())
+        surfaceMenu.addItem(withTitle: L("Rotate 90° Left"), action: #selector(KasaneDocument.rotateLeft(_:)), keyEquivalent: "")
+        surfaceMenu.addItem(withTitle: L("Rotate 90° Right"), action: #selector(KasaneDocument.rotateRight(_:)), keyEquivalent: "")
         surfaceMenu.addItem(withTitle: L("Reset Corners"), action: #selector(MappingCanvasView.resetQuad(_:)), keyEquivalent: "r")
         let resetCrop = surfaceMenu.addItem(withTitle: L("Reset Crop"), action: #selector(InputCanvasView.resetCrop(_:)), keyEquivalent: "r")
         resetCrop.keyEquivalentModifierMask = [.command, .shift]

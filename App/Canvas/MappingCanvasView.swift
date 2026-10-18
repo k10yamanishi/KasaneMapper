@@ -67,7 +67,9 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
     private func updateStatus() {
         var parts: [String] = []
-        if let point = cursorPoint {
+        if let transientStatus {
+            parts.append(transientStatus)
+        } else if let point = cursorPoint {
             let size = outputPixelSize?() ?? (1920, 1080)
             let ndc = fromStage(ndc(from: point))
             let x = (ndc.x + 1) / 2 * Double(size.width)
@@ -102,6 +104,45 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     /// 矩形選択のドラッグ開始点とその枠 (ビュー座標)。
     private var marqueeStart: CGPoint?
     private var marqueeRect: CGRect?
+
+    // MARK: Transform gizmo (選択中の面を回す / 拡縮するつまみ)
+
+    private enum GizmoKnob {
+        case rotate, scale
+    }
+
+    /// つまみの位置 (ビュー座標)。選択中の面をまとめた外接矩形の外側に置く。
+    private struct Gizmo {
+        var box: CGRect
+        var rotateStem: CGPoint
+        var rotateKnob: CGPoint
+        var scaleStem: CGPoint
+        var scaleKnob: CGPoint
+
+        func position(of knob: GizmoKnob) -> CGPoint {
+            knob == .rotate ? rotateKnob : scaleKnob
+        }
+    }
+
+    /// つまみをドラッグしている間の基準。
+    private struct GizmoDrag {
+        var knob: GizmoKnob
+        /// 回す / 拡縮する中心 (出力 NDC とビュー座標)。
+        var center: SIMD2<Double>
+        var centerView: CGPoint
+        var startAngle: Double
+        var startDistance: Double
+        var surfaces: [Surface]
+    }
+
+    private var hoveredKnob: GizmoKnob?
+    private var gizmoDrag: GizmoDrag?
+    /// ドラッグ中やつまみに触れているときに状態表示へ出す説明。
+    private var transientStatus: String? {
+        didSet {
+            if oldValue != transientStatus { updateStatus() }
+        }
+    }
 
     init(frame: CGRect, state: MappingState, renderer: QuadRenderer) {
         self.state = state
@@ -164,13 +205,13 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             if let activeIndex = state.activeMaskIndex {
                 // マスク編集モード: 形のハンドルは出さず、マスクの多角形と点を出す
                 let toView = { (p: SIMD2<Double>) in self.toStage(self.paramToOutput(p, shape: surface.shape)) }
-                overlay.maskPolygons = surface.masks.map { $0.points.map(toView) }
+                overlay.maskPolygons = surface.masks.map { $0.outline.map(toView) }
                 overlay.maskHandles = surface.masks[activeIndex].points.map(toView)
                 overlay.highlightedMaskPoint = draggingMaskPoint ?? hoveredMaskPoint ?? state.maskEditing?.selectedPoint
             } else {
                 if !surface.masks.isEmpty {
                     let toView = { (p: SIMD2<Double>) in self.toStage(self.paramToOutput(p, shape: surface.shape)) }
-                    overlay.maskPolygons = surface.masks.map { $0.points.map(toView) }
+                    overlay.maskPolygons = surface.masks.map { $0.outline.map(toView) }
                     if !surface.isLocked {
                         // 編集モードでなくてもマスクの点は直接掴める
                         overlay.maskHandles = surface.masks.flatMap { $0.points.map(toView) }
@@ -184,6 +225,9 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             }
         }
         overlay.snapGuides = snapGuides
+        if let gizmo = gizmo() {
+            overlay.gizmo = gizmoPaths(gizmo)
+        }
         if state.showsAlignmentPattern {
             let t = (state.alignmentPhase / 4).truncatingRemainder(dividingBy: 1)
             let x = -1 + 2 * t
@@ -484,14 +528,14 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         guard let surface = state.selectedSurface else { return nil }
         var best: (mask: Int, insertAt: Int, view: CGPoint, distance: CGFloat)?
         for (m, mask) in surface.masks.enumerated() where only.map({ $0 == m }) ?? true {
-            let points = mask.points
-            guard points.count >= 2 else { continue }
-            let views = points.map { viewPoint(from: toStage(paramToOutput($0, shape: surface.shape))) }
-            let edgeCount = points.count == 2 ? 1 : points.count
-            for i in 0..<edgeCount {
-                let (q, d) = Self.closestPoint(on: views[i], views[(i + 1) % points.count], to: point)
-                if d <= hitRadius, best.map({ d < $0.distance }) ?? true {
-                    best = (m, i + 1, q, d)
+            // 曲線のマスクは、見えている曲線そのものに当てる (点 i と i+1 の間の折れ線)
+            for (i, segment) in mask.segmentPolylines().enumerated() {
+                let views = segment.map { viewPoint(from: toStage(paramToOutput($0, shape: surface.shape))) }
+                for k in 0..<(views.count - 1) {
+                    let (q, d) = Self.closestPoint(on: views[k], views[k + 1], to: point)
+                    if d <= hitRadius, best.map({ d < $0.distance }) ?? true {
+                        best = (m, i + 1, q, d)
+                    }
                 }
             }
         }
@@ -552,7 +596,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             state.selectMaskPoint(edge.insertAt)
         } else {
             let param = outputToParam(fromStage(ndc(from: point)), shape: shape)
-            if let mask = state.selectedSurface?.masks[index], mask.isUsable, Quad.polygon(mask.points, contains: param) {
+            if let mask = state.selectedSurface?.masks[index], mask.isUsable, Quad.polygon(mask.outline, contains: param) {
                 // 多角形の内側: ドラッグならマスク全体を動かし、動かさなければ点を打つ
                 isMovingMask = true
                 maskDragMoved = false
@@ -696,6 +740,149 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         return [SIMD2(p.x - dx, p.y), SIMD2(p.x + dx, p.y), p, SIMD2(p.x, p.y - dy), SIMD2(p.x, p.y + dy)]
     }
 
+    // MARK: - Transform gizmo
+
+    /// つまみで動かす面 (選択中で、ロックされておらず、編集中の出力に載る面)。マスク編集中は出さない。
+    private var gizmoTargets: [Surface] {
+        guard !isEditingMask else { return [] }
+        let shown = Set(visibleSurfaces.map(\.id))
+        return state.selectedSurfaces.filter { !$0.isLocked && shown.contains($0.id) }
+    }
+
+    /// 外接矩形の上 (入らなければ下、それも無理なら内側) に回転のつまみ、右下 (入らなければ反対側) に拡縮のつまみを置く。
+    private func gizmo() -> Gizmo? {
+        let points = gizmoTargets.flatMap { $0.shape.allPoints }.map { viewPoint(from: toStage($0)) }
+        guard let first = points.first else { return nil }
+        var box = CGRect(origin: first, size: .zero)
+        for p in points.dropFirst() {
+            box = box.union(CGRect(origin: p, size: .zero))
+        }
+        let margin: CGFloat = 10
+        let offset: CGFloat = 30
+        let rotateY: CGFloat
+        let stemY: CGFloat
+        if box.maxY + offset <= bounds.height - margin {
+            (stemY, rotateY) = (box.maxY, box.maxY + offset)
+        } else if box.minY - offset >= margin {
+            (stemY, rotateY) = (box.minY, box.minY - offset)
+        } else {
+            (stemY, rotateY) = (box.maxY, box.maxY - offset)
+        }
+        let diagonal = offset * 0.7
+        let right = box.maxX + diagonal <= bounds.width - margin
+        let below = box.minY - diagonal >= margin
+        let scaleStem = CGPoint(x: right ? box.maxX : box.minX, y: below ? box.minY : box.maxY)
+        let scaleKnob = CGPoint(x: scaleStem.x + (right ? diagonal : -diagonal), y: scaleStem.y + (below ? -diagonal : diagonal))
+        return Gizmo(
+            box: box,
+            rotateStem: CGPoint(x: box.midX, y: stemY),
+            rotateKnob: CGPoint(x: box.midX, y: rotateY),
+            scaleStem: scaleStem,
+            scaleKnob: scaleKnob
+        )
+    }
+
+    /// 回転のつまみは丸、拡縮のつまみは四角。柄で枠とつなぐ。
+    private func gizmoPaths(_ gizmo: Gizmo) -> [OverlayPath] {
+        let active = gizmoDrag?.knob ?? hoveredKnob
+        func toward(_ from: CGPoint, _ to: CGPoint, stoppingShortBy distance: CGFloat) -> CGPoint {
+            let length = hypot(to.x - from.x, to.y - from.y)
+            guard length > distance else { return from }
+            let t = (length - distance) / length
+            return CGPoint(x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t)
+        }
+        var paths: [OverlayPath] = []
+        let rotateLit = active == .rotate
+        let r = gizmo.rotateKnob
+        paths.append(OverlayPath(points: [gizmo.rotateStem, toward(gizmo.rotateStem, r, stoppingShortBy: 7)].map(ndc(from:)), isClosed: false, isHighlighted: rotateLit))
+        for radius in [7.0, 6.3] {
+            let circle = (0..<24).map { i -> SIMD2<Double> in
+                let angle = Double(i) / 24 * 2 * .pi
+                return ndc(from: CGPoint(x: r.x + radius * cos(angle), y: r.y + radius * sin(angle)))
+            }
+            paths.append(OverlayPath(points: circle, isClosed: true, isHighlighted: rotateLit))
+        }
+        let scaleLit = active == .scale
+        let k = gizmo.scaleKnob
+        paths.append(OverlayPath(points: [gizmo.scaleStem, toward(gizmo.scaleStem, k, stoppingShortBy: 7)].map(ndc(from:)), isClosed: false, isHighlighted: scaleLit))
+        for half in [5.5, 4.8] as [CGFloat] {
+            let square = [
+                CGPoint(x: k.x - half, y: k.y - half), CGPoint(x: k.x + half, y: k.y - half),
+                CGPoint(x: k.x + half, y: k.y + half), CGPoint(x: k.x - half, y: k.y + half),
+            ]
+            paths.append(OverlayPath(points: square.map(ndc(from:)), isClosed: true, isHighlighted: scaleLit))
+        }
+        return paths
+    }
+
+    private func gizmoKnob(near point: CGPoint) -> GizmoKnob? {
+        guard let gizmo = gizmo() else { return nil }
+        for knob in [GizmoKnob.rotate, .scale] {
+            let p = gizmo.position(of: knob)
+            if hypot(p.x - point.x, p.y - point.y) <= hitRadius { return knob }
+        }
+        return nil
+    }
+
+    private func beginGizmoDrag(_ knob: GizmoKnob, at point: CGPoint) {
+        guard let gizmo = gizmo() else { return }
+        let centerView = CGPoint(x: gizmo.box.midX, y: gizmo.box.midY)
+        let dx = Double(point.x - centerView.x), dy = Double(point.y - centerView.y)
+        gizmoDrag = GizmoDrag(
+            knob: knob,
+            center: fromStage(ndc(from: centerView)),
+            centerView: centerView,
+            startAngle: atan2(dy, dx),
+            startDistance: max(hypot(dx, dy), 1),
+            surfaces: gizmoTargets
+        )
+        state.focusedHandleIndex = nil
+        showsGuide = false
+        needsDisplay = true
+    }
+
+    /// つまみのドラッグ。回転は中心から見たカーソルの角度の変化、拡縮は中心からの距離の比。`constrained` (Shift) で 15° / 5% 刻み。
+    private func updateGizmoDrag(_ drag: GizmoDrag, to point: CGPoint, constrained: Bool) {
+        let dx = Double(point.x - drag.centerView.x), dy = Double(point.y - drag.centerView.y)
+        let transform: (SurfaceShape) -> SurfaceShape
+        switch drag.knob {
+        case .rotate:
+            var angle = atan2(dy, dx) - drag.startAngle
+            angle = atan2(sin(angle), cos(angle))
+            if constrained {
+                let step = Double.pi / 12
+                angle = (angle / step).rounded() * step
+            }
+            let aspect = outputAspectRatio?() ?? 16.0 / 9.0
+            transform = { $0.rotated(by: angle, around: drag.center, aspect: aspect) }
+            transientStatus = String(format: L("Rotate %@°"), (angle * 180 / .pi).formatted(.number.precision(.fractionLength(1))))
+        case .scale:
+            var factor = max(hypot(dx, dy) / drag.startDistance, 0.05)
+            if constrained {
+                factor = max((factor * 20).rounded() / 20, 0.05)
+            }
+            transform = { $0.scaled(by: SIMD2(factor, factor), around: drag.center) }
+            transientStatus = String(format: L("Scale %lld%%"), Int((factor * 100).rounded()))
+        }
+        for start in drag.surfaces {
+            guard var surface = state.surface(id: start.id) else { continue }
+            surface.shape = transform(start.shape)
+            state.previewSurface(surface)
+        }
+    }
+
+    private func endGizmoDrag(_ drag: GizmoDrag) {
+        gizmoDrag = nil
+        let name = drag.knob == .rotate ? L("Rotate Surface") : L("Scale Surface")
+        state.performGrouped(actionName: name) {
+            for start in drag.surfaces {
+                guard let current = state.surface(id: start.id) else { continue }
+                state.updateSurface(current, undoingFrom: start, actionName: name)
+            }
+        }
+        transientStatus = nil
+    }
+
     // MARK: - Actions
 
     @objc func resetQuad(_ sender: Any?) {
@@ -718,6 +905,12 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         if let selected = state.selectedSurface, !selected.isLocked, candidates.contains(where: { $0.id == selected.id }),
            let index = handleIndex(of: selected.shape, near: point) {
             beginDrag(handle: index)
+            return
+        }
+
+        // 1.5 回転 / 拡縮のつまみ
+        if let knob = gizmoKnob(near: point) {
+            beginGizmoDrag(knob, at: point)
             return
         }
 
@@ -804,6 +997,10 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             maskMouseDragged(to: point)
             return
         }
+        if let drag = gizmoDrag {
+            updateGizmoDrag(drag, to: point, constrained: event.modifierFlags.contains(.shift))
+            return
+        }
         if let start = marqueeStart {
             marqueeRect = CGRect(x: min(start.x, point.x), y: min(start.y, point.y), width: abs(point.x - start.x), height: abs(point.y - start.y))
             needsDisplay = true
@@ -857,6 +1054,12 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         }
         if isEditingMask {
             maskMouseUp()
+            return
+        }
+        if let drag = gizmoDrag {
+            endGizmoDrag(drag)
+            updateCursor(at: convert(event.locationInWindow, from: nil))
+            needsDisplay = true
             return
         }
         if draggingMaskRef != nil {
@@ -940,15 +1143,25 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             hoveredMaskRef = maskRef
             needsDisplay = true
         }
+        let knob = (index != nil || maskRef != nil) ? nil : gizmoKnob(near: point)
+        if knob != hoveredKnob {
+            hoveredKnob = knob
+            needsDisplay = true
+        }
+        transientStatus = knob.map { $0 == .rotate ? L("Drag to rotate (Shift: 15° steps)") : L("Drag to scale (Shift: 5% steps)") }
         updateCursor(at: point)
     }
 
     override func mouseExited(with event: NSEvent) {
         cursorPoint = nil
+        if gizmoDrag == nil {
+            transientStatus = nil
+        }
         updateStatus()
-        if hoveredHandle != nil || hoveredMaskRef != nil {
+        if hoveredHandle != nil || hoveredMaskRef != nil || hoveredKnob != nil {
             hoveredHandle = nil
             hoveredMaskRef = nil
+            hoveredKnob = nil
             needsDisplay = true
         }
         NSCursor.arrow.set()
@@ -956,7 +1169,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
     /// ハンドルの上では十字、面の内側では手のひら、それ以外は矢印。
     private func updateCursor(at point: CGPoint) {
-        if hoveredHandle != nil || hoveredMaskRef != nil {
+        if hoveredHandle != nil || hoveredMaskRef != nil || hoveredKnob != nil {
             NSCursor.crosshair.set()
         } else if let surface = state.selectedSurface, !surface.isLocked, shapeContains(surface, fromStage(ndc(from: point))) {
             NSCursor.openHand.set()

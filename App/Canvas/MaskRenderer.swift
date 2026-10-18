@@ -25,7 +25,8 @@ final class MaskRenderer {
     private let layerTexture: MTLTexture
     private let blurredTexture: MTLTexture
 
-    init(device: MTLDevice, commandQueue: MTLCommandQueue, size: Int = 512) throws {
+    /// 1024² あれば、出力いっぱいの面でも「多角形」「曲線」の輪郭がほぼくっきり出る。
+    init(device: MTLDevice, commandQueue: MTLCommandQueue, size: Int = 1024) throws {
         self.device = device
         self.commandQueue = commandQueue
         self.size = size
@@ -180,8 +181,8 @@ final class MaskRenderer {
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: pass) else { return }
         encoder.label = "Mask layer"
 
-        // 三角形ファン。ステンシルを反転させるので凹多角形でも偶奇ルールになる
-        let points = mask.points.map { SIMD2<Float>(Float($0.x * 2 - 1), Float(1 - $0.y * 2)) }
+        // 三角形ファン。ステンシルを反転させるので凹多角形でも偶奇ルールになる。曲線のマスクは細かく分けた輪郭を塗る
+        let points = mask.outline.map { SIMD2<Float>(Float($0.x * 2 - 1), Float(1 - $0.y * 2)) }
         var fan: [SIMD2<Float>] = []
         fan.reserveCapacity((points.count - 2) * 3)
         for i in 1..<(points.count - 1) {
@@ -192,7 +193,7 @@ final class MaskRenderer {
         encoder.setRenderPipelineState(polygonPipeline)
         encoder.setDepthStencilState(stencilInvert)
         encoder.setCullMode(.none)
-        encoder.setVertexBytes(&fan, length: MemoryLayout<SIMD2<Float>>.stride * fan.count, index: 0)
+        encoder.setVertexArray(fan, index: 0)
         encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: fan.count)
 
         encoder.setRenderPipelineState(fillPipeline)

@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ s": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 秒"
+          }
+        }
+      }
+    },
     "%lld surfaces selected. Moving, nudging and deleting apply to all of them; the settings below are for the primary one.": {
       "localizations": {
         "ja": {
@@ -177,6 +187,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "シーンを追加"
+          }
+        }
+      }
+    },
+    "Add Shape": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "図形を追加"
           }
         }
       }
@@ -521,6 +541,16 @@
         }
       }
     },
+    "Change Fade Time": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フェード時間を変更"
+          }
+        }
+      }
+    },
     "Change Feather": {
       "localizations": {
         "ja": {
@@ -537,6 +567,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "補間の変更"
+          }
+        }
+      }
+    },
+    "Change Mask Curve": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マスクの曲線を変更"
           }
         }
       }
@@ -721,6 +761,16 @@
         }
       }
     },
+    "Connect the points with a smooth curve instead of straight lines.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点と点を直線ではなく、なめらかな曲線でつなぎます。"
+          }
+        }
+      }
+    },
     "Connect this Mac to Wi-Fi or Ethernet, then open the address shown here on the iPhone or iPad.": {
       "localizations": {
         "ja": {
@@ -801,6 +851,26 @@
         }
       }
     },
+    "Curve": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "曲線にする"
+          }
+        }
+      }
+    },
+    "Curve (Drag Points)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "曲線 (点を動かす)"
+          }
+        }
+      }
+    },
     "Curved Edges": {
       "localizations": {
         "ja": {
@@ -817,6 +887,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "カット"
+          }
+        }
+      }
+    },
+    "Cut (No Fade)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カット (フェードなし)"
           }
         }
       }
@@ -881,12 +961,32 @@
         }
       }
     },
-    "Drag mask points in the output pane. Click an edge to add a point, double-click a point to remove it.": {
+    "Drag mask points in the output pane. Click an edge to add a point, double-click a point to remove it. Polygon and Curve surfaces use Mask 1 as their outline.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "出力ペインでマスクの点をドラッグできます。辺をクリックで点を追加、点をダブルクリックで削除。"
+            "value": "出力ペインでマスクの点をドラッグできます。辺をクリックすると点が増え、点をダブルクリックすると消えます。「多角形」「曲線」の面は、マスク 1 がそのまま面の輪郭です。"
+          }
+        }
+      }
+    },
+    "Drag to rotate (Shift: 15° steps)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドラッグで回転 (Shift で 15° ずつ)"
+          }
+        }
+      }
+    },
+    "Drag to scale (Shift: 5% steps)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドラッグで拡大 / 縮小 (Shift で 5% ずつ)"
           }
         }
       }
@@ -977,6 +1077,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "編集中の出力: %@"
+          }
+        }
+      }
+    },
+    "Fade Time": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フェード時間"
+          }
+        }
+      }
+    },
+    "Fade time": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フェード時間"
           }
         }
       }
@@ -1167,6 +1287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "素材を読み込む…"
+          }
+        }
+      }
+    },
+    "In the output pane, drag the round knob to rotate and the square knob to scale. Hold Shift for steps.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力ペインでは、選択中の面の上の丸いつまみで回転、右下の四角いつまみで拡大 / 縮小できます。Shift を押すと一定の刻みになります。"
           }
         }
       }
@@ -1811,6 +1941,16 @@
         }
       }
     },
+    "Polygon (Drag Points)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "多角形 (点を動かす)"
+          }
+        }
+      }
+    },
     "Previous Point": {
       "localizations": {
         "ja": {
@@ -2081,6 +2221,96 @@
         }
       }
     },
+    "Rotate": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回転"
+          }
+        }
+      }
+    },
+    "Rotate %@°": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回転 %@°"
+          }
+        }
+      }
+    },
+    "Rotate 1° Clockwise": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右に 1° 回す"
+          }
+        }
+      }
+    },
+    "Rotate 1° Counterclockwise": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左に 1° 回す"
+          }
+        }
+      }
+    },
+    "Rotate 90° Clockwise": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右に 90° 回す"
+          }
+        }
+      }
+    },
+    "Rotate 90° Counterclockwise": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左に 90° 回す"
+          }
+        }
+      }
+    },
+    "Rotate 90° Left": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左に 90° 回転"
+          }
+        }
+      }
+    },
+    "Rotate 90° Right": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右に 90° 回転"
+          }
+        }
+      }
+    },
+    "Rotate Surface": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面を回転"
+          }
+        }
+      }
+    },
     "Rows: %lld": {
       "localizations": {
         "ja": {
@@ -2131,12 +2361,12 @@
         }
       }
     },
-    "Save the current layout as a scene with +, then recall it with the number keys.": {
+    "Save the current layout as a scene with +, then recall it with the number keys. Right-click a scene to set a fade time.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "「+」でいまの状態をシーンとして保存し、数字キーで呼び出せます。"
+            "value": "「+」でいまの状態をシーンとして保存し、数字キーで呼び出せます。右クリックでフェード時間を設定できます。"
           }
         }
       }
@@ -2147,6 +2377,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "先に書類を保存してください"
+          }
+        }
+      }
+    },
+    "Scale": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拡大 / 縮小"
+          }
+        }
+      }
+    },
+    "Scale %lld%%": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拡大 / 縮小 %lld%%"
+          }
+        }
+      }
+    },
+    "Scale Surface": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面を拡大 / 縮小"
           }
         }
       }

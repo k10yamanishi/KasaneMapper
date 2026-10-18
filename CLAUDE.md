@@ -39,6 +39,7 @@ xcodegen generate             # project.yml を変えたら / ファイルを追
 - `~/Documents` は iCloud 同期なので、プロジェクトは `~/Developer` に置いてある。
 - AppleScript の `quit` は未保存の書類を黙って保存するので使わない。終了は ⌘Q か `pkill -x "Kasane Mapper"`。
 - SwiftUI のスライダーやドラッグ並べ替えは合成入力では動かない。自動操作で確認するときはメニュー経由か、値を書いた書類を開く。
+- 出力ペインのドラッグ (四隅、回転 / 拡縮のつまみ、マスクの点) を自動で確かめるときは、Debug ビルドに入っている `App/Debug/DebugEventInjector.swift` へ `scripts/inject-events.swift "down x y; drag x y; up x y"` で操作を送る (座標はウィンドウ左上原点のポイント)。アプリを前面に出さずに済む。外から CGEvent を送っても背面のアプリには届かない。
 - `MTKView` を常時描画 (`isPaused = false`) にしない。drawable 待ちでメインスレッドが止まって操作が重くなる。ライブ素材の再描画は `MappingState` の `FrameClock` が `hasNewFrame` を見て頼む (`docs/PLAN.md` 8.6)。
 - 右のインスペクタは `NSSplitViewItem(sidebarWithViewController:)` で置いている (macOS 26 で左のサイドバーと同じ角丸のカードにするため)。標準の `toggleInspector:` は inspector 扱いの項目を探して無効になるので、パネルの開閉は `MainWindowController.toggleSidebarPanel / toggleInspectorPanel` と自前のツールバー項目で行う。
 - 書類は macOS 標準のタブにまとめない (`MainWindowController` の `tabbingMode = .disallowed`)。出力ペインの見出しのタブ (出力の切り替え) と紛らわしいため。

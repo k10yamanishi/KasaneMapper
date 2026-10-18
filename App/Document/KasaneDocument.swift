@@ -432,6 +432,41 @@ final class KasaneDocument: NSDocument {
         state.addSurface()
     }
 
+    /// 追加できる面の形。サイドバーの「+」とメニューで共通。
+    enum SurfaceShapeChoice: String, CaseIterable {
+        case rectangle, triangle, circle, hexagon, polygon, curve
+
+        var title: String {
+            switch self {
+            case .rectangle: return L("Rectangle")
+            case .triangle: return L("Triangle")
+            case .circle: return L("Circle")
+            case .hexagon: return L("Hexagon")
+            case .polygon: return L("Polygon (Drag Points)")
+            case .curve: return L("Curve (Drag Points)")
+            }
+        }
+
+        @MainActor
+        func add(to state: MappingState) {
+            switch self {
+            case .rectangle: state.addSurface()
+            case .triangle: state.addSurface(clipShape: .triangle)
+            case .circle: state.addSurface(clipShape: .ellipse)
+            case .hexagon: state.addSurface(clipShape: .hexagon)
+            // 点を動かして自由な形にする (輪郭は面の最初のマスク)
+            case .polygon: state.addSurface(outline: .regularPolygon(sides: 5))
+            case .curve: state.addSurface(outline: .regularPolygon(sides: 6, isSmooth: true))
+            }
+        }
+    }
+
+    /// サーフェス > 図形を追加。representedObject に SurfaceShapeChoice の rawValue。
+    @objc func addShapedSurface(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let shape = SurfaceShapeChoice(rawValue: raw) else { return }
+        shape.add(to: state)
+    }
+
     @objc func deleteSurface(_ sender: Any?) {
         state.removeSelectedSurfaces()
     }
@@ -483,6 +518,15 @@ final class KasaneDocument: NSDocument {
     @objc func setBlendMode(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let mode = BlendMode(rawValue: raw) else { return }
         state.updateSelectedSurface(actionName: L("Change Blend Mode")) { $0.blendMode = mode }
+    }
+
+    /// サーフェス > 90° 回転。出力ペインの枠と同じ縦横比で回す。
+    @objc func rotateLeft(_ sender: Any?) {
+        state.rotateSelectedSurfaces(byDegrees: 90, aspect: outputManager.aspectRatio(of: state.editingOutputID))
+    }
+
+    @objc func rotateRight(_ sender: Any?) {
+        state.rotateSelectedSurfaces(byDegrees: -90, aspect: outputManager.aspectRatio(of: state.editingOutputID))
     }
 
     @objc func convertToMesh(_ sender: Any?) {
@@ -537,6 +581,8 @@ final class KasaneDocument: NSDocument {
             return selected != nil && state.surfaces.count > 1
         case #selector(duplicateSurface(_:)):
             return selected != nil
+        case #selector(rotateLeft(_:)), #selector(rotateRight(_:)):
+            return state.selectedSurfaces.contains { !$0.isLocked }
         case #selector(toggleLock(_:)):
             (item as? NSMenuItem)?.state = (selected?.isLocked ?? false) ? .on : .off
             return selected != nil

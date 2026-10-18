@@ -112,10 +112,14 @@ final class MappingState {
         self.scenes = scenes
     }
 
-    /// いまの面の状態をシーンとして保存する。
+    /// いまの面の状態をシーンとして保存する。フェード時間は直前のシーンに合わせる (一度決めれば以降も同じになる)。
     @discardableResult
     func captureScene(named name: String? = nil) -> Scene {
-        let scene = Scene(name: name ?? String(format: L("Scene %lld"), scenes.count + 1), capturing: surfaces)
+        let scene = Scene(
+            name: name ?? String(format: L("Scene %lld"), scenes.count + 1),
+            capturing: surfaces,
+            fadeDuration: scenes.last?.fadeDuration ?? 0
+        )
         insertScene(scene, at: scenes.count, actionName: L("Add Scene"))
         return scene
     }
@@ -135,6 +139,14 @@ final class MappingState {
         replaceScene(at: index, with: updated, actionName: L("Rename Scene"))
     }
 
+    /// シーンを呼び出すときのフェード時間 (秒)。
+    func setSceneFadeDuration(id: UUID, to duration: Double) {
+        guard let index = scenes.firstIndex(where: { $0.id == id }), scenes[index].fadeDuration != duration else { return }
+        var updated = scenes[index]
+        updated.fadeDuration = max(duration, 0)
+        replaceScene(at: index, with: updated, actionName: L("Change Fade Time"))
+    }
+
     func deleteScene(id: UUID) {
         guard let index = scenes.firstIndex(where: { $0.id == id }) else { return }
         let scene = scenes[index]
@@ -143,26 +155,113 @@ final class MappingState {
         }
         undoManager?.setActionName(L("Delete Scene"))
         scenes.remove(at: index)
+        if activeSceneID == id {
+            activeSceneID = nil
+        }
         onNonUndoableChange?()
         notifyObservers()
     }
 
-    /// シーンを適用する。面ごとの変更を 1 つの Undo にまとめる。
+    /// 最後に呼び出したシーン。サイドバーと Web リモコンで印を付ける。保存しない。
+    private(set) var activeSceneID: UUID?
+
+    /// フェード中のシーンの切り替え。
+    private struct SceneTransition {
+        var sceneID: UUID
+        /// 切り替え前の面 (Undo の戻り先)。
+        var start: [Surface]
+        var targets: [UUID: SceneSurfaceState]
+        var startTime: CFTimeInterval
+        var duration: Double
+    }
+
+    private var sceneTransition: SceneTransition?
+    private var sceneTimer: Timer?
+
+    /// シーンを適用する。フェード時間があれば、その秒数をかけて不透明度と形をなめらかに変える。
+    /// 面ごとの変更は 1 つの Undo にまとめる (フェードは終わったときに確定する)。
     func applyScene(id: UUID) {
         guard let scene = scenes.first(where: { $0.id == id }) else { return }
-        undoManager?.beginUndoGrouping()
+        // 前のフェードが途中なら、いまの状態で確定してから次へ
+        finishSceneTransition()
+        activeSceneID = scene.id
+        var targets: [UUID: SceneSurfaceState] = [:]
         for surface in surfaces {
-            guard let saved = scene.state(for: surface) else { continue }
-            var updated = surface
-            updated.isVisible = saved.isVisible
-            updated.opacity = saved.opacity
-            updated.shape = saved.shape
-            if updated != surface {
-                updateSurface(updated, undoingFrom: surface, actionName: L("Apply Scene"))
+            guard let saved = scene.state(for: surface), saved != SceneSurfaceState(surface) else { continue }
+            targets[surface.id] = saved
+        }
+        guard !targets.isEmpty else {
+            notifyObservers()
+            return
+        }
+        let start = surfaces.filter { targets[$0.id] != nil }
+        guard scene.fadeDuration > 0 else {
+            commitScene(from: start, targets: targets)
+            return
+        }
+        sceneTransition = SceneTransition(sceneID: scene.id, start: start, targets: targets, startTime: CACurrentMediaTime(), duration: scene.fadeDuration)
+        let timer = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.advanceSceneTransition() }
+        }
+        // メニューを開いている間やスライダーのドラッグ中も進める
+        RunLoop.main.add(timer, forMode: .common)
+        sceneTimer = timer
+        notifyObservers()
+    }
+
+    /// フェード中か。
+    var isFadingScene: Bool { sceneTransition != nil }
+
+    private func advanceSceneTransition() {
+        guard let transition = sceneTransition else { return }
+        let linear = (CACurrentMediaTime() - transition.startTime) / transition.duration
+        guard linear < 1 else {
+            finishSceneTransition(jumpToEnd: true)
+            return
+        }
+        // 始まりと終わりをゆっくりにする
+        let t = linear * linear * (3 - 2 * linear)
+        for start in transition.start {
+            guard let target = transition.targets[start.id], var surface = surface(id: start.id) else { continue }
+            let state = SceneSurfaceState(start).interpolated(to: target, t: t)
+            surface.isVisible = state.isVisible
+            surface.opacity = state.opacity
+            surface.shape = state.shape
+            store(surface)
+        }
+        // 確定ではないのでプレビューとして知らせる (SwiftUI は間引かれる)
+        notifyObservers(preview: true)
+    }
+
+    /// フェードを終える。`jumpToEnd` なら最後の状態にしてから、そうでなければいまの途中の状態で確定する。
+    private func finishSceneTransition(jumpToEnd: Bool = false) {
+        sceneTimer?.invalidate()
+        sceneTimer = nil
+        guard let transition = sceneTransition else { return }
+        sceneTransition = nil
+        if jumpToEnd {
+            commitScene(from: transition.start, targets: transition.targets)
+        } else {
+            performGrouped(actionName: L("Apply Scene")) {
+                for start in transition.start {
+                    guard let current = surface(id: start.id) else { continue }
+                    updateSurface(current, undoingFrom: start, actionName: L("Apply Scene"))
+                }
             }
         }
-        undoManager?.endUndoGrouping()
-        undoManager?.setActionName(L("Apply Scene"))
+    }
+
+    /// 切り替え前の面からシーンの状態へ確定し、1 つの Undo に載せる。
+    private func commitScene(from start: [Surface], targets: [UUID: SceneSurfaceState]) {
+        performGrouped(actionName: L("Apply Scene")) {
+            for original in start {
+                guard let target = targets[original.id], var updated = surface(id: original.id) else { continue }
+                updated.isVisible = target.isVisible
+                updated.opacity = target.opacity
+                updated.shape = target.shape
+                updateSurface(updated, undoingFrom: original, actionName: L("Apply Scene"))
+            }
+        }
     }
 
     private func insertScene(_ scene: Scene, at index: Int, actionName: String) {
@@ -470,8 +569,9 @@ final class MappingState {
         updateSurface(new, undoingFrom: old, actionName: actionName)
     }
 
+    /// - Parameter outline: 「多角形」「曲線」の面の輪郭。面の最初のマスク (内側だけ残す) として持ち、点はそのままドラッグで動かせる。
     @discardableResult
-    func addSurface(clipShape: ClipShape = .none) -> Surface {
+    func addSurface(clipShape: ClipShape = .none, outline: SurfaceMask? = nil) -> Surface {
         // 新しい面は必ずテストパターンから始める。素材を貼る前に位置合わせに入れる。
         // 出力のタブを選んでいれば、その出力の面になる (「すべて」ならどの出力にも載る)
         let surface = Surface(
@@ -479,6 +579,7 @@ final class MappingState {
             sourceID: testPatternSourceID ?? sources.first?.id,
             outputID: editingOutputID,
             shape: .quad(Self.defaultQuad),
+            masks: outline.map { [$0] } ?? [],
             clipShape: clipShape
         )
         insert(surface, at: surfaces.count, actionName: L("Add Surface"))
@@ -620,6 +721,35 @@ final class MappingState {
     func convertSelectedToQuad() {
         guard let surface = selectedSurface, case .mesh(let mesh) = surface.shape else { return }
         updateSelectedSurface(actionName: L("Convert to Quad")) { $0.shape = .quad(mesh.cornerQuad) }
+    }
+
+    /// 選択中の面 (ロック中は除く) の形を、まとめた外接矩形の中心を基準に変える。Undo は 1 つにまとめる。
+    func transformSelectedSurfaces(actionName: String, _ transform: (SurfaceShape, SIMD2<Double>) -> SurfaceShape) {
+        let targets = selectedSurfaces.filter { !$0.isLocked }
+        guard !targets.isEmpty else { return }
+        let center = ShapeTransform.center(of: targets.flatMap { $0.shape.allPoints })
+        performGrouped(actionName: actionName) {
+            for surface in targets {
+                var updated = surface
+                updated.shape = transform(surface.shape, center)
+                updateSurface(updated, undoingFrom: surface, actionName: actionName)
+            }
+        }
+    }
+
+    /// 選択中の面を回す (正で反時計回り)。`aspect` は出力の幅 / 高さ (縦横の比をそろえて回すため)。
+    func rotateSelectedSurfaces(byDegrees degrees: Double, aspect: Double) {
+        transformSelectedSurfaces(actionName: L("Rotate Surface")) { shape, center in
+            shape.rotated(by: degrees * .pi / 180, around: center, aspect: aspect)
+        }
+    }
+
+    /// 選択中の面を中心から拡大 / 縮小する。
+    func scaleSelectedSurfaces(by factor: Double) {
+        guard factor > 0 else { return }
+        transformSelectedSurfaces(actionName: L("Scale Surface")) { shape, center in
+            shape.scaled(by: SIMD2(factor, factor), around: center)
+        }
     }
 
     /// 選択中の面の形を既定の位置に戻す。メッシュなら分割数は保つ。
@@ -805,6 +935,9 @@ final class MappingState {
 
     func stopAllSources() {
         frameClock.stop()
+        sceneTimer?.invalidate()
+        sceneTimer = nil
+        sceneTransition = nil
         for source in runtimeSources.values {
             source.stop()
         }

@@ -201,6 +201,13 @@ struct InspectorView: View {
                                     state.updateSelectedSurface(actionName: L("Invert Mask")) { $0.masks[index].isInverted = value }
                                 }
                             ))
+                            Toggle("Curve", isOn: Binding(
+                                get: { mask.isSmooth },
+                                set: { value in
+                                    state.updateSelectedSurface(actionName: L("Change Mask Curve")) { $0.masks[index].isSmooth = value }
+                                }
+                            ))
+                            .help("Connect the points with a smooth curve instead of straight lines.")
                             SurfaceValueSlider(title: "Feather", state: state, surface: surface, keyPath: \.masks[index].feather, range: 0...0.2, neutral: 0, actionName: "Change Feather")
                         }
                         .padding(.vertical, 2)
@@ -208,7 +215,7 @@ struct InspectorView: View {
                     Button("Draw New Mask") {
                         state.beginNewMask()
                     }
-                    Text("Drag mask points in the output pane. Click an edge to add a point, double-click a point to remove it.")
+                    Text("Drag mask points in the output pane. Click an edge to add a point, double-click a point to remove it. Polygon and Curve surfaces use Mask 1 as their outline.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     if state.activeMaskIndex != nil {
@@ -287,6 +294,9 @@ struct InspectorView: View {
                             }
                         ))
                     }
+
+                    TransformButtons(state: state, aspect: observation.outputs.aspectRatio(of: state.editingOutputID))
+                        .disabled(state.selectedSurfaces.allSatisfy(\.isLocked))
 
                     Button("Reset Output Corners") {
                         state.resetSelectedShape()
@@ -502,6 +512,45 @@ private struct HandleCoordinateFields: View {
         guard point != handles[index] else { return }
         let actionName = { if case .mesh = surface.shape { return L("Move Mesh Point") } else { return L("Move Corner") } }()
         state.updateSelectedSurface(actionName: actionName) { $0.shape = SurfaceOutline.shape($0.shape, movingHandle: index, to: point) }
+    }
+}
+
+
+/// 選択中の面をまとめて回す / 拡縮するボタン。出力ペインのつまみと同じ中心 (選択の外接矩形の中心) を使う。
+private struct TransformButtons: View {
+    let state: MappingState
+    /// 出力ペインの枠の縦横比。
+    let aspect: Double
+
+    var body: some View {
+        LabeledContent("Rotate") {
+            HStack(spacing: 4) {
+                Button { state.rotateSelectedSurfaces(byDegrees: 90, aspect: aspect) } label: { Label("90°", systemImage: "rotate.left") }
+                    .help("Rotate 90° Counterclockwise")
+                Button { state.rotateSelectedSurfaces(byDegrees: 1, aspect: aspect) } label: { Label("1°", systemImage: "rotate.left") }
+                    .help("Rotate 1° Counterclockwise")
+                Button { state.rotateSelectedSurfaces(byDegrees: -1, aspect: aspect) } label: { Label("1°", systemImage: "rotate.right") }
+                    .help("Rotate 1° Clockwise")
+                Button { state.rotateSelectedSurfaces(byDegrees: -90, aspect: aspect) } label: { Label("90°", systemImage: "rotate.right") }
+                    .help("Rotate 90° Clockwise")
+            }
+            .labelStyle(.titleAndIcon)
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+        LabeledContent("Scale") {
+            HStack(spacing: 4) {
+                Button("−10%") { state.scaleSelectedSurfaces(by: 1 / 1.1) }
+                Button("−1%") { state.scaleSelectedSurfaces(by: 1 / 1.01) }
+                Button("+1%") { state.scaleSelectedSurfaces(by: 1.01) }
+                Button("+10%") { state.scaleSelectedSurfaces(by: 1.1) }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+        Text("In the output pane, drag the round knob to rotate and the square knob to scale. Hold Shift for steps.")
+            .font(.caption)
+            .foregroundStyle(.secondary)
     }
 }
 

@@ -10,7 +10,7 @@ public enum MaskRasterizer {
         var result = [Float](repeating: 1, count: size * size)
 
         for mask in masks where mask.isUsable {
-            var layer = fillPolygon(mask.points, size: size)
+            var layer = fillPolygon(mask.outline, size: size)
             let radius = Int((mask.feather * Double(size)).rounded())
             if radius > 0 {
                 layer = boxBlur(layer, size: size, radius: radius)

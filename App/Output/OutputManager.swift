@@ -100,6 +100,12 @@ final class OutputManager: NSObject {
         registered.values.first { $0.id == id }
     }
 
+    /// 出力ペインの枠と同じ縦横比 (幅 / 高さ)。出力が無い (「すべて」のタブ) なら 16:9。面を見た目どおりに回すために使う。
+    func aspectRatio(of outputID: UUID?) -> Double {
+        guard let output = outputID.flatMap({ output(id: $0) }), output.pixelWidth > 0, output.pixelHeight > 0 else { return 16.0 / 9.0 }
+        return Double(output.pixelWidth) / Double(output.pixelHeight)
+    }
+
     /// 登録済みの出力に対応するディスプレイがいまつながっているか。
     func isConnected(_ output: OutputDisplay) -> Bool {
         DisplayInfo.connected().contains { registered[$0.key]?.id == output.id }

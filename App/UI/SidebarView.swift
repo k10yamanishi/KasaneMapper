@@ -61,10 +61,10 @@ struct SidebarView: View {
                     Spacer()
                     // 形を選んで追加。四角以外は四隅の枠の中を図形で切り抜く
                     Menu {
-                        Button("Rectangle") { state.addSurface(clipShape: .none) }
-                        Button("Triangle") { state.addSurface(clipShape: .triangle) }
-                        Button("Circle") { state.addSurface(clipShape: .ellipse) }
-                        Button("Hexagon") { state.addSurface(clipShape: .hexagon) }
+                        ForEach(KasaneDocument.SurfaceShapeChoice.allCases, id: \.self) { shape in
+                            Button(shape.title) { shape.add(to: state) }
+                            if shape == .hexagon { Divider() }
+                        }
                     } label: {
                         Image(systemName: "plus")
                     }
@@ -77,11 +77,17 @@ struct SidebarView: View {
 
             Section {
                 ForEach(state.scenes) { scene in
-                    SceneRow(scene: scene, state: state, index: state.scenes.firstIndex(where: { $0.id == scene.id }) ?? 0, renamingID: $renamingID)
+                    SceneRow(
+                        scene: scene,
+                        state: state,
+                        index: state.scenes.firstIndex(where: { $0.id == scene.id }) ?? 0,
+                        isActive: state.activeSceneID == scene.id,
+                        renamingID: $renamingID
+                    )
                         .tag(scene.id)
                 }
                 if state.scenes.isEmpty {
-                    Text("Save the current layout as a scene with +, then recall it with the number keys.")
+                    Text("Save the current layout as a scene with +, then recall it with the number keys. Right-click a scene to set a fade time.")
                         .font(.caption)
                         .foregroundStyle(.tertiary)
                 }
@@ -407,12 +413,20 @@ private struct SceneRow: View {
     let scene: KasaneCore.Scene
     let state: MappingState
     let index: Int
+    /// 最後に呼び出したシーン (state は参照なので、変化が子に伝わるよう値で受け取る)。
+    let isActive: Bool
     @Binding var renamingID: UUID?
 
     @State private var draft = ""
     @FocusState private var isNameFocused: Bool
 
     private var isEditing: Bool { renamingID == scene.id }
+
+    static let fadeChoices: [Double] = [0.5, 1, 2, 3, 5, 10]
+
+    static func fadeLabel(_ seconds: Double) -> String {
+        String(format: L("%@ s"), seconds.formatted(.number.precision(.fractionLength(0...1))))
+    }
 
     var body: some View {
         HStack {
@@ -436,21 +450,38 @@ private struct SceneRow: View {
             } else {
                 Text(scene.name)
                     .lineLimit(1)
+                    .fontWeight(isActive ? .semibold : .regular)
             }
             Spacer()
+            if scene.fadeDuration > 0 {
+                Text(Self.fadeLabel(scene.fadeDuration))
+                    .font(.caption)
+                    .monospacedDigit()
+                    .foregroundStyle(.tertiary)
+                    .help("Fade time")
+            }
             Button {
                 state.applyScene(id: scene.id)
             } label: {
-                Image(systemName: "play.fill")
+                Image(systemName: isActive ? "play.circle.fill" : "play.fill")
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(isActive ? Color.accentColor : .secondary)
             .help("Apply Scene")
         }
         .contentShape(Rectangle())
         .contextMenu {
             Button("Apply Scene") { state.applyScene(id: scene.id) }
             Button("Update Scene with Current Layout") { state.recaptureScene(id: scene.id) }
+            Picker("Fade Time", selection: Binding(
+                get: { scene.fadeDuration },
+                set: { state.setSceneFadeDuration(id: scene.id, to: $0) }
+            )) {
+                Text("Cut (No Fade)").tag(0.0)
+                ForEach(Self.fadeChoices, id: \.self) { seconds in
+                    Text(Self.fadeLabel(seconds)).tag(seconds)
+                }
+            }
             Button("Rename") { renamingID = scene.id }
             Divider()
             Button("Delete Scene", role: .destructive) { state.deleteScene(id: scene.id) }
