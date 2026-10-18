@@ -33,11 +33,13 @@ final class PaneViewController: NSViewController {
         container.addSubview(header)
         container.addSubview(canvas)
 
+        // ウィンドウは中身がツールバーの下まで伸びる設定なので、見出しは safe area (ツールバーの下端) から置く
+        let safeTop = container.safeAreaLayoutGuide.topAnchor
         var constraints = [
             header.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 10),
-            header.centerYAnchor.constraint(equalTo: container.topAnchor, constant: 14),
+            header.centerYAnchor.constraint(equalTo: safeTop, constant: 14),
 
-            canvas.topAnchor.constraint(equalTo: container.topAnchor, constant: 28),
+            canvas.topAnchor.constraint(equalTo: safeTop, constant: 28),
             canvas.leadingAnchor.constraint(equalTo: container.leadingAnchor),
             canvas.trailingAnchor.constraint(equalTo: container.trailingAnchor),
             canvas.bottomAnchor.constraint(equalTo: container.bottomAnchor),

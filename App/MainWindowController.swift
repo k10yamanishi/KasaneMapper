@@ -28,7 +28,10 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
 
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1400, height: 800),
-            styleMask: [.titled, .closable, .miniaturizable, .resizable],
+            // 中身をツールバーの下まで伸ばす。macOS 27 はサイドバーのある分割ビューにツールバーの背景を「中身の上端」から置くので、
+            // 伸ばしていないとその背景がツールバーの 1 段下 (ペインの見出しとインスペクタの先頭) に重なって隠してしまう。
+            // 各ペインは safe area (ツールバーの下) から並べる
+            styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )

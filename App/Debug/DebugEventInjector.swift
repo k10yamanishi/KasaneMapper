@@ -67,6 +67,11 @@ enum DebugEventInjector {
                 case "key":
                     guard parts.count > 1 else { continue }
                     sendKey(parts[1], flags: modifiers(2), in: window)
+                case "dump":
+                    // ビューの階層と位置 (ウィンドウ左上原点)、safe area を書き出す。レイアウトの崩れを調べるため
+                    let path = parts.count > 1 ? parts[1] : NSTemporaryDirectory() + "kasane-views.txt"
+                    try? dumpViews(of: window).write(toFile: path, atomically: true, encoding: .utf8)
+                    continue
                 case "wait":
                     let seconds = parts.count > 1 ? Double(parts[1]) ?? 0.1 : 0.1
                     try? await Task.sleep(for: .seconds(seconds))
@@ -78,6 +83,26 @@ enum DebugEventInjector {
                 try? await Task.sleep(for: .milliseconds(16))
             }
         }
+    }
+
+    private static func dumpViews(of window: NSWindow) -> String {
+        var lines = ["window \(window.frame.size) contentLayoutRect \(window.contentLayoutRect)"]
+        func visit(_ view: NSView, depth: Int) {
+            guard depth < 14 else { return }
+            let frame = view.convert(view.bounds, to: nil)
+            let top = window.frame.height - frame.maxY
+            let insets = view.safeAreaInsets
+            var line = String(repeating: "  ", count: depth) + "\(type(of: view)) x=\(Int(frame.minX)) y=\(Int(top)) w=\(Int(frame.width)) h=\(Int(frame.height))"
+            if insets.top != 0 || insets.left != 0 || insets.right != 0 { line += " safe(t=\(insets.top) l=\(insets.left) r=\(insets.right))" }
+            if view.isHidden { line += " hidden" }
+            if let text = (view as? NSTextField)?.stringValue, !text.isEmpty { line += " \"\(text.prefix(30))\"" }
+            lines.append(line)
+            for subview in view.subviews { visit(subview, depth: depth + 1) }
+        }
+        if let frameView = window.contentView?.superview {
+            visit(frameView, depth: 0)
+        }
+        return lines.joined(separator: "\n")
     }
 
     private static func send(_ type: NSEvent.EventType, at point: NSPoint, flags: NSEvent.ModifierFlags, in window: NSWindow, clickCount: Int = 1) {
