@@ -13,6 +13,19 @@ enum SurfaceOutline {
         }
     }
 
+    /// 四隅 (0 左上、1 右上、2 右下、3 左下) にあたるハンドルの添字。メッシュなら四隅の制御点。範囲外なら nil。
+    static func cornerHandleIndex(of shape: SurfaceShape, corner: Int) -> Int? {
+        guard (0..<4).contains(corner) else { return nil }
+        switch shape {
+        case .quad:
+            return corner
+        case .mesh(let mesh):
+            let last = mesh.columns * mesh.rows - 1
+            let point = [0, mesh.columns - 1, last, last - (mesh.columns - 1)][corner]
+            return mesh.boundaryOnly ? mesh.boundaryIndices.firstIndex(of: point) : point
+        }
+    }
+
     /// ハンドルを 1 つ動かした形。「辺を曲げる」では内側の点を外周から決め直す。
     static func shape(_ shape: SurfaceShape, movingHandle index: Int, to point: SIMD2<Double>) -> SurfaceShape {
         switch shape {

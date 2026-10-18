@@ -106,6 +106,8 @@ final class OutputView: MTKView, MappingStateObserver {
         }
         if !surface.isLocked {
             overlay.handles = SurfaceOutline.handles(of: surface.shape)
+            // Web リモコンなどで選んだ角を白く (壁の前でどの角を動かすか分かるように)
+            overlay.highlightedHandle = state.validFocusedHandleIndex
         }
         return overlay
     }

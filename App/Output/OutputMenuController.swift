@@ -161,6 +161,7 @@ final class OutputMenuController: NSObject, NSMenuDelegate {
         let midiItem = NSMenuItem(title: L("Accept MIDI"), action: #selector(AppDelegate.toggleMIDI(_:)), keyEquivalent: "")
         midiItem.state = RemoteHub.shared.isMIDIEnabled ? .on : .off
         menu.addItem(midiItem)
+        menu.addItem(NSMenuItem(title: L("MIDI / OSC Mapping…"), action: #selector(AppDelegate.showRemoteMapping(_:)), keyEquivalent: ""))
         let webItem = NSMenuItem(title: L("Control from iPhone / iPad (Web Remote)…"), action: #selector(AppDelegate.toggleWebRemote(_:)), keyEquivalent: "")
         webItem.state = RemoteHub.shared.isWebRemoteEnabled ? .on : .off
         menu.addItem(webItem)

@@ -2,14 +2,13 @@ import CoreMIDI
 import Foundation
 
 /// MIDI の入力。つながっている全ての入力ポートから受け、メインスレッドで `onEvent` に渡す。
-/// 割り当ては固定 (docs/USAGE.md): ノート 60〜68 = シーン 1〜9、69 = ブラックアウト、70 = 位置合わせパターン、71 = 再生 / 一時停止、
-/// CC 7 (または 1) = 全出力の明るさ、プログラムチェンジ N = シーン N+1。
+/// 何をするかは `RemoteHub` の割り当て (RemoteMappingTable) で決める。チャンネルは 0〜15。
 @MainActor
 final class MIDIReceiver {
     enum Event: Sendable {
-        case noteOn(note: Int, velocity: Int)
-        case controlChange(controller: Int, value: Int)
-        case programChange(program: Int)
+        case noteOn(channel: Int, note: Int, velocity: Int)
+        case controlChange(channel: Int, controller: Int, value: Int)
+        case programChange(channel: Int, program: Int)
     }
 
     var onEvent: (@MainActor (Event) -> Void)?
@@ -19,25 +18,41 @@ final class MIDIReceiver {
 
     func start() throws {
         guard !isRunning else { return }
-        var status = MIDIClientCreateWithBlock("Kasane Mapper" as CFString, &client) { [weak self] notification in
-            // 機器の抜き差しで入力元をつなぎ直す
-            if notification.pointee.messageID == .msgSetupChanged {
-                Task { @MainActor in self?.connectAllSources() }
-            }
-        }
-        guard status == noErr else { throw MIDIError.status(status) }
-        status = MIDIInputPortCreateWithProtocol(client, "Input" as CFString, ._1_0, &port) { [weak self] eventList, _ in
-            let events = Self.parse(eventList)
-            guard !events.isEmpty else { return }
+        // CoreMIDI は受信と通知のブロックを自分のスレッドから呼ぶ。ここ (MainActor) で書いたクロージャは MainActor のものと
+        // みなされ、別スレッドから呼ばれた時点で Swift 6 の実行時チェックで落ちるので、ブロックは nonisolated な関数で作る
+        let deliver: @Sendable ([Event]) -> Void = { [weak self] events in
             Task { @MainActor in
                 for event in events {
                     self?.onEvent?(event)
                 }
             }
         }
+        let reconnect: @Sendable () -> Void = { [weak self] in
+            Task { @MainActor in self?.connectAllSources() }
+        }
+        var status = MIDIClientCreateWithBlock("Kasane Mapper" as CFString, &client, Self.makeNotifyBlock(reconnect))
+        guard status == noErr else { throw MIDIError.status(status) }
+        status = MIDIInputPortCreateWithProtocol(client, "Input" as CFString, ._1_0, &port, Self.makeReceiveBlock(deliver))
         guard status == noErr else { throw MIDIError.status(status) }
         isRunning = true
         connectAllSources()
+    }
+
+    /// 機器の抜き差しで入力元をつなぎ直す。
+    private nonisolated static func makeNotifyBlock(_ reconnect: @escaping @Sendable () -> Void) -> MIDINotifyBlock {
+        { notification in
+            if notification.pointee.messageID == .msgSetupChanged {
+                reconnect()
+            }
+        }
+    }
+
+    private nonisolated static func makeReceiveBlock(_ deliver: @escaping @Sendable ([Event]) -> Void) -> MIDIReceiveBlock {
+        { eventList, _ in
+            let events = parse(eventList)
+            guard !events.isEmpty else { return }
+            deliver(events)
+        }
     }
 
     func stop() {
@@ -70,12 +85,13 @@ final class MIDIReceiver {
                     let type = word >> 28
                     if type == 2 { // MIDI 1.0 channel voice
                         let status = Int((word >> 16) & 0xF0)
+                        let channel = Int((word >> 16) & 0x0F)
                         let data1 = Int((word >> 8) & 0x7F)
                         let data2 = Int(word & 0x7F)
                         switch status {
-                        case 0x90 where data2 > 0: events.append(.noteOn(note: data1, velocity: data2))
-                        case 0xB0: events.append(.controlChange(controller: data1, value: data2))
-                        case 0xC0: events.append(.programChange(program: data1))
+                        case 0x90 where data2 > 0: events.append(.noteOn(channel: channel, note: data1, velocity: data2))
+                        case 0xB0: events.append(.controlChange(channel: channel, controller: data1, value: data2))
+                        case 0xC0: events.append(.programChange(channel: channel, program: data1))
                         default: break
                         }
                         index += 1

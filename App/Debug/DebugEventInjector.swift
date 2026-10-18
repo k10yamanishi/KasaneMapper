@@ -126,4 +126,56 @@ enum DebugEventInjector {
         }
     }
 }
+
+/// 開発用: 起動引数 `-KasaneDebugScreen <builtin か、画面の名前の一部>` で、アプリのウィンドウ (出力ウィンドウ以外) をその画面に置き、
+/// 起動しても前面に出ないようにする。自動で確かめている間、もう一方の画面で別の作業を続けられるように。
+@MainActor
+enum DebugScreenPinning {
+    static var screenName: String? {
+        UserDefaults.standard.string(forKey: "KasaneDebugScreen")
+    }
+
+    /// 起動時に自分を前面に出してよいか。
+    static var allowsActivation: Bool { screenName == nil }
+
+    private static var placed: Set<ObjectIdentifier> = []
+
+    /// "builtin" は Mac 本体の画面 (画面の名前は言語で変わるので)。それ以外は名前の一部で探す。
+    private static func targetScreen(named name: String) -> NSScreen? {
+        if name.lowercased() == "builtin" {
+            return NSScreen.screens.first { screen in
+                (screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber).map { CGDisplayIsBuiltin($0.uint32Value) != 0 } ?? false
+            }
+        }
+        return NSScreen.screens.first { $0.localizedName.localizedCaseInsensitiveContains(name) }
+    }
+
+    static func install() {
+        guard screenName != nil else { return }
+        NotificationCenter.default.addObserver(forName: NSApplication.didUpdateNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { placeNewWindows() }
+        }
+        // 背面のままだとイベントが来ず didUpdate が出ないことがあるので、新しいウィンドウを定期的にも確かめる
+        let timer = Timer(timeInterval: 0.2, repeats: true) { _ in
+            MainActor.assumeIsolated { placeNewWindows() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    /// まだ置いていない表示中のウィンドウを、指定の画面の中央へ移す (一度だけ。そのあとは動かさない)。
+    private static func placeNewWindows() {
+        guard let name = screenName, let screen = targetScreen(named: name) else { return }
+        for window in NSApp.windows where window.isVisible && !(window is OutputWindow) && !placed.contains(ObjectIdentifier(window)) {
+            placed.insert(ObjectIdentifier(window))
+            guard window.screen != screen else { continue }
+            let visible = screen.visibleFrame
+            var frame = window.frame
+            frame.size.width = min(frame.width, visible.width)
+            frame.size.height = min(frame.height, visible.height)
+            frame.origin.x = visible.midX - frame.width / 2
+            frame.origin.y = visible.midY - frame.height / 2
+            window.setFrame(frame, display: true, animate: false)
+        }
+    }
+}
 #endif

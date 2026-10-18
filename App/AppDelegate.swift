@@ -43,11 +43,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        #if DEBUG
-        DebugEventInjector.install()
-        #endif
         RemoteHub.shared.apply()
         NSApp.setActivationPolicy(.regular)
+        #if DEBUG
+        DebugEventInjector.install()
+        DebugScreenPinning.install()
+        guard DebugScreenPinning.allowsActivation else { return }
+        #endif
         NSApp.activate(ignoringOtherApps: true)
     }
 
@@ -348,6 +350,11 @@ extension AppDelegate: NSMenuItemValidation {
         }
     }
 
+    /// 出力 > MIDI / OSC の割り当て…
+    @objc func showRemoteMapping(_ sender: Any?) {
+        RemoteMappingWindowController.shared.show()
+    }
+
     /// 出力 > iPhone / iPad から操作。オンにして URL を案内する。
     @objc func toggleWebRemote(_ sender: Any?) {
         let hub = RemoteHub.shared
@@ -366,7 +373,7 @@ extension AppDelegate: NSMenuItemValidation {
             let urls = hub.webRemoteURLs
             alert.informativeText = urls.isEmpty
                 ? L("Connect this Mac to Wi-Fi or Ethernet, then open the address shown here on the iPhone or iPad.")
-                : String(format: L("On an iPhone or iPad on the same Wi-Fi, open:\n%@\n\nScenes, blackout, the alignment pattern, play / pause and brightness can be controlled from there. Turn it off from the same menu when done."), urls.joined(separator: "\n"))
+                : String(format: L("On an iPhone or iPad on the same Wi-Fi, open:\n%@\n\nScenes, blackout, the alignment pattern, play / pause and brightness can be controlled from there, and the corners can be nudged while standing at the wall. Turn it off from the same menu when done."), urls.joined(separator: "\n"))
         }
         alert.runModal()
     }

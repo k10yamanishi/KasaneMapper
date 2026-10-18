@@ -1,6 +1,46 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    " · ch %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " · ch %lld"
+          }
+        }
+      }
+    },
+    "%@ Brightness": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の明るさ"
+          }
+        }
+      }
+    },
+    "%@ Opacity": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の不透明度"
+          }
+        }
+      }
+    },
+    "%@ Visible": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の表示"
+          }
+        }
+      }
+    },
     "%@ copy": {
       "localizations": {
         "ja": {
@@ -291,6 +331,16 @@
         }
       }
     },
+    "Assign the next MIDI key / knob or OSC message to this item": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次に届いた MIDI のキー / つまみ、または OSC をこの項目に割り当てます"
+          }
+        }
+      }
+    },
     "Assign to Output": {
       "localizations": {
         "ja": {
@@ -411,6 +461,16 @@
         }
       }
     },
+    "Brightness (All Outputs)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明るさ (すべての出力)"
+          }
+        }
+      }
+    },
     "Bring Forward": {
       "localizations": {
         "ja": {
@@ -427,6 +487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "内蔵の素材"
+          }
+        }
+      }
+    },
+    "CC %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CC %lld"
           }
         }
       }
@@ -1341,6 +1411,26 @@
         }
       }
     },
+    "Last received: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最後に受けたもの: %@"
+          }
+        }
+      }
+    },
+    "Learn": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ラーン"
+          }
+        }
+      }
+    },
     "Left": {
       "localizations": {
         "ja": {
@@ -1387,6 +1477,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "ロック"
+          }
+        }
+      }
+    },
+    "MIDI / OSC Mapping": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MIDI / OSC の割り当て"
+          }
+        }
+      }
+    },
+    "MIDI / OSC Mapping…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MIDI / OSC の割り当て…"
           }
         }
       }
@@ -1631,6 +1741,16 @@
         }
       }
     },
+    "No Document Open": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書類が開いていません"
+          }
+        }
+      }
+    },
     "No Source": {
       "localizations": {
         "ja": {
@@ -1687,6 +1807,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "見つかりません"
+          }
+        }
+      }
+    },
+    "Note %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ノート %lld"
+          }
+        }
+      }
+    },
+    "Nothing received yet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだ何も届いていません"
           }
         }
       }
@@ -1761,12 +1901,12 @@
         }
       }
     },
-    "On an iPhone or iPad on the same Wi-Fi, open:\n%@\n\nScenes, blackout, the alignment pattern, play / pause and brightness can be controlled from there. Turn it off from the same menu when done.": {
+    "On an iPhone or iPad on the same Wi-Fi, open:\n%@\n\nScenes, blackout, the alignment pattern, play / pause and brightness can be controlled from there, and the corners can be nudged while standing at the wall. Turn it off from the same menu when done.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "同じ Wi-Fi の iPhone / iPad で次を開いてください:\n%@\n\nシーン、ブラックアウト、位置合わせパターン、再生 / 一時停止、明るさを操作できます。終わったら同じメニューでオフにしてください。"
+            "value": "同じ Wi-Fi の iPhone / iPad で次を開いてください:\n%@\n\nシーン、ブラックアウト、位置合わせパターン、再生 / 一時停止、明るさを操作でき、壁の前で四隅を少しずつ動かすこともできます。終わったら同じメニューでオフにしてください。"
           }
         }
       }
@@ -1951,12 +2091,32 @@
         }
       }
     },
+    "Press Learn on an item, then press a key or move a knob on the MIDI controller, or send an OSC message (for example from TouchOSC). The address under each item can also be sent over OSC as is.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "項目の「ラーン」を押してから、MIDI 機器のキーを押すかつまみを動かすか、OSC (TouchOSC など) を送ると割り当たります。各項目の下の住所は、そのまま OSC で送っても効きます。"
+          }
+        }
+      }
+    },
     "Previous Point": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "前の頂点"
+          }
+        }
+      }
+    },
+    "Program %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プログラム %lld"
           }
         }
       }
@@ -2057,6 +2217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ を書類から外す"
+          }
+        }
+      }
+    },
+    "Remove Assignment": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "割り当てを外す"
           }
         }
       }
@@ -2187,6 +2357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "出力の四隅をリセット"
+          }
+        }
+      }
+    },
+    "Reset to Default MIDI Layout": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MIDI の割り当てを最初に戻す"
           }
         }
       }
@@ -2476,7 +2656,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "表示"
+            "value": "本番"
           }
         }
       }
