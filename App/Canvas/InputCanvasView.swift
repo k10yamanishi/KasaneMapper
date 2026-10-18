@@ -18,6 +18,15 @@ final class InputCanvasView: MTKView, MappingStateObserver {
     /// 素材を収めた矩形の頂点バッファ。サイズが変わったときだけ作り直す。
     private var fitGeometry: SurfaceGeometry?
 
+    /// 動画や画像のファイルがドロップされたときに呼ばれる (選択中の面に貼る)。
+    var onOpenMedia: (@MainActor (URL) -> Void)?
+    /// 素材をドラッグして、この上に来ている間は true (枠を白く出す)。
+    private var isDropTargeted = false {
+        didSet {
+            if oldValue != isDropTargeted { needsDisplay = true }
+        }
+    }
+
     /// ハンドルの当たり判定半径 (ポイント)。
     private let hitRadius: CGFloat = 14
     /// 素材の周囲に空ける余白 (NDC の比率)。
@@ -32,6 +41,7 @@ final class InputCanvasView: MTKView, MappingStateObserver {
         clearColor = MTLClearColor(red: 0.07, green: 0.07, blue: 0.08, alpha: 1)
         isPaused = true
         enableSetNeedsDisplay = true
+        registerForDraggedTypes(CanvasDrop.types)
 
         let tracking = NSTrackingArea(
             rect: .zero,
@@ -56,8 +66,12 @@ final class InputCanvasView: MTKView, MappingStateObserver {
     // MARK: - Drawing
 
     override func draw(_ dirtyRect: NSRect) {
+        // 素材を落とせるときは、ペインの縁を白い枠で囲む
+        let dropFrame: [SIMD2<Double>]? = isDropTargeted ? [[-0.98, 0.98], [0.98, 0.98], [0.98, -0.98], [-0.98, -0.98]] : nil
         guard let surface = state.selectedSurface, let texture = state.texture(for: surface) else {
-            renderer.draw(items: [], overlay: nil, in: self)
+            var overlay = OverlaySpec()
+            overlay.dropTarget = dropFrame
+            renderer.draw(items: [], overlay: overlay, in: self)
             return
         }
 
@@ -74,6 +88,7 @@ final class InputCanvasView: MTKView, MappingStateObserver {
         overlay.outlines = [(crop.corners, true)]
         overlay.handles = crop.corners
         overlay.highlightedHandle = draggingCorner ?? hoveredCorner
+        overlay.dropTarget = dropFrame
 
         renderer.draw(items: [item], overlay: overlay, in: self)
     }
@@ -156,6 +171,7 @@ final class InputCanvasView: MTKView, MappingStateObserver {
     }
 
     private func updateCursor(at point: CGPoint) {
+        guard !CanvasEdge.isNearSide(point, in: bounds) else { return }
         if hoveredCorner != nil {
             NSCursor.crosshair.set()
         } else if let crop = currentCropNDC, crop.contains(ndc(from: point)) {
@@ -180,7 +196,10 @@ final class InputCanvasView: MTKView, MappingStateObserver {
             hoveredCorner = nil
             needsDisplay = true
         }
-        NSCursor.arrow.set()
+        // 左右へ出たときは区切り線のカーソルに任せる
+        if !CanvasEdge.isNearSide(convert(event.locationInWindow, from: nil), in: bounds) {
+            NSCursor.arrow.set()
+        }
     }
 
     override func keyDown(with event: NSEvent) {
@@ -301,5 +320,42 @@ final class InputCanvasView: MTKView, MappingStateObserver {
             }
         }
         return best?.index
+    }
+
+    // MARK: - Drag & Drop (サイドバーの素材、Finder のファイル)
+
+    /// 素材は選択中の面に貼る。面を選んでいなければ受けない。
+    private func dropOperation(for info: NSDraggingInfo) -> NSDragOperation {
+        guard state.selectedSurface != nil else { return [] }
+        if CanvasDrop.sourceID(from: info, in: state) != nil { return .copy }
+        return CanvasDrop.mediaURLs(from: info).isEmpty ? [] : .copy
+    }
+
+    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
+        let operation = dropOperation(for: sender)
+        isDropTargeted = !operation.isEmpty
+        return operation
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        draggingEntered(sender)
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        isDropTargeted = false
+    }
+
+    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
+        isDropTargeted = false
+        guard state.selectedSurface != nil else { return false }
+        if let id = CanvasDrop.sourceID(from: sender, in: state) {
+            state.assignSource(id, toSelectedSurface: ())
+            return true
+        }
+        let urls = CanvasDrop.mediaURLs(from: sender)
+        for url in urls {
+            onOpenMedia?(url)
+        }
+        return !urls.isEmpty
     }
 }

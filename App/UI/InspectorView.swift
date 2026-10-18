@@ -268,8 +268,7 @@ struct InspectorView: View {
                         Text("Curved Edges").tag(1)
                         Text("Mesh").tag(2)
                     }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
+                    // ポップアップにする。セグメント表示は横に広く、欄の幅 (250pt) に収まらない
 
                     if case .mesh(let mesh) = surface.shape {
                         Stepper("Columns: \(mesh.columns)", value: Binding(

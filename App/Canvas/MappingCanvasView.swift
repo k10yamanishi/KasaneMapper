@@ -35,8 +35,14 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
     private var maskDragStart: CGPoint = .zero
     private var lastMaskParam: SIMD2<Double> = .zero
 
-    /// 動画や画像のファイルがドロップされたときに呼ばれる。
+    /// 動画や画像のファイルがドロップされたときに呼ばれる (選択中の面に貼る)。
     var onOpenMedia: (@MainActor (URL) -> Void)?
+    /// 素材をドラッグしてきたときに、落とすと貼られる面 (カーソルの下の面)。
+    private var dropTargetSurfaceID: UUID? {
+        didSet {
+            if oldValue != dropTargetSurfaceID { needsDisplay = true }
+        }
+    }
     /// 初回ガイド。新規書類で、最初のドラッグかクリックまで出す。
     var showsGuide = false {
         didSet {
@@ -154,7 +160,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         // 必要なときだけ描く。ライブ素材のフレームは MappingState のクロックが needsDisplay で知らせる
         isPaused = true
         enableSetNeedsDisplay = true
-        registerForDraggedTypes([.fileURL])
+        registerForDraggedTypes(CanvasDrop.types)
 
         let tracking = NSTrackingArea(
             rect: .zero,
@@ -227,6 +233,9 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         overlay.snapGuides = snapGuides
         if let gizmo = gizmo() {
             overlay.gizmo = gizmoPaths(gizmo)
+        }
+        if let id = dropTargetSurfaceID, let target = state.surface(id: id) {
+            overlay.dropTarget = outline(for: target).map(toStage)
         }
         if state.showsAlignmentPattern {
             let t = (state.alignmentPhase / 4).truncatingRemainder(dividingBy: 1)
@@ -1129,7 +1138,9 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
                 hoveredMaskPoint = index
                 needsDisplay = true
             }
-            NSCursor.crosshair.set()
+            if !CanvasEdge.isNearSide(point, in: bounds) {
+                NSCursor.crosshair.set()
+            }
             return
         }
         let locked = state.selectedSurface?.isLocked == true
@@ -1164,11 +1175,15 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             hoveredKnob = nil
             needsDisplay = true
         }
-        NSCursor.arrow.set()
+        // 左右へ出たときは区切り線のカーソルに任せる
+        if !CanvasEdge.isNearSide(convert(event.locationInWindow, from: nil), in: bounds) {
+            NSCursor.arrow.set()
+        }
     }
 
     /// ハンドルの上では十字、面の内側では手のひら、それ以外は矢印。
     private func updateCursor(at point: CGPoint) {
+        guard !CanvasEdge.isNearSide(point, in: bounds) else { return }
         if hoveredHandle != nil || hoveredMaskRef != nil || hoveredKnob != nil {
             NSCursor.crosshair.set()
         } else if let surface = state.selectedSurface, !surface.isLocked, shapeContains(surface, fromStage(ndc(from: point))) {
@@ -1281,25 +1296,56 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
 
     // MARK: - Drag & Drop
 
+    /// カーソルの下の面 (手前を優先)。
+    private func surface(at info: NSDraggingInfo) -> Surface? {
+        let point = fromStage(ndc(from: convert(info.draggingLocation, from: nil)))
+        return visibleSurfaces.reversed().first { shapeContains($0, point) }
+    }
+
+    /// サイドバーの素材はカーソルの下の面に貼る (面の外では受けない)。
+    /// ファイルはカーソルの下の面に、面の外なら選択中の面に読み込む。
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
-        mediaURLs(from: sender).isEmpty ? [] : .copy
+        let target = surface(at: sender)
+        if CanvasDrop.sourceID(from: sender, in: state) != nil {
+            dropTargetSurfaceID = target?.id
+            return target == nil ? [] : .copy
+        }
+        guard !CanvasDrop.mediaURLs(from: sender).isEmpty else {
+            dropTargetSurfaceID = nil
+            return []
+        }
+        dropTargetSurfaceID = target?.id ?? state.selectedSurfaceID
+        return .copy
+    }
+
+    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
+        draggingEntered(sender)
+    }
+
+    override func draggingExited(_ sender: NSDraggingInfo?) {
+        dropTargetSurfaceID = nil
     }
 
     override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
-        let urls = mediaURLs(from: sender)
+        defer { dropTargetSurfaceID = nil }
+        let target = surface(at: sender)
+        if let id = CanvasDrop.sourceID(from: sender, in: state) {
+            guard var surface = target else { return false }
+            let original = surface
+            surface.sourceID = id
+            state.updateSurface(surface, undoingFrom: original, actionName: L("Change Source"))
+            state.select(surface.id)
+            return true
+        }
+        let urls = CanvasDrop.mediaURLs(from: sender)
         guard !urls.isEmpty else { return false }
+        if let target {
+            state.select(target.id)
+        }
         for url in urls {
             onOpenMedia?(url)
         }
         return true
-    }
-
-    private func mediaURLs(from info: NSDraggingInfo) -> [URL] {
-        let options: [NSPasteboard.ReadingOptionKey: Any] = [
-            .urlReadingFileURLsOnly: true,
-            .urlReadingContentsConformToTypes: KasaneDocument.importableTypes.map(\.identifier),
-        ]
-        return info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: options) as? [URL] ?? []
     }
 
     // MARK: - Coordinate helpers

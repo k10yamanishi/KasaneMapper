@@ -127,6 +127,8 @@ struct OverlaySpec {
     var selectionRect: [SIMD2<Double>]?
     /// 選択中の面を回す / 拡縮するつまみ。
     var gizmo: [OverlayPath] = []
+    /// ドラッグしている素材の落とし先 (閉じて白で描く)。
+    var dropTarget: [SIMD2<Double>]?
 }
 
 /// サーフェス群をテクスチャ付きで透視ワープ描画し、必要ならアウトラインとハンドルを重ねる。
@@ -389,6 +391,13 @@ final class QuadRenderer {
         // スナップのガイド
         for guide in overlay.snapGuides where guide.count >= 2 {
             let strip = guide.map { OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.snapColor) }
+            encoder.setVertexArray(strip, index: 0)
+            encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: strip.count)
+        }
+
+        // 素材の落とし先
+        if let target = overlay.dropTarget, target.count >= 2 {
+            let strip = (target + [target[0]]).map { OverlayVertex(position: SIMD2(Float($0.x), Float($0.y)), color: Self.highlightColor) }
             encoder.setVertexArray(strip, index: 0)
             encoder.drawPrimitives(type: .lineStrip, vertexStart: 0, vertexCount: strip.count)
         }

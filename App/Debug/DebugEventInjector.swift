@@ -14,6 +14,8 @@ import AppKit
 ///     key 文字 [shift|cmd|alt]      キーを押す (return / escape / tab / delete / left / right / up / down も可)
 ///     scroll x y 量                 カーソルの下をスクロールする (正で下へ、ピクセル)
 ///     dump [パス]                   ビューの位置と safe area を書き出す
+///     hit x y [パス]                その位置でクリックを受ける部品の名前を書き足す
+///     dropsource 番号 x y           素材の一覧の その番号の素材を、その位置に落としたことにする
 ///     wait 秒
 ///
 /// 命令は ";" で区切る。例: `down 665 208; drag 700 220; drag 760 245; up 760 245`
@@ -81,6 +83,40 @@ enum DebugEventInjector {
                             target.scrollWheel(with: event)
                         }
                     }
+                case "dropsource":
+                    // dropsource 素材の番号 x y: サイドバーの素材をその位置に落としたことにする (受け取る側の確認用。ドラッグそのものは再現しない)
+                    guard parts.count > 3, let index = Int(parts[1]),
+                          let document = window.windowController?.document as? KasaneDocument,
+                          document.state.sources.indices.contains(index)
+                    else { continue }
+                    let location = NSPoint(x: Double(parts[2]) ?? 0, y: height - (Double(parts[3]) ?? 0))
+                    let pasteboard = NSPasteboard(name: NSPasteboard.Name("kasane-debug-drop"))
+                    pasteboard.clearContents()
+                    pasteboard.setString(document.state.sources[index].id.uuidString, forType: .string)
+                    let info = DebugDraggingInfo(pasteboard: pasteboard, location: location, window: window)
+                    let frameView = window.contentView?.superview
+                    if let target = frameView?.hitTest(frameView?.convert(location, from: nil) ?? location) {
+                        let operation = target.draggingEntered(info)
+                        if !operation.isEmpty {
+                            _ = target.performDragOperation(info)
+                        }
+                    }
+                    continue
+                case "hit":
+                    // hit x y [パス]: その位置でクリックを受ける部品の名前を書き出す (区切り線の当たり判定の確認用)
+                    let location = point(1)
+                    let path = parts.count > 3 ? parts[3] : NSTemporaryDirectory() + "kasane-hit.txt"
+                    let frameView = window.contentView?.superview
+                    let hit = frameView?.hitTest(frameView?.convert(location, from: nil) ?? location)
+                    let line = "\(parts[1]) \(parts[2]) -> \(hit.map { String(describing: type(of: $0)) } ?? "nil")\n"
+                    if let handle = FileHandle(forWritingAtPath: path) {
+                        handle.seekToEndOfFile()
+                        handle.write(Data(line.utf8))
+                        try? handle.close()
+                    } else {
+                        try? line.write(toFile: path, atomically: true, encoding: .utf8)
+                    }
+                    continue
                 case "dump":
                     // ビューの階層と位置 (ウィンドウ左上原点)、safe area を書き出す。レイアウトの崩れを調べるため
                     let path = parts.count > 1 ? parts[1] : NSTemporaryDirectory() + "kasane-views.txt"
@@ -135,7 +171,8 @@ enum DebugEventInjector {
             // 移動はウィンドウがキーでないと配られないので、カーソルの下のビューへ直接渡す
             window.contentView?.hitTest(window.contentView?.convert(point, from: nil) ?? point)?.mouseMoved(with: event)
         } else {
-            window.sendEvent(event)
+            // イベントの列に入れる。区切り線のドラッグのように、押したあと自分でイベントを待つ部品にも届くように
+            NSApp.postEvent(event, atStart: false)
         }
     }
 
@@ -217,5 +254,34 @@ enum DebugScreenPinning {
             window.setFrame(frame, display: true, animate: false)
         }
     }
+}
+
+/// `dropsource` で使う、ドロップの情報の代わり。
+final class DebugDraggingInfo: NSObject, NSDraggingInfo {
+    private let pasteboard: NSPasteboard
+    private let location: NSPoint
+    private weak var window: NSWindow?
+
+    init(pasteboard: NSPasteboard, location: NSPoint, window: NSWindow) {
+        self.pasteboard = pasteboard
+        self.location = location
+        self.window = window
+    }
+
+    var draggingDestinationWindow: NSWindow? { window }
+    var draggingSourceOperationMask: NSDragOperation { .copy }
+    var draggingLocation: NSPoint { location }
+    var draggedImageLocation: NSPoint { location }
+    var draggedImage: NSImage? { nil }
+    var draggingPasteboard: NSPasteboard { pasteboard }
+    var draggingSource: Any? { nil }
+    var draggingSequenceNumber: Int { 1 }
+    func slideDraggedImage(to screenPoint: NSPoint) {}
+    var draggingFormation: NSDraggingFormation = .default
+    var animatesToDestination: Bool = false
+    var numberOfValidItemsForDrop: Int = 1
+    func enumerateDraggingItems(options enumOpts: NSDraggingItemEnumerationOptions = [], for view: NSView?, classes classArray: [AnyClass], searchOptions: [NSPasteboard.ReadingOptionKey: Any] = [:], using block: (NSDraggingItem, Int, UnsafeMutablePointer<ObjCBool>) -> Void) {}
+    var springLoadingHighlight: NSSpringLoadingHighlight { .none }
+    func resetSpringLoading() {}
 }
 #endif

@@ -54,6 +54,9 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         outputCanvas.onOpenMedia = { [weak document] url in
             document?.loadMedia(url: url)
         }
+        inputCanvas.onOpenMedia = { [weak document] url in
+            document?.loadMedia(url: url)
+        }
         outputCanvas.outputAspectRatio = { [weak self] in
             guard let self, let id = self.state.editingOutputID, let output = self.outputManager.output(id: id) else { return nil }
             return Double(output.pixelWidth) / Double(max(output.pixelHeight, 1))
@@ -79,7 +82,7 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
             outputCanvas?.needsDisplay = true
         }
 
-        let editorSplit = NSSplitViewController()
+        let editorSplit = WideDividerSplitViewController()
         editorSplit.splitView.isVertical = true
         editorSplit.splitView.dividerStyle = .thin
         let inputItem = NSSplitViewItem(viewController: PaneViewController(title: L("INPUT"), canvas: inputCanvas))
@@ -113,12 +116,13 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         let sidebar = NSHostingController(rootView: SidebarView(observation: observation))
         // インスペクタも「サイドバー」として置く。macOS 26 ではサイドバーだけが角丸で浮いたカードになるので、右側も同じ扱いにして左右を揃える
         let inspector = NSHostingController(rootView: InspectorView(observation: observation))
-        // SwiftUI からは最小の大きさだけを受け取る。理想の大きさまで伝えると、面の選択を外したとき (「選択されていません」の表示) にウィンドウが縦に縮む。
-        // 最小の大きさは伝えないと、中身が欄の幅より広いときにフォームが枠の外へはみ出す
-        sidebar.sizingOptions = [.minSize]
-        inspector.sizingOptions = [.minSize]
+        // SwiftUI の大きさをウィンドウに一切伝えない。理想の大きさを伝えると面の選択を外したときにウィンドウが縦に縮み、
+        // 最小の大きさを伝えると、ドラッグ中の描き直しで見積もりが変わるたびにウィンドウの幅が変わる。
+        // そのかわり、インスペクタの行は欄の既定の幅 (250pt) に収まる形にする (収まらないとフォームが欄の外へはみ出す)
+        sidebar.sizingOptions = []
+        inspector.sizingOptions = []
 
-        let root = NSSplitViewController()
+        let root = WideDividerSplitViewController()
         rootSplit = root
         let sidebarItem = NSSplitViewItem(sidebarWithViewController: sidebar)
         sidebarItem.minimumThickness = 200
@@ -382,5 +386,25 @@ extension MainWindowController: NSMenuItemValidation {
             item.state = (inputSplitItem?.isCollapsed ?? false) ? .off : .on
         }
         return true
+    }
+}
+
+/// 区切り線をつかみやすくした分割ビュー。
+///
+/// 入力 | 出力の線は細く (thin)、サイドバーとインスペクタとの境目は幅 0 なので、そのままだとつかめる範囲が数ピクセルしかない。
+/// 線の左右 5pt ずつまでドラッグできるようにする。キャンバスは縁 6pt ではカーソルを上書きしない (CanvasEdge)。
+@MainActor
+final class WideDividerSplitViewController: NSSplitViewController {
+    static let grabMargin: CGFloat = 5
+
+    override func splitView(_ splitView: NSSplitView, effectiveRect proposedEffectiveRect: NSRect, forDrawnRect drawnRect: NSRect, ofDividerAt dividerIndex: Int) -> NSRect {
+        let rect = super.splitView(splitView, effectiveRect: proposedEffectiveRect, forDrawnRect: drawnRect, ofDividerAt: dividerIndex)
+        let margin = Self.grabMargin
+        if splitView.isVertical {
+            let midX = drawnRect.midX
+            return rect.union(NSRect(x: midX - margin, y: drawnRect.minY, width: margin * 2, height: drawnRect.height))
+        }
+        let midY = drawnRect.midY
+        return rect.union(NSRect(x: drawnRect.minX, y: midY - margin, width: drawnRect.width, height: margin * 2))
     }
 }
