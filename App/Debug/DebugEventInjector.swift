@@ -17,6 +17,7 @@ import AppKit
 ///     hit x y [パス]                その位置でクリックを受ける部品の名前を書き足す
 ///     dropsource 番号 x y           素材の一覧の その番号の素材を、その位置に落としたことにする
 ///     menu 名前/名前                メニューの項目を押す (例: menu 素材/未使用の素材をすべて外す)
+///     target 題名の一部             以降の操作を、題名にその文字を含むウィンドウ (パネルなど) に送る。引数なしで書類のウィンドウへ戻す
 ///     wait 秒
 ///
 /// 命令は ";" で区切る。例: `down 665 208; drag 700 220; drag 760 245; up 760 245`
@@ -33,9 +34,10 @@ enum DebugEventInjector {
 
     private static func run(_ script: String) {
         // 一番手前の書類ウィンドウ
-        guard let window = NSApp.orderedWindows.first(where: { $0.windowController is MainWindowController && $0.isVisible }) else { return }
+        guard let documentWindow = NSApp.orderedWindows.first(where: { $0.windowController is MainWindowController && $0.isVisible }) else { return }
         let commands = script.split(separator: ";").map { $0.split(separator: " ").map(String.init) }
-        let height = window.frame.height
+        var window = documentWindow
+        var height = window.frame.height
         Task { @MainActor in
             var flags: NSEvent.ModifierFlags = []
             for parts in commands where !parts.isEmpty {
@@ -122,6 +124,12 @@ enum DebugEventInjector {
                     // ビューの階層と位置 (ウィンドウ左上原点)、safe area を書き出す。レイアウトの崩れを調べるため
                     let path = parts.count > 1 ? parts[1] : NSTemporaryDirectory() + "kasane-views.txt"
                     try? dumpViews(of: window).write(toFile: path, atomically: true, encoding: .utf8)
+                    continue
+                case "target":
+                    // target プリセット: 以降の操作を、題名にその文字を含むウィンドウ (パネルなど) に送る。引数なしで書類のウィンドウに戻す
+                    let title = parts.dropFirst().joined(separator: " ")
+                    window = title.isEmpty ? documentWindow : NSApp.windows.first { $0.isVisible && $0.title.contains(title) } ?? documentWindow
+                    height = window.frame.height
                     continue
                 case "menu":
                     // menu 素材/未使用の素材をすべて外す: メニューの項目を、表示されている名前の並びで押す

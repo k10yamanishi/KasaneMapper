@@ -184,6 +184,14 @@ import Metal
         #expect(try ISFShader(source: trails).presetGroup == .effect)
     }
 
+    /// 同梱のプリセットごとに見本の絵 (Fixtures/Shaders/Thumbnails/<名前>.jpg) があるか。足したら scripts/render-preset-thumbnails.sh で描く。
+    @Test func bundledPresetsHaveThumbnails() throws {
+        let folder = Self.repositoryRoot.appendingPathComponent("Fixtures/Shaders/Thumbnails")
+        for (name, _) in try Self.bundledPresets() {
+            #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(name + ".jpg").path), "\(name)")
+        }
+    }
+
     /// 同梱のプリセットの名前、説明、入力のラベルと選択肢に、App/Shaders.xcstrings の日本語訳があるか。
     @Test func bundledPresetsAreTranslated() throws {
         let catalogURL = Self.repositoryRoot.appendingPathComponent("App/Shaders.xcstrings")

@@ -328,26 +328,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// 素材 > プリセット映像。同梱の .fs を「ジェネレーター / テストパターン / エフェクト」に分け、名前の順に並べる。
+    /// 各項目に小さな見本の絵を付け、説明はツールチップに出す。先頭に、見本を並べたウィンドウを開く項目を置く。
     private static func makeShaderPresetMenu() -> NSMenu {
         let menu = NSMenu(title: L("Preset Visuals (ISF)"))
-        let files = ShaderSource.builtinFolder.flatMap { try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil) } ?? []
-        var groups: [ISFShader.PresetGroup: [(title: String, file: String)]] = [:]
-        for url in files where KasaneDocument.isShader(url) {
-            guard let source = try? String(contentsOf: url, encoding: .utf8), let shader = try? ISFShader(source: source) else { continue }
-            groups[shader.presetGroup, default: []].append((ShaderSource.title(for: url), url.lastPathComponent))
-        }
+        let browse = menu.addItem(withTitle: L("Browse Preset Visuals…"), action: #selector(AppDelegate.showPresetBrowser(_:)), keyEquivalent: "p")
+        browse.keyEquivalentModifierMask = [.command, .shift]
+        menu.addItem(.separator())
         for group in ISFShader.PresetGroup.allCases {
-            guard let presets = groups[group], !presets.isEmpty else { continue }
-            let title: String
-            switch group {
-            case .generator: title = L("Generators")
-            case .testPattern: title = L("Test Patterns")
-            case .effect: title = L("Effects")
-            }
+            let presets = ShaderPresets.presets(in: group)
+            guard !presets.isEmpty else { continue }
+            let title = ShaderPresets.title(of: group)
             let submenu = NSMenu(title: title)
-            for preset in presets.sorted(by: { $0.title.localizedStandardCompare($1.title) == .orderedAscending }) {
+            for preset in presets {
                 let item = NSMenuItem(title: preset.title, action: #selector(KasaneDocument.useShaderExample(_:)), keyEquivalent: "")
                 item.representedObject = preset.file
+                item.image = ShaderPresets.menuThumbnail(for: preset)
+                item.toolTip = preset.description
                 submenu.addItem(item)
             }
             let groupItem = NSMenuItem(title: title, action: nil, keyEquivalent: "")
@@ -423,6 +419,11 @@ extension AppDelegate: NSMenuItemValidation {
         } catch {
             NSApp.presentError(error)
         }
+    }
+
+    /// 素材 > プリセット映像 > 一覧から選ぶ…
+    @objc func showPresetBrowser(_ sender: Any?) {
+        PresetBrowserWindowController.shared.show()
     }
 
     @objc func openUsageGuide(_ sender: Any?) {
