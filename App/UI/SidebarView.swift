@@ -107,7 +107,14 @@ struct SidebarView: View {
 
             Section {
                 ForEach(state.sources) { source in
-                    SourceRow(source: source, state: state)
+                    // 使い方は値で渡す (state は Observable でないので、渡す値が変わらないと行が描き直されない)
+                    SourceRow(
+                        source: source,
+                        state: state,
+                        usageCount: state.surfaces.filter { $0.sourceID == source.id }.count,
+                        isUsed: state.isSourceUsed(source.id),
+                        canRemove: state.canRemoveSource(source.id)
+                    )
                         .tag(source.id)
                         .draggable(source.id.uuidString)
                 }
@@ -326,6 +333,11 @@ private struct SurfaceRow: View {
 private struct SourceRow: View {
     let source: MediaSource
     let state: MappingState
+    /// この素材を貼っている面の数。
+    let usageCount: Int
+    /// 面に貼られているか、シェーダーのエフェクトの入力に選ばれているか。
+    let isUsed: Bool
+    let canRemove: Bool
 
     @State private var thumbnail: NSImage?
 
@@ -336,7 +348,6 @@ private struct SourceRow: View {
         if case .testPattern = source.kind { return false }
         return runtime == nil
     }
-    private var usageCount: Int { state.surfaces.filter { $0.sourceID == source.id }.count }
     private var resolution: String? {
         if case .testPattern = source.kind { return nil }
         return runtime?.currentTexture().map { "\($0.width)×\($0.height)" }
@@ -373,7 +384,7 @@ private struct SourceRow: View {
                 Image(systemName: "exclamationmark.triangle")
                     .foregroundStyle(.yellow)
                     .help("Not found")
-            } else if usageCount == 0, !state.isSourceUsed(source.id) {
+            } else if !isUsed {
                 // シェーダーのエフェクトの入力にだけ使われている素材は「未使用」にしない (外せないので)
                 Text("unused")
                     .font(.caption)
@@ -406,7 +417,7 @@ private struct SourceRow: View {
             Button("Remove from Library", role: .destructive) {
                 state.removeSource(id: source.id)
             }
-            .disabled(!state.canRemoveSource(source.id))
+            .disabled(!canRemove)
         }
     }
 }
