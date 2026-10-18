@@ -1,6 +1,6 @@
 # Kasane Mapper 制作方針
 
-最終更新: 2026-09-26
+最終更新: 2026-10-18
 
 ## 1. 概要と決定事項
 
@@ -157,11 +157,32 @@ P1 で入れたもの (2026-09-20):
 - カメラで四隅を合わせる (グレイコードの構造化光) は一度入れたが、「最初は入れない」との判断でアプリから外した (コミット 43f3eca を revert)。
   必要になったら `git revert` を取り消して戻せる。実機での検証はしていない
 
-これで docs/UX-RESEARCH.md の P0 〜 P2 のうち、カメラ校正以外は全部入った。次の候補:
-1. 図形の追加 (任意の多角形、ベジェの輪郭) と面の回転 / 拡縮ハンドル
-2. OSC / MIDI のラーン (UI の項目をクリックして割り当て) と Web リモコンでの四隅ナッジ
-3. 書類のテンプレート追加、チュートリアルの動画 / GIF
-4. (保留) カメラ校正の実機検証
+これで docs/UX-RESEARCH.md の P0 〜 P2 のうち、カメラ校正以外は全部入った。
+
+2026-10-18 に追加 (前回の「次の候補」と Phase 3 の残りを一通り):
+- 面の回転 / 拡縮: 選択の外接矩形の外に回転のつまみ (丸) と拡縮のつまみ (四角)。回転は出力の縦横比で補正した空間で行う (`KasaneCore.ShapeTransform`)。
+  インスペクタのボタン (90° / 1°、10% / 1%) とサーフェス > 90° 回転も。複数選択は全体の中心で
+- 多角形 / 曲線の面: 輪郭は面のマスク 1 として持つ (形の種類を増やさない)。マスクに `isSmooth` (求心型 Catmull-Rom) を足し、曲線は `SurfaceMask.outline` で細かい折れ線にしてから塗る。
+  カバレッジは 1024² に上げた。4 KB を超える頂点は `setVertexArray` でバッファにする
+- シーンのフェード: `Scene.fadeDuration`。`SceneSurfaceState.interpolated(to:t:)` で不透明度と形 (同じ種類・同じ分割数なら点ごと) を補間し、
+  `MappingState` のタイマーでプレビューとして流して最後に 1 つの Undo で確定。途中で別のシーンを呼ぶと、その時点を起点にする
+- MIDI / OSC のラーン: `RemoteMappingTable` (トリガー → OSC と同じ住所) を UserDefaults に保存。初期値は以前の固定割り当て。出力 > MIDI / OSC の割り当て… の一覧で「ラーン」。
+  値なしの明るさ / 不透明度は 0 と 1 の切替、シーンと再生は値 0 (ボタンを離したとき) では動かない
+- Web リモコンの四隅ナッジ: `/surface/<名前>/select・nudge・rotate・scale` (OSC からも使える)。出力にコントロールを表示しているとき、選んだ角を白く出す
+- ISF シェーダー素材: `ISFShader` (ヘッダーの JSON と入力) と `ISFMetalTranslator` (GLSL を 1 つの struct に包み、型名や mod / atan の違いをマクロと補助関数で埋める)。
+  実行時に `makeLibrary(source:)` でコンパイルし 1920×1080 に描く (`ShaderSource`)。入力の値は `MediaSource.shaderValues`。同梱の例は書類に `builtin:` で記録する。
+  画像入力・複数パス・音声は読み込み時にエラー
+- テンプレート: 立方体の角 / パネル 3 枚 / 壁と床 / 丸い物 / アーチ。学生向けの手順 `docs/TUTORIAL.md` (GIF は Debug の操作注入とウィンドウの連続撮影で作った)
+- 直した不具合: MIDI を受けた瞬間に落ちる (CoreMIDI のブロックが MainActor のクロージャとみなされ、別スレッドから呼ばれて Swift 6 の実行時チェックで停止)。
+  面の選択を外すとウィンドウが縦に縮む (NSHostingController の sizingOptions がインスペクタの理想の大きさをウィンドウに伝えていた)
+- 開発用: Debug ビルドの `DebugEventInjector` (`scripts/inject-events.swift` から操作を流し込む) と `-KasaneDebugScreen` (ウィンドウを決まった画面に置き、前面に出さない)
+
+次の候補:
+1. ISF の画像入力と複数パス (素材を別の素材で加工するエフェクト)
+2. DMX / Art-Net で LED や照明を出力の色に合わせる (機材が要る)
+3. NDI SDK を入れて NDI を直接受ける
+4. 配布の準備 (Developer ID 署名と公証、Sparkle、README、ライセンス)
+5. (保留) カメラ校正の実機検証
 
 ## 10. 直近のタスク
 

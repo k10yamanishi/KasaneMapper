@@ -10,29 +10,34 @@
 4. Mac なら `scripts/bootstrap.sh` → Release でビルドして起動し、まず手で一通り触る (下の「確かめてほしいこと」)。
 5. 区切りごとに日本語でコミットし `origin main` へ push。GitHub Actions が通ることを確認する。
 
-未コミットの作業は無い。最後の実装は 2026-09-26 (複数選択、図形、辺を曲げる、複数プロジェクターの補助、OSC / MIDI / Web リモコン)。
+未コミットの作業は無い。最後の実装は 2026-10-18 (回転 / 拡縮のつまみ、多角形・曲線の面、シーンのフェード、MIDI / OSC のラーン、Web リモコンの四隅ナッジ、ISF シェーダー素材、テンプレート追加、チュートリアル)。
 
 ## いまの状態
 
-- Phase 0〜2 と、`docs/UX-RESEARCH.md` の P0〜P2 (カメラ校正を除く) は実装済み。Phase 3 からは OSC / MIDI / Web リモコンとシーンが入っている。
-  すべて `main` に push 済み (GitHub: https://github.com/k10yamanishi/KasaneMapper 、非公開)。最後の作業は 2026-09-26。
-- 何が入っているかの一覧と次の候補は `docs/PLAN.md` の 9.5、使い方は `docs/USAGE.md`。
+- Phase 0〜2 と、`docs/UX-RESEARCH.md` の P0〜P2 (カメラ校正を除く) は実装済み。Phase 3 も DMX / LED とカメラ校正を除いて入った
+  (OSC / MIDI / Web リモコン、MIDI / OSC のラーン、シーンとフェード、ISF シェーダー素材)。
+  すべて `main` に push 済み (GitHub: https://github.com/k10yamanishi/KasaneMapper 、非公開)。最後の作業は 2026-10-18。
+- 何が入っているかの一覧と次の候補は `docs/PLAN.md` の 9.5、使い方は `docs/USAGE.md`、学生向けの手順は `docs/TUTORIAL.md` (GIF 付き)。
 - カメラで四隅を合わせる機能 (グレイコードの構造化光) は一度入れたが、「最初は入れない」と決めて revert した (43f3eca → 565aa7f)。
   戻すときは 565aa7f を revert する。実機では一度も試していない。
-- Mac の前で確かめてほしいこと (自動操作では試せていない、または記録がない):
-  - インスペクタのスライダーの手操作、カメラの許可ダイアログ
-  - OSC (TouchOSC など)、MIDI 機器、iPhone / iPad の Safari からの Web リモコン
+- 2026-10-18 に自動で確かめたこと: 回転 / 拡縮のつまみのドラッグと Undo、曲線の面の点のドラッグ、シーンのフェード、OSC の住所とラーン、
+  仮想 MIDI 機器からのノート / CC とラーン、Web リモコン (内蔵ブラウザを iPhone の幅にして) の面と角の選択とナッジ、ISF の例 3 本と保存 / 読み込み、テンプレート。
+  このとき、MIDI を受けた瞬間にアプリが落ちる不具合 (以前からあった) と、面の選択を外すとウィンドウが縦に縮む不具合を見つけて直した。
+- Mac の前で確かめてほしいこと (自動操作では試せていない):
+  - 実物のマウス / トラックパッドでの回転・拡縮のつまみの手触り、インスペクタのスライダーとカラーピッカー
+  - 実機の MIDI 機器、TouchOSC からのラーン、実際の iPhone / iPad の Safari での Web リモコン
+  - ネットで配られている ISF シェーダー (画像入力の無いもの) がどれくらい読めるか
+  - カメラの許可ダイアログ、2 台のプロジェクター
 
 ## 次の候補
 
 `docs/PLAN.md` 9.5 の末尾と同じ。
 
-1. 図形の追加 (任意の多角形、ベジェの輪郭) と面の回転 / 拡縮ハンドル
-2. OSC / MIDI のラーン (UI の項目をクリックして割り当て) と Web リモコンでの四隅ナッジ
-3. 書類のテンプレート追加、チュートリアルの動画 / GIF
-4. (保留) カメラ校正の実機検証
-
-Phase 3 の残り: シーン間のフェード、ISF / シェーダー素材、DMX / LED。
+1. ISF の画像入力と複数パス (素材を別の素材で加工する。いまはジェネレーターだけ)
+2. DMX / Art-Net で LED テープや照明を出力の色に合わせる (Phase 3 の残り。機材が要る)
+3. NDI SDK を入れて NDI を直接受ける (いまは NDI Virtual Input 経由)
+4. 配布の準備 (Developer ID 署名と公証、Sparkle、README の更新、ライセンス)
+5. (保留) カメラ校正の実機検証
 
 ## どこから作業するか
 
@@ -57,6 +62,11 @@ open KasaneMapper.xcodeproj
 Xcode 26 では Metal Toolchain が別部品なので、初回は `xcodebuild -downloadComponent MetalToolchain` が要る。
 
 ## 確認に使うもの
+
+- 自動で操作を確かめるとき: Debug ビルドを `open -n -g -a <Debug の .app> 書類 --args -ApplePersistenceIgnoreState YES -KasaneDebugScreen builtin` で起動し
+  (ウィンドウを Mac 本体の画面に置き、前面に出さない)、`scripts/inject-events.swift "down x y; drag x y; up x y"` でマウス操作を送る。
+  SwiftUI のボタンは注入したクリックだと 2 回目以降に効かないことがあるので、computer-use の app_click (アクセシビリティ) で押す。
+  ユーザーは別の画面で作業していることが多いので、画面全体を乗っ取る操作は使わない。
 
 - `Fixtures/sample.kasane`: 2 面の書類。素材は `Fixtures/test-loop.mp4` (相対パス)、テストパターン、生成素材のストライプ。
 - `Fixtures/test-image.png`、`Fixtures/test-hap.mov`、`Fixtures/test-hapq.mov`: 静止画と HAP / HAP Q の動画。

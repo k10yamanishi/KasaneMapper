@@ -1,7 +1,7 @@
 # Kasane Mapper — Claude 向けの作業メモ
 
 macOS 向けプロジェクションマッピングソフト (Swift 6 + Metal + AppKit / SwiftUI)。
-方針と進捗は `docs/PLAN.md`、使い方は `docs/USAGE.md`、引き継ぎの要点は `docs/HANDOVER.md`。
+方針と進捗は `docs/PLAN.md`、使い方は `docs/USAGE.md`、学生向けの手順は `docs/TUTORIAL.md`、引き継ぎの要点は `docs/HANDOVER.md`。
 
 ## 環境ごとにできること
 
@@ -40,6 +40,7 @@ xcodegen generate             # project.yml を変えたら / ファイルを追
 - AppleScript の `quit` は未保存の書類を黙って保存するので使わない。終了は ⌘Q か `pkill -x "Kasane Mapper"`。
 - SwiftUI のスライダーやドラッグ並べ替えは合成入力では動かない。自動操作で確認するときはメニュー経由か、値を書いた書類を開く。
 - 出力ペインのドラッグ (四隅、回転 / 拡縮のつまみ、マスクの点) を自動で確かめるときは、Debug ビルドに入っている `App/Debug/DebugEventInjector.swift` へ `scripts/inject-events.swift "down x y; drag x y; up x y"` で操作を送る (座標はウィンドウ左上原点のポイント)。アプリを前面に出さずに済む。外から CGEvent を送っても背面のアプリには届かない。
+  SwiftUI のボタンは注入したクリックだと 2 回目以降に効かないことがあるので、computer-use の app_click (アクセシビリティ) で押す。
   ユーザーが別の画面で作業しているときは `open -n -g -a <Debug の .app> 書類 --args -ApplePersistenceIgnoreState YES -KasaneDebugScreen builtin` で起動する (ウィンドウを Mac 本体の画面に置き、前面に出さない)。画面全体を乗っ取る操作は使わない。
 - `MTKView` を常時描画 (`isPaused = false`) にしない。drawable 待ちでメインスレッドが止まって操作が重くなる。ライブ素材の再描画は `MappingState` の `FrameClock` が `hasNewFrame` を見て頼む (`docs/PLAN.md` 8.6)。
 - 右のインスペクタは `NSSplitViewItem(sidebarWithViewController:)` で置いている (macOS 26 で左のサイドバーと同じ角丸のカードにするため)。標準の `toggleInspector:` は inspector 扱いの項目を探して無効になるので、パネルの開閉は `MainWindowController.toggleSidebarPanel / toggleInspectorPanel` と自前のツールバー項目で行う。
