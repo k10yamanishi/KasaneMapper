@@ -549,8 +549,26 @@ final class KasaneDocument: NSDocument {
         shape.add(to: state)
     }
 
+    /// Delete キー (サーフェス > サーフェスを削除)。サイドバーで素材を選んでいるときは、面ではなくその素材をライブラリから外す。
     @objc func deleteSurface(_ sender: Any?) {
+        if let id = focusedLibrarySourceID {
+            state.removeSource(id: id)
+            return
+        }
         state.removeSelectedSurfaces()
+    }
+
+    /// サイドバーにフォーカスがあり、素材の一覧で素材を選んでいれば、その素材。
+    private var focusedLibrarySourceID: UUID? {
+        guard let id = state.selectedLibrarySourceID,
+              (windowControllers.first as? MainWindowController)?.isSidebarFocused == true
+        else { return nil }
+        return id
+    }
+
+    /// 素材 > 未使用の素材をすべて外す。
+    @objc func removeUnusedSources(_ sender: Any?) {
+        state.removeUnusedSources()
     }
 
     @objc func duplicateSurface(_ sender: Any?) {
@@ -660,7 +678,15 @@ final class KasaneDocument: NSDocument {
             (item as? NSMenuItem)?.state = state.activeMaskIndex != nil ? .on : .off
             return selected != nil
         case #selector(deleteSurface(_:)):
+            // 素材を選んでいるときは、同じ Delete キーで素材を外す項目になる
+            if let id = focusedLibrarySourceID {
+                (item as? NSMenuItem)?.title = L("Remove from Library")
+                return state.canRemoveSource(id)
+            }
+            (item as? NSMenuItem)?.title = L("Delete Surface")
             return selected != nil && state.surfaces.count > 1
+        case #selector(removeUnusedSources(_:)):
+            return state.hasRemovableSources
         case #selector(duplicateSurface(_:)):
             return selected != nil
         case #selector(rotateLeft(_:)), #selector(rotateRight(_:)):

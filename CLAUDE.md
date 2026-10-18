@@ -40,6 +40,7 @@ xcodegen generate             # project.yml を変えたら / ファイルを追
 - AppleScript の `quit` は未保存の書類を黙って保存するので使わない。終了は ⌘Q か `pkill -x "Kasane Mapper"`。
 - SwiftUI のスライダーやドラッグ並べ替えは合成入力では動かない。自動操作で確認するときはメニュー経由か、値を書いた書類を開く。
 - 出力ペインのドラッグ (四隅、回転 / 拡縮のつまみ、マスクの点) を自動で確かめるときは、Debug ビルドに入っている `App/Debug/DebugEventInjector.swift` へ `scripts/inject-events.swift "down x y; drag x y; up x y"` で操作を送る (座標はウィンドウ左上原点のポイント)。アプリを前面に出さずに済む。外から CGEvent を送っても背面のアプリには届かない。
+  背面のアプリではメニューの操作が書類に届かないので、メニューは `menu 素材/未使用の素材をすべて外す` のように名前で押す (キーの `key` も、このウィンドウの応答チェーンでメニューを探して送る)。
   SwiftUI のボタンは注入したクリックだと 2 回目以降に効かないことがあるので、computer-use の app_click (アクセシビリティ) で押す。
   ユーザーが別の画面で作業しているときは `open -n -g -a <Debug の .app> 書類 --args -ApplePersistenceIgnoreState YES -KasaneDebugScreen builtin` で起動する (ウィンドウを Mac 本体の画面に置き、前面に出さない)。画面全体を乗っ取る操作は使わない。
 - `MTKView` を常時描画 (`isPaused = false`) にしない。drawable 待ちでメインスレッドが止まって操作が重くなる。ライブ素材の再描画は `MappingState` の `FrameClock` が `hasNewFrame` を見て頼む (`docs/PLAN.md` 8.6)。

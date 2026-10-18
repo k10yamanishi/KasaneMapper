@@ -50,6 +50,8 @@ final class MappingState {
     private(set) var selectedSurfaceID: UUID?
     /// 複数選択。主選択 (`selectedSurfaceID`) を必ず含む。移動 / 微調整 / 削除は全部に効き、インスペクタとハンドルは主選択に効く。
     private(set) var selectedSurfaceIDs: Set<UUID> = []
+    /// サイドバーの素材の一覧で選んでいる素材 (Delete で外す対象)。保存しない。面を選ぶと外れる。
+    private(set) var selectedLibrarySourceID: UUID?
 
     private func setSelection(_ id: UUID?) {
         selectedSurfaceID = id
@@ -409,7 +411,8 @@ final class MappingState {
 
     func select(_ surfaceID: UUID?) {
         let ids: Set<UUID> = surfaceID.map { [$0] } ?? []
-        guard surfaceID != selectedSurfaceID || ids != selectedSurfaceIDs else { return }
+        let clearedLibrary = clearLibrarySelection()
+        guard surfaceID != selectedSurfaceID || ids != selectedSurfaceIDs || clearedLibrary else { return }
         setSelection(surfaceID)
         if let editing = maskEditing, editing.surfaceID != surfaceID {
             maskEditing = nil
@@ -424,13 +427,28 @@ final class MappingState {
         if primaryID == nil {
             primaryID = surfaces.last { valid.contains($0.id) }?.id
         }
-        guard primaryID != selectedSurfaceID || valid != selectedSurfaceIDs else { return }
+        let clearedLibrary = clearLibrarySelection()
+        guard primaryID != selectedSurfaceID || valid != selectedSurfaceIDs || clearedLibrary else { return }
         selectedSurfaceID = primaryID
         selectedSurfaceIDs = valid
         if let editing = maskEditing, editing.surfaceID != primaryID {
             maskEditing = nil
         }
         notifyObservers()
+    }
+
+    /// サイドバーの素材の一覧で素材を選ぶ (面の選択はそのまま)。
+    func selectLibrarySource(_ id: UUID?) {
+        guard id != selectedLibrarySourceID else { return }
+        selectedLibrarySourceID = id
+        notifyObservers()
+    }
+
+    /// 素材の選択を外す。外したら true。
+    private func clearLibrarySelection() -> Bool {
+        guard selectedLibrarySourceID != nil else { return false }
+        selectedLibrarySourceID = nil
+        return true
     }
 
     /// Shift+クリック: 選択に足す / 外す。
@@ -909,7 +927,28 @@ final class MappingState {
         }
         undoManager?.setActionName(actionName)
         sources.remove(at: index)
+        if selectedLibrarySourceID == id {
+            selectedLibrarySourceID = nil
+        }
         notifyObservers()
+    }
+
+    /// 外せる (どの面にもエフェクトの入力にも使われていない) 素材があるか。
+    var hasRemovableSources: Bool {
+        sources.contains { canRemoveSource($0.id) }
+    }
+
+    /// 未使用の素材をまとめて外す。1 回の Undo で全部戻る。
+    /// 未使用のエフェクトを外すと、その入力だった素材も未使用になるので、外せるものが無くなるまで繰り返す。
+    func removeUnusedSources() {
+        guard hasRemovableSources else { return }
+        let actionName = L("Remove Unused Sources")
+        undoManager?.beginUndoGrouping()
+        while let media = sources.first(where: { canRemoveSource($0.id) }) {
+            removeSource(id: media.id, actionName: actionName)
+        }
+        undoManager?.endUndoGrouping()
+        undoManager?.setActionName(actionName)
     }
 
     private func restoreSource(_ media: MediaSource, at index: Int, actionName: String) {

@@ -194,6 +194,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         shaderItem.submenu = Self.makeShaderPresetMenu()
         sourceMenu.addItem(shaderItem)
         sourceMenu.addItem(.separator())
+        sourceMenu.addItem(withTitle: L("Remove Unused Sources"), action: #selector(KasaneDocument.removeUnusedSources(_:)), keyEquivalent: "")
+        sourceMenu.addItem(.separator())
         sourceMenu.addItem(withTitle: L("Play / Pause"), action: #selector(KasaneDocument.togglePlayback(_:)), keyEquivalent: " ")
         let flipItem = sourceMenu.addItem(withTitle: L("Flip Vertically"), action: #selector(KasaneDocument.toggleFlip(_:)), keyEquivalent: "f")
         flipItem.keyEquivalentModifierMask = [.command, .shift]

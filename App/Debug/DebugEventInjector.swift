@@ -16,6 +16,7 @@ import AppKit
 ///     dump [パス]                   ビューの位置と safe area を書き出す
 ///     hit x y [パス]                その位置でクリックを受ける部品の名前を書き足す
 ///     dropsource 番号 x y           素材の一覧の その番号の素材を、その位置に落としたことにする
+///     menu 名前/名前                メニューの項目を押す (例: menu 素材/未使用の素材をすべて外す)
 ///     wait 秒
 ///
 /// 命令は ";" で区切る。例: `down 665 208; drag 700 220; drag 760 245; up 760 245`
@@ -122,6 +123,19 @@ enum DebugEventInjector {
                     let path = parts.count > 1 ? parts[1] : NSTemporaryDirectory() + "kasane-views.txt"
                     try? dumpViews(of: window).write(toFile: path, atomically: true, encoding: .utf8)
                     continue
+                case "menu":
+                    // menu 素材/未使用の素材をすべて外す: メニューの項目を、表示されている名前の並びで押す
+                    let titles = parts.dropFirst().joined(separator: " ").split(separator: "/").map(String.init)
+                    var item: NSMenuItem?
+                    var menu = NSApp.mainMenu
+                    for title in titles {
+                        item = menu?.items.first { $0.title == title || $0.submenu?.title == title }
+                        menu = item?.submenu
+                    }
+                    if let item {
+                        _ = perform(item, in: window)
+                    }
+                    continue
                 case "wait":
                     let seconds = parts.count > 1 ? Double(parts[1]) ?? 0.1 : 0.1
                     try? await Task.sleep(for: .seconds(seconds))
@@ -136,7 +150,10 @@ enum DebugEventInjector {
     }
 
     private static func dumpViews(of window: NSWindow) -> String {
-        var lines = ["window \(window.frame.size) contentLayoutRect \(window.contentLayoutRect)"]
+        var lines = [
+            "window \(window.frame.size) contentLayoutRect \(window.contentLayoutRect)",
+            "firstResponder \(window.firstResponder.map { String(describing: type(of: $0)) } ?? "nil")",
+        ]
         func visit(_ view: NSView, depth: Int) {
             guard depth < 14 else { return }
             let frame = view.convert(view.bounds, to: nil)
@@ -171,6 +188,17 @@ enum DebugEventInjector {
             // 移動はウィンドウがキーでないと配られないので、カーソルの下のビューへ直接渡す
             window.contentView?.hitTest(window.contentView?.convert(point, from: nil) ?? point)?.mouseMoved(with: event)
         } else {
+            if type == .leftMouseDown {
+                // キーウィンドウなら AppKit が押した部品にフォーカスを移すが、背面のウィンドウでは移らないので同じことをする
+                let frameView = window.contentView?.superview
+                var view = frameView?.hitTest(frameView?.convert(point, from: nil) ?? point)
+                while let current = view, !current.acceptsFirstResponder {
+                    view = current.superview
+                }
+                if let view {
+                    window.makeFirstResponder(view)
+                }
+            }
             // イベントの列に入れる。区切り線のドラッグのように、押したあと自分でイベントを待つ部品にも届くように
             NSApp.postEvent(event, atStart: false)
         }
@@ -196,11 +224,59 @@ enum DebugEventInjector {
                 isARepeat: false,
                 keyCode: keyCode
             ) else { continue }
-            if type == .keyDown, flags.contains(.command), NSApp.mainMenu?.performKeyEquivalent(with: event) == true {
+            // 本物のキー入力と同じく、ウィンドウに届ける前にメニューのキー (⌫ の「サーフェスを削除」など) を試す
+            if type == .keyDown, performMenuKey(event, in: window) || (flags.contains(.command) && NSApp.mainMenu?.performKeyEquivalent(with: event) == true) {
                 return
             }
             window.sendEvent(event)
         }
+    }
+
+    /// メニューのキーを、このウィンドウの応答チェーン (選択中の部品 → ウィンドウ → 書類 → アプリ) で探して送る。
+    /// 背面のアプリには NSApp.keyWindow が無く、メニューの performKeyEquivalent では書類まで届かないため。
+    private static func performMenuKey(_ event: NSEvent, in window: NSWindow) -> Bool {
+        guard let item = menuItem(matching: event, in: NSApp.mainMenu) else { return false }
+        return perform(item, in: window)
+    }
+
+    /// メニュー項目を、このウィンドウの応答チェーンで受ける相手に送る。無効な項目は押さない (押したことにはする)。
+    private static func perform(_ item: NSMenuItem, in window: NSWindow) -> Bool {
+        guard let action = item.action else { return false }
+        var targets: [AnyObject] = []
+        var responder: NSResponder? = window.firstResponder
+        while let current = responder {
+            targets.append(current)
+            responder = current.nextResponder
+        }
+        if let delegate = window.delegate { targets.append(delegate) }
+        if let controller = window.windowController {
+            targets.append(controller)
+            if let document = controller.document { targets.append(document as AnyObject) }
+        }
+        targets.append(NSApp)
+        if let delegate = NSApp.delegate { targets.append(delegate) }
+        guard let target = targets.first(where: { $0.responds(to: action) }) else { return false }
+        if let validator = target as? NSMenuItemValidation, !validator.validateMenuItem(item) { return true }
+        if let validator = target as? NSUserInterfaceValidations, !validator.validateUserInterfaceItem(item) { return true }
+        NSApp.sendAction(action, to: target, from: item)
+        return true
+    }
+
+    /// キーと修飾キーが合うメニュー項目。大文字のキーは Shift 付き、⌫ (U+0008) は Delete キー (U+007F) と同じに扱う。
+    private static func menuItem(matching event: NSEvent, in menu: NSMenu?) -> NSMenuItem? {
+        guard let menu else { return nil }
+        let relevant: NSEvent.ModifierFlags = [.command, .shift, .option, .control]
+        let flags = event.modifierFlags.intersection(relevant)
+        let characters = (event.charactersIgnoringModifiers ?? "").lowercased()
+        for item in menu.items {
+            if let found = menuItem(matching: event, in: item.submenu) { return found }
+            guard !item.keyEquivalent.isEmpty else { continue }
+            var mask = item.keyEquivalentModifierMask.intersection(relevant)
+            if item.keyEquivalent != item.keyEquivalent.lowercased() { mask.insert(.shift) }
+            let key = item.keyEquivalent.lowercased().replacingOccurrences(of: "\u{8}", with: "\u{7F}")
+            if key == characters, mask == flags { return item }
+        }
+        return nil
     }
 }
 

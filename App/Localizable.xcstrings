@@ -2381,6 +2381,16 @@
         }
       }
     },
+    "Remove Unused Sources": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用の素材をすべて外す"
+          }
+        }
+      }
+    },
     "Remove from Library": {
       "localizations": {
         "ja": {

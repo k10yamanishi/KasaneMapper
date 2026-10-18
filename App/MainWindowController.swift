@@ -11,6 +11,7 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
     private let observation: StateObservation
     private var outputCanvas: MappingCanvasView?
     private var rootSplit: NSSplitViewController?
+    private var sidebarView: NSView?
     private var inputSplitItem: NSSplitViewItem?
     /// 集中モードに入る前のサイドバー / インスペクタの畳み状態。nil なら集中モードではない。
     private var panelsBeforeFocusMode: (sidebar: Bool, inspector: Bool)?
@@ -121,6 +122,7 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         // そのかわり、インスペクタの行は欄の既定の幅 (250pt) に収まる形にする (収まらないとフォームが欄の外へはみ出す)
         sidebar.sizingOptions = []
         inspector.sizingOptions = []
+        sidebarView = sidebar.view
 
         let root = WideDividerSplitViewController()
         rootSplit = root
@@ -291,6 +293,12 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
     }
 
     // MARK: - Panels (表示メニューとツールバー)
+
+    /// キーボードのフォーカスが左のサイドバー (面と素材の一覧) にあるか。Delete で素材を外すかどうかの判断に使う。
+    var isSidebarFocused: Bool {
+        guard let sidebarView, let responder = window?.firstResponder as? NSView else { return false }
+        return responder.isDescendant(of: sidebarView)
+    }
 
     /// 左右ともサイドバー扱いなので、AppKit 標準の toggleSidebar / toggleInspector (inspector 扱いの項目を探す) は使わず自前で畳む。
     @objc func toggleSidebarPanel(_ sender: Any?) {

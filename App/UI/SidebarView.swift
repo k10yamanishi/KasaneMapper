@@ -6,7 +6,7 @@ import KasaneCore
 /// 左サイドバー。サーフェス (手前が上) と素材ライブラリの一覧。
 ///
 /// - サーフェスはドラッグで並べ替え、ダブルクリックで名前を編集、目のアイコンで表示切替。
-/// - 素材はサーフェスの行へドラッグすると割り当てられる。未使用の素材は右クリックで外せる。
+/// - 素材はサーフェスの行へドラッグすると割り当てられる。未使用の素材は選んで Delete か、右クリックで外せる。
 struct SidebarView: View {
     let observation: StateObservation
 
@@ -144,17 +144,29 @@ struct SidebarView: View {
             state.applyScene(id: state.scenes[digit - 1].id)
             return .handled
         }
+        .onDeleteCommand {
+            // 素材の行を選んでいるときの Delete で、その素材をライブラリから外す (使用中なら何もしない)
+            if let id = state.selectedLibrarySourceID {
+                state.removeSource(id: id)
+            }
+        }
     }
 
     // MARK: - Selection
 
-    /// ⌘クリック / Shift クリックで複数選択。素材やシーンの行は面の選択に影響しない。
+    /// ⌘クリック / Shift クリックで複数選択。素材の行を選ぶと素材が選択になり (Delete で外す)、面の選択はそのまま。シーンの行は選択に影響しない。
     private var selectionBinding: Binding<Set<UUID>> {
         Binding(
-            get: { state.selectedSurfaceIDs },
+            // 素材の行を選んでいる間は、その素材だけを選択として見せる (Delete で外す対象)
+            get: { state.selectedLibrarySourceID.map { [$0] } ?? state.selectedSurfaceIDs },
             set: { ids in
                 let surfaceIDs = ids.filter { state.surface(id: $0) != nil }
-                guard !surfaceIDs.isEmpty else { return }
+                guard !surfaceIDs.isEmpty else {
+                    if let sourceID = ids.first(where: { state.source(id: $0) != nil }) {
+                        state.selectLibrarySource(sourceID)
+                    }
+                    return
+                }
                 let primary = state.selectedSurfaceID.flatMap { surfaceIDs.contains($0) ? $0 : nil }
                 state.select(ids: surfaceIDs, primary: primary)
             }
@@ -418,6 +430,10 @@ private struct SourceRow: View {
                 state.removeSource(id: source.id)
             }
             .disabled(!canRemove)
+            Button("Remove Unused Sources", role: .destructive) {
+                state.removeUnusedSources()
+            }
+            .disabled(!state.hasRemovableSources)
         }
     }
 }
