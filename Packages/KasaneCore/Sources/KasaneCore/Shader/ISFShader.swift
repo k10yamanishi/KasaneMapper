@@ -83,6 +83,8 @@ public struct ISFShader: Sendable, Equatable {
 
     public var description: String
     public var credit: String
+    /// `CATEGORIES` ("Generator"、"Stylize" など)。メニューの分類に使う。
+    public var categories: [String]
     public var inputs: [Input]
     /// `PASSES` の並び。書いていなければ空 (出力に 1 回描く)。
     public var passes: [Pass]
@@ -91,6 +93,21 @@ public struct ISFShader: Sendable, Equatable {
 
     /// 画像の入力があるか (ISF の FILTER)。
     public var isEffect: Bool { inputs.contains { $0.kind == .image } }
+
+    /// 同梱のプリセットをメニューで分けるときの分類。
+    public enum PresetGroup: Sendable, CaseIterable {
+        /// 映像を作るもの
+        case generator
+        /// 位置やピント、色を合わせるための図 (`CATEGORIES` に "Test Pattern")
+        case testPattern
+        /// 別の素材を加工するもの (画像の入力がある)
+        case effect
+    }
+
+    public var presetGroup: PresetGroup {
+        if isEffect { return .effect }
+        return categories.contains("Test Pattern") ? .testPattern : .generator
+    }
 
     /// パスの描き先の名前 (重複なし、`PASSES` の順)。
     public var targetNames: [String] {
@@ -122,6 +139,7 @@ public struct ISFShader: Sendable, Equatable {
         guard let header = object as? [String: Any] else { throw ParseError.invalidHeader("not an object") }
         description = header["DESCRIPTION"] as? String ?? ""
         credit = header["CREDIT"] as? String ?? ""
+        categories = header["CATEGORIES"] as? [String] ?? []
         if (header["IMPORTED"] as? [String: Any])?.isEmpty == false || (header["IMPORTED"] as? [Any])?.isEmpty == false {
             throw ParseError.importedImages
         }

@@ -189,16 +189,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let generatorItem = NSMenuItem(title: L("Built-in Visuals"), action: nil, keyEquivalent: "")
         generatorItem.submenu = generatorMenu
         sourceMenu.addItem(generatorItem)
-        // アプリ同梱の ISF シェーダーの例。自分のシェーダー (.fs) は「素材を読み込む…」から
-        let shaderMenu = NSMenu(title: L("Shader Examples (ISF)"))
-        let examples = ShaderSource.builtinFolder.flatMap { try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil) } ?? []
-        for url in examples.filter({ KasaneDocument.isShader($0) }).sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
-            let item = NSMenuItem(title: url.deletingPathExtension().lastPathComponent, action: #selector(KasaneDocument.useShaderExample(_:)), keyEquivalent: "")
-            item.representedObject = url.lastPathComponent
-            shaderMenu.addItem(item)
-        }
-        let shaderItem = NSMenuItem(title: L("Shader Examples (ISF)"), action: nil, keyEquivalent: "")
-        shaderItem.submenu = shaderMenu
+        // アプリ同梱の ISF シェーダーのプリセット。自分のシェーダー (.fs) は「素材を読み込む…」から
+        let shaderItem = NSMenuItem(title: L("Preset Visuals (ISF)"), action: nil, keyEquivalent: "")
+        shaderItem.submenu = Self.makeShaderPresetMenu()
         sourceMenu.addItem(shaderItem)
         sourceMenu.addItem(.separator())
         sourceMenu.addItem(withTitle: L("Play / Pause"), action: #selector(KasaneDocument.togglePlayback(_:)), keyEquivalent: " ")
@@ -330,6 +323,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.helpMenu = helpMenu
 
         return mainMenu
+    }
+
+    /// 素材 > プリセット映像。同梱の .fs を「ジェネレーター / テストパターン / エフェクト」に分け、名前の順に並べる。
+    private static func makeShaderPresetMenu() -> NSMenu {
+        let menu = NSMenu(title: L("Preset Visuals (ISF)"))
+        let files = ShaderSource.builtinFolder.flatMap { try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil) } ?? []
+        var groups: [ISFShader.PresetGroup: [(title: String, file: String)]] = [:]
+        for url in files where KasaneDocument.isShader(url) {
+            guard let source = try? String(contentsOf: url, encoding: .utf8), let shader = try? ISFShader(source: source) else { continue }
+            groups[shader.presetGroup, default: []].append((ShaderSource.title(for: url), url.lastPathComponent))
+        }
+        for group in ISFShader.PresetGroup.allCases {
+            guard let presets = groups[group], !presets.isEmpty else { continue }
+            let title: String
+            switch group {
+            case .generator: title = L("Generators")
+            case .testPattern: title = L("Test Patterns")
+            case .effect: title = L("Effects")
+            }
+            let submenu = NSMenu(title: title)
+            for preset in presets.sorted(by: { $0.title.localizedStandardCompare($1.title) == .orderedAscending }) {
+                let item = NSMenuItem(title: preset.title, action: #selector(KasaneDocument.useShaderExample(_:)), keyEquivalent: "")
+                item.representedObject = preset.file
+                submenu.addItem(item)
+            }
+            let groupItem = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+            groupItem.submenu = submenu
+            menu.addItem(groupItem)
+        }
+        return menu
     }
 }
 

@@ -181,10 +181,7 @@ enum ProjectSnapshot {
 
     /// アプリ同梱の例なら `builtin:plasma.fs` の形にする (アプリの場所が変わっても開けるように)。
     private static func builtinShaderPath(for url: URL) -> String? {
-        guard let folder = ShaderSource.builtinFolder?.standardizedFileURL,
-              url.standardizedFileURL.deletingLastPathComponent() == folder
-        else { return nil }
-        return builtinPrefix + url.lastPathComponent
+        ShaderSource.isBuiltin(url) ? builtinPrefix + url.lastPathComponent : nil
     }
 
     private static func resolveShader(_ path: String, relativeTo base: URL?) -> URL {

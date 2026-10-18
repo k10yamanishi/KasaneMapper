@@ -1,0 +1,3270 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "100%": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "100%"
+          }
+        }
+      }
+    },
+    "75%": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "75%"
+          }
+        }
+      }
+    },
+    "A bright line sweeping across, for checking that every projector shows motion. A Kasane Mapper sample generator.": {
+      "comment": "Description of the shader preset scanline.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明るい線が横切ります。すべてのプロジェクターで動きが映っているかの確認に。"
+          }
+        }
+      }
+    },
+    "A checkerboard that can scroll and swap its colors in time.": {
+      "comment": "Description of the shader preset checker.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "市松模様。スクロールしたり、時間で色を入れ替えたりできます。"
+          }
+        }
+      }
+    },
+    "A color fills the surface from one side and then empties again. Turn off Return to fill over and over from the same side.": {
+      "comment": "Description of the shader preset wipe.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一方の端から色が面を塗りつぶし、また戻っていきます。戻るを切ると、同じ側から塗りつぶしを繰り返します。"
+          }
+        }
+      }
+    },
+    "A glowing line along the edges of the surface. Good for tracing boxes, panels and windows. If the line looks thicker on the sides than on the top and bottom, set Surface Aspect to the surface's width ÷ height.": {
+      "comment": "Description of the shader preset outline.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面の縁に沿って光る線。箱やパネル、窓をなぞるのに向いています。横と縦で線の太さが違って見えるときは、面の縦横比に面の幅 ÷ 高さを入れます。"
+          }
+        }
+      }
+    },
+    "A grid of dots that grow and shrink in waves, like a halftone print or an LED panel.": {
+      "comment": "Description of the shader preset dots.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドットの格子が波のように大きくなったり小さくなったりします。網点の印刷や LED パネルのような見た目です。"
+          }
+        }
+      }
+    },
+    "A grid with an inscribed circle, diagonals and a center cross for lining up surfaces. Straight lines should look straight and the circle should touch all four sides.": {
+      "comment": "Description of the shader preset alignment-grid.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面の位置合わせ用の格子。内接する円、対角線、中央の十字が入っています。直線がまっすぐに、円が四辺に接して見えれば合っています。"
+          }
+        }
+      }
+    },
+    "A honeycomb of hexagons that light up in ripples or at random.": {
+      "comment": "Description of the shader preset hexagons.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "六角形の蜂の巣が、波紋のように、またはランダムに光ります。"
+          }
+        }
+      }
+    },
+    "A maze of curved lines made from randomly turned tiles, with colors flowing across it.": {
+      "comment": "Description of the shader preset truchet.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向きをランダムに変えたタイルでできた曲線の迷路。色が流れていきます。"
+          }
+        }
+      }
+    },
+    "A slowly turning, symmetric pattern in shifting colors, like looking into a kaleidoscope.": {
+      "comment": "Description of the shader preset mandala.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゆっくり回る左右対称の模様。色が移り変わり、万華鏡をのぞいたように見えます。"
+          }
+        }
+      }
+    },
+    "A soft blur of the input, drawn in two passes (horizontal, then vertical) at half resolution. Raise Glow to add the blur on top of the original. A Kasane Mapper sample effect: choose its input in the inspector.": {
+      "comment": "Description of the shader preset blur.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力を柔らかくぼかします (横、縦の 2 パスを半分の解像度で)。光のにじみを上げると、ぼかしを元の絵に重ねます。"
+          }
+        }
+      }
+    },
+    "Adjusts the brightness, contrast, saturation and hue of the input. Tint multiplies the colors, for example to warm up a cold video.": {
+      "comment": "Description of the shader preset color-adjust.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力の明るさ、コントラスト、彩度、色相を調整します。色味は色を掛け合わせます (青っぽい映像を暖かくする、など)。"
+          }
+        }
+      }
+    },
+    "Amount": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "量"
+          }
+        }
+      }
+    },
+    "Angle": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "角度"
+          }
+        }
+      }
+    },
+    "Background": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景"
+          }
+        }
+      }
+    },
+    "Background Light": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "背景の明るさ"
+          }
+        }
+      }
+    },
+    "Bars": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本数"
+          }
+        }
+      }
+    },
+    "Base Line": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下地の線"
+          }
+        }
+      }
+    },
+    "Blocks": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "段数"
+          }
+        }
+      }
+    },
+    "Blue": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "青"
+          }
+        }
+      }
+    },
+    "Blue Flame": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "青い炎"
+          }
+        }
+      }
+    },
+    "Bottom onto Top": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下を上へ"
+          }
+        }
+      }
+    },
+    "Bottom to Top": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下から上"
+          }
+        }
+      }
+    },
+    "Bouncing bars like a music equalizer. It does not listen to sound; the bars move on their own.": {
+      "comment": "Description of the shader preset level-meter.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音楽のイコライザーのように棒が跳ねます。音は聞いておらず、自分で動きます。"
+          }
+        }
+      }
+    },
+    "Bright Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明るい部分の色"
+          }
+        }
+      }
+    },
+    "Brightness": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明るさ"
+          }
+        }
+      }
+    },
+    "Cells": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セルの数"
+          }
+        }
+      }
+    },
+    "Cells that slowly drift and change shape, like a mosaic or living tissue.": {
+      "comment": "Description of the shader preset cells.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゆっくり漂って形を変えるセル。モザイクや生き物の細胞のように見えます。"
+          }
+        }
+      }
+    },
+    "Center": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中心"
+          }
+        }
+      }
+    },
+    "Changes per Second": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 秒あたりの変化"
+          }
+        }
+      }
+    },
+    "Circle": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "円"
+          }
+        }
+      }
+    },
+    "Clockwise": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "時計回り"
+          }
+        }
+      }
+    },
+    "Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色"
+          }
+        }
+      }
+    },
+    "Color 1": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色 1"
+          }
+        }
+      }
+    },
+    "Color 2": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色 2"
+          }
+        }
+      }
+    },
+    "Color Shift": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色のずれ"
+          }
+        }
+      }
+    },
+    "Color Speed": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色の変化の速さ"
+          }
+        }
+      }
+    },
+    "Color Split": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色ずれ"
+          }
+        }
+      }
+    },
+    "Color bars like a TV test signal, for checking colors and brightness. The bottom row has near-black steps for setting the black level.": {
+      "comment": "Description of the shader preset color-bars.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テレビの試験信号のようなカラーバー。色と明るさの確認に。下の段には、黒の明るさを合わせるための黒に近い段があります。"
+          }
+        }
+      }
+    },
+    "Colorful": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カラフル"
+          }
+        }
+      }
+    },
+    "Columns": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列"
+          }
+        }
+      }
+    },
+    "Contrast": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "コントラスト"
+          }
+        }
+      }
+    },
+    "Corner Colors": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四隅の色"
+          }
+        }
+      }
+    },
+    "Cycles per Second": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 秒あたりの回数"
+          }
+        }
+      }
+    },
+    "Dark Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暗い部分の色"
+          }
+        }
+      }
+    },
+    "Darkens or fades the input toward its edges. Round follows a circle, Rectangle follows the four sides of the surface.": {
+      "comment": "Description of the shader preset vignette.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力の縁に向かって暗く (または透明に) します。丸は円に沿って、四角は面の四辺に沿ってかかります。"
+          }
+        }
+      }
+    },
+    "Darkest": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一番暗いとき"
+          }
+        }
+      }
+    },
+    "Delay": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "遅れ"
+          }
+        }
+      }
+    },
+    "Density": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密度"
+          }
+        }
+      }
+    },
+    "Diagonals": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "対角線"
+          }
+        }
+      }
+    },
+    "Direction": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向き"
+          }
+        }
+      }
+    },
+    "Dot Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドットの色"
+          }
+        }
+      }
+    },
+    "Drift": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "流れ"
+          }
+        }
+      }
+    },
+    "Echo Length": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残る長さ"
+          }
+        }
+      }
+    },
+    "Echoes the input into itself, zooming and turning a little each frame for an endless tunnel of copies. Move the input to see it best.": {
+      "comment": "Description of the shader preset feedback.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力を自分の中に繰り返し描き、少しずつ拡大と回転を重ねて、終わりのないトンネルのようにします。入力が動いているとよく見えます。"
+          }
+        }
+      }
+    },
+    "Edge Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縁の色"
+          }
+        }
+      }
+    },
+    "Fade to Transparent": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "透明にする"
+          }
+        }
+      }
+    },
+    "Fill": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "塗り"
+          }
+        }
+      }
+    },
+    "Fill Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "塗りの色"
+          }
+        }
+      }
+    },
+    "Fills the surface with one color. Pick any color, unlike the fixed colors in Built-in Visuals.": {
+      "comment": "Description of the shader preset solid-color.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面を 1 色で塗ります。内蔵の映像の決まった色と違い、好きな色を選べます。"
+          }
+        }
+      }
+    },
+    "Finds the outlines in the input and makes them glow, like neon tubes.": {
+      "comment": "Description of the shader preset edges.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力の輪郭を見つけて、ネオン管のように光らせます。"
+          }
+        }
+      }
+    },
+    "Flames rising from the bottom of the surface.": {
+      "comment": "Description of the shader preset fire.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面の下から炎が立ちのぼります。"
+          }
+        }
+      }
+    },
+    "Flashes on and off. Random skips some flashes for a less regular look. Use with care: fast flashing can be unpleasant to watch.": {
+      "comment": "Description of the shader preset strobe.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点いたり消えたりします。ランダムにすると、ところどころ点滅を飛ばします。速い点滅は見ていてつらいことがあるので気を付けてください。"
+          }
+        }
+      }
+    },
+    "Flashes per Second": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 秒あたりの点滅"
+          }
+        }
+      }
+    },
+    "Flying through an endless tunnel of tiles.": {
+      "comment": "Description of the shader preset tunnel.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タイル張りの終わりのないトンネルを進んでいきます。"
+          }
+        }
+      }
+    },
+    "Four Ways": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 方向"
+          }
+        }
+      }
+    },
+    "From the Center": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中心から"
+          }
+        }
+      }
+    },
+    "Gamma": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ガンマ"
+          }
+        }
+      }
+    },
+    "Gap": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隙間"
+          }
+        }
+      }
+    },
+    "Glow": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光のにじみ"
+          }
+        }
+      }
+    },
+    "Glowing wavy lines, like an oscilloscope or sound waves.": {
+      "comment": "Description of the shader preset waveform.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オシロスコープや音の波のように、光る波線が揺れます。"
+          }
+        }
+      }
+    },
+    "Gray": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グレー"
+          }
+        }
+      }
+    },
+    "Green": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "緑"
+          }
+        }
+      }
+    },
+    "Heartbeat": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "鼓動"
+          }
+        }
+      }
+    },
+    "Height": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高さ"
+          }
+        }
+      }
+    },
+    "High Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高いところの色"
+          }
+        }
+      }
+    },
+    "Hue": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色相"
+          }
+        }
+      }
+    },
+    "Input": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力"
+          }
+        }
+      }
+    },
+    "Input Size": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力の大きさ"
+          }
+        }
+      }
+    },
+    "Intensity": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "強さ"
+          }
+        }
+      }
+    },
+    "Invert": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反転"
+          }
+        }
+      }
+    },
+    "Key Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "抜く色"
+          }
+        }
+      }
+    },
+    "Laps per Second": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 秒あたりの周回"
+          }
+        }
+      }
+    },
+    "Leaves fading trails behind anything that moves in the input. The first pass draws into a persistent buffer that keeps the previous frame. A Kasane Mapper sample effect: choose its input in the inspector.": {
+      "comment": "Description of the shader preset trails.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力の中で動くものの後ろに、消えていく残像を残します。1 パス目は前のフレームを残すバッファに描きます。"
+          }
+        }
+      }
+    },
+    "Left onto Right": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左を右へ"
+          }
+        }
+      }
+    },
+    "Left to Right": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左から右"
+          }
+        }
+      }
+    },
+    "Level": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レベル"
+          }
+        }
+      }
+    },
+    "Levels": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "段階"
+          }
+        }
+      }
+    },
+    "Light Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光の色"
+          }
+        }
+      }
+    },
+    "Lights": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光の数"
+          }
+        }
+      }
+    },
+    "Lights that run around the edges of the surface, like a marquee sign. Set Speed below 0 to reverse. Set Surface Aspect to the surface's width ÷ height to keep the lights evenly spaced.": {
+      "comment": "Description of the shader preset edge-chase.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "電飾の看板のように、面の縁を光が走ります。速さを 0 より小さくすると逆回り。面の縦横比に面の幅 ÷ 高さを入れると、光の間隔が揃います。"
+          }
+        }
+      }
+    },
+    "Line Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線の色"
+          }
+        }
+      }
+    },
+    "Line Width": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線の太さ"
+          }
+        }
+      }
+    },
+    "Line Width (px)": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線の太さ (px)"
+          }
+        }
+      }
+    },
+    "Lines": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線の数"
+          }
+        }
+      }
+    },
+    "Low Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "低いところの色"
+          }
+        }
+      }
+    },
+    "Lower Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下の色"
+          }
+        }
+      }
+    },
+    "Makes one color of the input transparent, such as a green screen, so surfaces behind it show through.": {
+      "comment": "Description of the shader preset chroma-key.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グリーンバックのように入力の 1 色を透明にし、後ろの面が透けて見えるようにします。"
+          }
+        }
+      }
+    },
+    "Makes the input sway in waves, or ripple outward from the center like a drop in water.": {
+      "comment": "Description of the shader preset wave.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力を波のように揺らします。波紋にすると、水に落ちたしずくのように中心から広がります。"
+          }
+        }
+      }
+    },
+    "Mirror": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "反転して並べる"
+          }
+        }
+      }
+    },
+    "Mirrors one half of the input onto the other half, or one quarter into all four corners.": {
+      "comment": "Description of the shader preset mirror.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力の半分をもう半分に鏡のように映します。4 方向にすると、4 分の 1 を四隅に映します。"
+          }
+        }
+      }
+    },
+    "On Time": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点灯の長さ"
+          }
+        }
+      }
+    },
+    "Original Colors": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元の色"
+          }
+        }
+      }
+    },
+    "Original Picture": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元の絵"
+          }
+        }
+      }
+    },
+    "Pattern": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模様"
+          }
+        }
+      }
+    },
+    "Points of light that twinkle at random, like glitter or a night sky.": {
+      "comment": "Description of the shader preset sparkle.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ラメや夜空のように、光の点がランダムにきらめきます。"
+          }
+        }
+      }
+    },
+    "Pulses per Second": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 秒あたりの脈"
+          }
+        }
+      }
+    },
+    "Radius": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "半径"
+          }
+        }
+      }
+    },
+    "Rainbow": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "虹色"
+          }
+        }
+      }
+    },
+    "Random": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランダム"
+          }
+        }
+      }
+    },
+    "Randomly slices and shifts the input with color fringes, like a broken digital signal.": {
+      "comment": "Description of the shader preset glitch.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力をランダムに切ってずらし、色をずらします。壊れたデジタル信号のような見た目です。"
+          }
+        }
+      }
+    },
+    "Rays": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光線の数"
+          }
+        }
+      }
+    },
+    "Rays turning around a center point. Twist bends them into a spiral.": {
+      "comment": "Description of the shader preset sunburst.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中心のまわりを回る光線。ねじれを付けると渦巻きになります。"
+          }
+        }
+      }
+    },
+    "Recolors the input with two colors: one for the dark parts and one for the bright parts.": {
+      "comment": "Description of the shader preset duotone.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力を 2 色で塗り直します。暗い部分に 1 色、明るい部分にもう 1 色。"
+          }
+        }
+      }
+    },
+    "Rectangle": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四角"
+          }
+        }
+      }
+    },
+    "Red": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "赤"
+          }
+        }
+      }
+    },
+    "Reduces the input to a few flat levels of color, like a poster or comic.": {
+      "comment": "Description of the shader preset posterize.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力を少ない段階の平らな色にします。ポスターや漫画のような見た目です。"
+          }
+        }
+      }
+    },
+    "Remove Spill": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色かぶりを取る"
+          }
+        }
+      }
+    },
+    "Repeats the input in a grid of tiles that can scroll. Mirror flips every other tile so the seams match.": {
+      "comment": "Description of the shader preset tile.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力をタイルのように並べ、スクロールさせます。反転して並べると、1 枚おきに裏返して継ぎ目を合わせます。"
+          }
+        }
+      }
+    },
+    "Return": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "戻る"
+          }
+        }
+      }
+    },
+    "Reverse": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逆向き"
+          }
+        }
+      }
+    },
+    "Right onto Left": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右を左へ"
+          }
+        }
+      }
+    },
+    "Right to Left": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "右から左"
+          }
+        }
+      }
+    },
+    "Rings": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "輪の数"
+          }
+        }
+      }
+    },
+    "Rings spreading from a point. A Kasane Mapper sample generator.": {
+      "comment": "Description of the shader preset rings.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一点から広がる波紋。"
+          }
+        }
+      }
+    },
+    "Ripple": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "波紋"
+          }
+        }
+      }
+    },
+    "Rippling light like sunlight at the bottom of a pool.": {
+      "comment": "Description of the shader preset caustics.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プールの底に差す日の光のように、揺らめく光の模様です。"
+          }
+        }
+      }
+    },
+    "Rotation": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回転"
+          }
+        }
+      }
+    },
+    "Round": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丸"
+          }
+        }
+      }
+    },
+    "Round (LED)": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丸 (LED)"
+          }
+        }
+      }
+    },
+    "Rows": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行"
+          }
+        }
+      }
+    },
+    "Saturation": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "彩度"
+          }
+        }
+      }
+    },
+    "Sawtooth": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "のこぎり波"
+          }
+        }
+      }
+    },
+    "Scale": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大きさ"
+          }
+        }
+      }
+    },
+    "Scroll": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スクロール"
+          }
+        }
+      }
+    },
+    "Seconds": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "秒数"
+          }
+        }
+      }
+    },
+    "Seconds per Sweep": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 往復の秒数"
+          }
+        }
+      }
+    },
+    "Segments": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分割数"
+          }
+        }
+      }
+    },
+    "Shape": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "形"
+          }
+        }
+      }
+    },
+    "Sharpness": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "くっきり"
+          }
+        }
+      }
+    },
+    "Shifts the red and blue channels of the input apart, like a misaligned projector. A Kasane Mapper sample effect: choose its input in the inspector.": {
+      "comment": "Description of the shader preset rgbshift.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力の赤と青をずらします。位置のずれたプロジェクターのような見た目です。"
+          }
+        }
+      }
+    },
+    "Single Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 色"
+          }
+        }
+      }
+    },
+    "Size": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大きさ"
+          }
+        }
+      }
+    },
+    "Sky Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空の色"
+          }
+        }
+      }
+    },
+    "Slat Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "羽根の色"
+          }
+        }
+      }
+    },
+    "Slats": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "羽根の数"
+          }
+        }
+      }
+    },
+    "Slats that open and close like window blinds. Delay makes them open one after another.": {
+      "comment": "Description of the shader preset blinds.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "窓のブラインドのように羽根が開いたり閉じたりします。遅れを上げると端から順に開きます。"
+          }
+        }
+      }
+    },
+    "Slices": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "帯の数"
+          }
+        }
+      }
+    },
+    "Smooth": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "なめらか"
+          }
+        }
+      }
+    },
+    "Soft clouds or smoke drifting by. Choose two colors for the dark and light parts.": {
+      "comment": "Description of the shader preset clouds.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "柔らかい雲や煙が流れていきます。暗い部分と明るい部分の色を選べます。"
+          }
+        }
+      }
+    },
+    "Soft moving plasma. A Kasane Mapper sample generator.": {
+      "comment": "Description of the shader preset plasma.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゆっくり動く柔らかなプラズマ模様。"
+          }
+        }
+      }
+    },
+    "Soft spotlights wandering over the surface. Turn on Colorful to give each light its own color.": {
+      "comment": "Description of the shader preset spotlight.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "柔らかいスポットライトが面の上をさまよいます。カラフルにすると、光ごとに色が変わります。"
+          }
+        }
+      }
+    },
+    "Softness": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ぼかし"
+          }
+        }
+      }
+    },
+    "Speed": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "速さ"
+          }
+        }
+      }
+    },
+    "Spin": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回転"
+          }
+        }
+      }
+    },
+    "Spokes": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "線の数"
+          }
+        }
+      }
+    },
+    "Spread": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色の広がり"
+          }
+        }
+      }
+    },
+    "Square": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "四角形"
+          }
+        }
+      }
+    },
+    "Star Size": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "星の大きさ"
+          }
+        }
+      }
+    },
+    "Star-shaped focus targets in the center and corners. Adjust the projector's focus until the spokes are sharp as close to the middle as possible.": {
+      "comment": "Description of the shader preset focus-chart.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中央と四隅に星形のピント合わせの図。中心のぎりぎりまで線がくっきり分かれるように、プロジェクターのピントを合わせます。"
+          }
+        }
+      }
+    },
+    "Stars rushing toward you, like flying through space.": {
+      "comment": "Description of the shader preset starfield.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宇宙を飛んでいるように、星が手前へ迫ってきます。"
+          }
+        }
+      }
+    },
+    "Steps": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "段階"
+          }
+        }
+      }
+    },
+    "Steps from black to full brightness, for matching the brightness of projectors and checking edge blends. Set Steps to 0 for a smooth ramp.": {
+      "comment": "Description of the shader preset gray-steps.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "黒から最大の明るさまでの段階。プロジェクターどうしの明るさ合わせや、エッジブレンドの確認に。段階を 0 にすると、なめらかなグラデーションになります。"
+          }
+        }
+      }
+    },
+    "Streaks of light falling down the surface, like rain or digital code. Turn on Upward to make them rise.": {
+      "comment": "Description of the shader preset rain.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雨やデジタルのコードのように、光の筋が面を流れ落ちます。上向きにすると昇っていきます。"
+          }
+        }
+      }
+    },
+    "Strength": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "強さ"
+          }
+        }
+      }
+    },
+    "Stripe Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ストライプの色"
+          }
+        }
+      }
+    },
+    "Stripe Width": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ストライプの幅"
+          }
+        }
+      }
+    },
+    "Stripes": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本数"
+          }
+        }
+      }
+    },
+    "Stripes that slide across the surface. Change the angle for diagonal stripes, or set Speed to 0 to stop them.": {
+      "comment": "Description of the shader preset bars.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面の上をストライプが流れます。角度を変えると斜めに、速さを 0 にすると止まります。"
+          }
+        }
+      }
+    },
+    "Surface Aspect": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面の縦横比"
+          }
+        }
+      }
+    },
+    "Sway": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "揺れ"
+          }
+        }
+      }
+    },
+    "Tail Length": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尾の長さ"
+          }
+        }
+      }
+    },
+    "The surface breathes: its brightness rises and falls. Heartbeat gives a sharp double beat.": {
+      "comment": "Description of the shader preset pulse.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面が呼吸するように明るくなったり暗くなったりします。鼓動にすると、ドクン、ドクンと 2 回ずつ打ちます。"
+          }
+        }
+      }
+    },
+    "The whole surface slowly cycles through the colors of the rainbow. Raise Spread to show several colors at once.": {
+      "comment": "Description of the shader preset color-wash.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "面全体がゆっくりと虹の色を巡ります。色の広がりを上げると、何色かが同時に見えます。"
+          }
+        }
+      }
+    },
+    "Thickness": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "太さ"
+          }
+        }
+      }
+    },
+    "Threshold": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "しきい値"
+          }
+        }
+      }
+    },
+    "Tiles": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タイルの数"
+          }
+        }
+      }
+    },
+    "Tint": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色味"
+          }
+        }
+      }
+    },
+    "Top onto Bottom": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上を下へ"
+          }
+        }
+      }
+    },
+    "Top to Bottom": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上から下"
+          }
+        }
+      }
+    },
+    "Trail Length": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残像の長さ"
+          }
+        }
+      }
+    },
+    "Trail Tint": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残像の色"
+          }
+        }
+      }
+    },
+    "Turns per Second": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 秒あたりの回転"
+          }
+        }
+      }
+    },
+    "Turns the input into a kaleidoscope: one slice of the picture is mirrored around the center.": {
+      "comment": "Description of the shader preset kaleidoscope.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力を万華鏡にします。絵の一切れを中心のまわりに鏡のように並べます。"
+          }
+        }
+      }
+    },
+    "Turns the input into large pixels, or into round dots like an LED screen.": {
+      "comment": "Description of the shader preset pixelate.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力を大きな画素にします。丸にすると LED のスクリーンのようなドットになります。"
+          }
+        }
+      }
+    },
+    "Twist": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ねじれ"
+          }
+        }
+      }
+    },
+    "Upper Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上の色"
+          }
+        }
+      }
+    },
+    "Upward": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上向き"
+          }
+        }
+      }
+    },
+    "Vertical": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縦"
+          }
+        }
+      }
+    },
+    "Water Color": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水の色"
+          }
+        }
+      }
+    },
+    "Wave": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "波"
+          }
+        }
+      }
+    },
+    "Waves": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "波の数"
+          }
+        }
+      }
+    },
+    "Waving curtains of light, like the northern lights.": {
+      "comment": "Description of the shader preset aurora.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "北極の空のオーロラのように、光のカーテンが揺れます。"
+          }
+        }
+      }
+    },
+    "Width": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "幅"
+          }
+        }
+      }
+    },
+    "Wobble": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "揺らす"
+          }
+        }
+      }
+    },
+    "Zoom": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ズーム"
+          }
+        }
+      }
+    },
+    "preset:alignment-grid": {
+      "comment": "Name of a bundled shader preset (alignment-grid.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alignment Grid"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位置合わせの格子"
+          }
+        }
+      }
+    },
+    "preset:aurora": {
+      "comment": "Name of a bundled shader preset (aurora.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aurora"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オーロラ"
+          }
+        }
+      }
+    },
+    "preset:bars": {
+      "comment": "Name of a bundled shader preset (bars.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving Bars"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "流れるストライプ"
+          }
+        }
+      }
+    },
+    "preset:blinds": {
+      "comment": "Name of a bundled shader preset (blinds.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blinds"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブラインド"
+          }
+        }
+      }
+    },
+    "preset:blur": {
+      "comment": "Name of a bundled shader preset (blur.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blur"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ぼかし"
+          }
+        }
+      }
+    },
+    "preset:caustics": {
+      "comment": "Name of a bundled shader preset (caustics.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Water Light"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水面の光"
+          }
+        }
+      }
+    },
+    "preset:cells": {
+      "comment": "Name of a bundled shader preset (cells.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cells"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セル"
+          }
+        }
+      }
+    },
+    "preset:checker": {
+      "comment": "Name of a bundled shader preset (checker.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checkerboard"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "市松模様"
+          }
+        }
+      }
+    },
+    "preset:chroma-key": {
+      "comment": "Name of a bundled shader preset (chroma-key.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chroma Key"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クロマキー"
+          }
+        }
+      }
+    },
+    "preset:clouds": {
+      "comment": "Name of a bundled shader preset (clouds.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clouds"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "雲"
+          }
+        }
+      }
+    },
+    "preset:color-adjust": {
+      "comment": "Name of a bundled shader preset (color-adjust.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color Adjust"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色の調整"
+          }
+        }
+      }
+    },
+    "preset:color-bars": {
+      "comment": "Name of a bundled shader preset (color-bars.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color Bars"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カラーバー"
+          }
+        }
+      }
+    },
+    "preset:color-wash": {
+      "comment": "Name of a bundled shader preset (color-wash.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color Wash"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "色の移り変わり"
+          }
+        }
+      }
+    },
+    "preset:dots": {
+      "comment": "Name of a bundled shader preset (dots.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dot Waves"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドットの波"
+          }
+        }
+      }
+    },
+    "preset:duotone": {
+      "comment": "Name of a bundled shader preset (duotone.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duotone"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 色化"
+          }
+        }
+      }
+    },
+    "preset:edge-chase": {
+      "comment": "Name of a bundled shader preset (edge-chase.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge Chase"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "縁を走る光"
+          }
+        }
+      }
+    },
+    "preset:edges": {
+      "comment": "Name of a bundled shader preset (edges.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neon Edges"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ネオンの輪郭"
+          }
+        }
+      }
+    },
+    "preset:feedback": {
+      "comment": "Name of a bundled shader preset (feedback.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feedback Echo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フィードバック"
+          }
+        }
+      }
+    },
+    "preset:fire": {
+      "comment": "Name of a bundled shader preset (fire.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "炎"
+          }
+        }
+      }
+    },
+    "preset:focus-chart": {
+      "comment": "Name of a bundled shader preset (focus-chart.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus Chart"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ピント合わせ"
+          }
+        }
+      }
+    },
+    "preset:glitch": {
+      "comment": "Name of a bundled shader preset (glitch.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glitch"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グリッチ"
+          }
+        }
+      }
+    },
+    "preset:gray-steps": {
+      "comment": "Name of a bundled shader preset (gray-steps.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gray Steps"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "グレーの階調"
+          }
+        }
+      }
+    },
+    "preset:hexagons": {
+      "comment": "Name of a bundled shader preset (hexagons.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hexagons"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "六角形"
+          }
+        }
+      }
+    },
+    "preset:kaleidoscope": {
+      "comment": "Name of a bundled shader preset (kaleidoscope.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kaleidoscope"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "万華鏡"
+          }
+        }
+      }
+    },
+    "preset:level-meter": {
+      "comment": "Name of a bundled shader preset (level-meter.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Level Meter"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レベルメーター"
+          }
+        }
+      }
+    },
+    "preset:mandala": {
+      "comment": "Name of a bundled shader preset (mandala.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mandala"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "曼荼羅"
+          }
+        }
+      }
+    },
+    "preset:mirror": {
+      "comment": "Name of a bundled shader preset (mirror.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mirror"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ミラー"
+          }
+        }
+      }
+    },
+    "preset:outline": {
+      "comment": "Name of a bundled shader preset (outline.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glowing Outline"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "光る縁取り"
+          }
+        }
+      }
+    },
+    "preset:pixelate": {
+      "comment": "Name of a bundled shader preset (pixelate.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pixelate"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モザイク"
+          }
+        }
+      }
+    },
+    "preset:plasma": {
+      "comment": "Name of a bundled shader preset (plasma.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plasma"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プラズマ"
+          }
+        }
+      }
+    },
+    "preset:posterize": {
+      "comment": "Name of a bundled shader preset (posterize.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posterize"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポスタリゼーション"
+          }
+        }
+      }
+    },
+    "preset:pulse": {
+      "comment": "Name of a bundled shader preset (pulse.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pulse"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "明滅"
+          }
+        }
+      }
+    },
+    "preset:rain": {
+      "comment": "Name of a bundled shader preset (rain.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falling Lines"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "流れ落ちる光"
+          }
+        }
+      }
+    },
+    "preset:rgbshift": {
+      "comment": "Name of a bundled shader preset (rgbshift.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RGB Shift"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "RGB ずらし"
+          }
+        }
+      }
+    },
+    "preset:rings": {
+      "comment": "Name of a bundled shader preset (rings.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rings"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "波紋"
+          }
+        }
+      }
+    },
+    "preset:scanline": {
+      "comment": "Name of a bundled shader preset (scanline.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan Line"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "走査線"
+          }
+        }
+      }
+    },
+    "preset:solid-color": {
+      "comment": "Name of a bundled shader preset (solid-color.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solid Color"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "単色"
+          }
+        }
+      }
+    },
+    "preset:sparkle": {
+      "comment": "Name of a bundled shader preset (sparkle.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sparkle"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "きらめき"
+          }
+        }
+      }
+    },
+    "preset:spotlight": {
+      "comment": "Name of a bundled shader preset (spotlight.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spotlights"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "スポットライト"
+          }
+        }
+      }
+    },
+    "preset:starfield": {
+      "comment": "Name of a bundled shader preset (starfield.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starfield"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "星空ワープ"
+          }
+        }
+      }
+    },
+    "preset:strobe": {
+      "comment": "Name of a bundled shader preset (strobe.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strobe"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ストロボ"
+          }
+        }
+      }
+    },
+    "preset:sunburst": {
+      "comment": "Name of a bundled shader preset (sunburst.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunburst"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "放射"
+          }
+        }
+      }
+    },
+    "preset:tile": {
+      "comment": "Name of a bundled shader preset (tile.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tile"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "タイル"
+          }
+        }
+      }
+    },
+    "preset:trails": {
+      "comment": "Name of a bundled shader preset (trails.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trails"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "残像"
+          }
+        }
+      }
+    },
+    "preset:truchet": {
+      "comment": "Name of a bundled shader preset (truchet.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Curvy Maze"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "曲線の迷路"
+          }
+        }
+      }
+    },
+    "preset:tunnel": {
+      "comment": "Name of a bundled shader preset (tunnel.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tunnel"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "トンネル"
+          }
+        }
+      }
+    },
+    "preset:vignette": {
+      "comment": "Name of a bundled shader preset (vignette.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vignette"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "周辺減光"
+          }
+        }
+      }
+    },
+    "preset:wave": {
+      "comment": "Name of a bundled shader preset (wave.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wave Distortion"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "波のゆがみ"
+          }
+        }
+      }
+    },
+    "preset:waveform": {
+      "comment": "Name of a bundled shader preset (waveform.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waveform"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "波形"
+          }
+        }
+      }
+    },
+    "preset:wipe": {
+      "comment": "Name of a bundled shader preset (wipe.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wipe"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ワイプ"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

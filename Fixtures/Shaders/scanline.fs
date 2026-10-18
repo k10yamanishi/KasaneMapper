@@ -2,7 +2,7 @@
     "DESCRIPTION": "A bright line sweeping across, for checking that every projector shows motion. A Kasane Mapper sample generator.",
     "CREDIT": "Kasane Mapper",
     "ISFVSN": "2",
-    "CATEGORIES": ["Generator"],
+    "CATEGORIES": ["Test Pattern"],
     "INPUTS": [
         { "NAME": "lineColor", "LABEL": "Color", "TYPE": "color", "DEFAULT": [0.2, 0.9, 1.0, 1.0] },
         { "NAME": "width", "LABEL": "Width", "TYPE": "float", "DEFAULT": 0.04, "MIN": 0.005, "MAX": 0.3 },

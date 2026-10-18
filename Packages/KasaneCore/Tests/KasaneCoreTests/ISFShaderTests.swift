@@ -1,5 +1,8 @@
 import Foundation
 import Testing
+#if canImport(Metal)
+import Metal
+#endif
 @testable import KasaneCore
 
 @Suite struct ISFShaderTests {
@@ -143,21 +146,81 @@ import Testing
         #expect(metal.contains("fragment float4 isf_fragment"))
     }
 
-    @Test func bundledSamplesParse() throws {
-        let fixtures = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Fixtures/Shaders")
-        let files = try FileManager.default.contentsOfDirectory(at: fixtures, includingPropertiesForKeys: nil).filter { $0.pathExtension == "fs" }
-        #expect(files.count >= 5)
-        var effects = 0
-        for file in files {
-            let shader = try ISFShader(source: try String(contentsOf: file, encoding: .utf8))
-            #expect(!shader.inputs.isEmpty)
-            effects += shader.isEffect ? 1 : 0
-        }
-        #expect(effects >= 2)
+    /// リポジトリの根 (Fixtures/Shaders と App/Shaders.xcstrings を読む)。
+    private static let repositoryRoot = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+
+    private static func bundledPresets() throws -> [(name: String, shader: ISFShader)] {
+        let folder = repositoryRoot.appendingPathComponent("Fixtures/Shaders")
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.pathExtension == "fs" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+        return try files.map { ($0.deletingPathExtension().lastPathComponent, try ISFShader(source: try String(contentsOf: $0, encoding: .utf8))) }
     }
+
+    @Test func bundledSamplesParse() throws {
+        let presets = try Self.bundledPresets()
+        #expect(presets.count >= 40)
+        for (name, shader) in presets {
+            #expect(!shader.inputs.isEmpty, "\(name)")
+            #expect(!shader.description.isEmpty, "\(name)")
+            #expect(!shader.categories.isEmpty, "\(name)")
+        }
+        let groups = presets.map(\.shader.presetGroup)
+        #expect(groups.filter { $0 == .generator }.count >= 20)
+        #expect(groups.filter { $0 == .testPattern }.count >= 4)
+        #expect(groups.filter { $0 == .effect }.count >= 10)
+    }
+
+    @Test func groupsPresetsByCategory() throws {
+        let pattern = try ISFShader(source: """
+        /*{ "CATEGORIES": ["Test Pattern"], "INPUTS": [] }*/
+        void main() { gl_FragColor = vec4(1.0); }
+        """)
+        #expect(pattern.categories == ["Test Pattern"])
+        #expect(pattern.presetGroup == .testPattern)
+        #expect(try ISFShader(source: rings).presetGroup == .generator)
+        #expect(try ISFShader(source: trails).presetGroup == .effect)
+    }
+
+    /// 同梱のプリセットの名前、説明、入力のラベルと選択肢に、App/Shaders.xcstrings の日本語訳があるか。
+    @Test func bundledPresetsAreTranslated() throws {
+        let catalogURL = Self.repositoryRoot.appendingPathComponent("App/Shaders.xcstrings")
+        let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: catalogURL)) as? [String: Any]
+        let strings = catalog?["strings"] as? [String: Any] ?? [:]
+        func japanese(_ key: String) -> String? {
+            let entry = strings[key] as? [String: Any]
+            let localizations = entry?["localizations"] as? [String: Any]
+            let unit = (localizations?["ja"] as? [String: Any])?["stringUnit"] as? [String: Any]
+            return unit?["value"] as? String
+        }
+        for (name, shader) in try Self.bundledPresets() {
+            #expect(japanese("preset:" + name) != nil, "name of \(name)")
+            #expect(japanese(shader.description) != nil, "description of \(name)")
+            for input in shader.inputs {
+                #expect(japanese(input.label) != nil, "\(name): \(input.label)")
+                for choice in input.choices {
+                    #expect(japanese(choice.label) != nil, "\(name): \(choice.label)")
+                }
+            }
+        }
+    }
+
+    #if canImport(Metal)
+    /// 同梱のプリセットがすべて Metal でコンパイルできるか (GPU の無い環境では何もしない)。
+    @Test func bundledPresetsCompileWithMetal() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { return }
+        for (name, shader) in try Self.bundledPresets() {
+            do {
+                let library = try device.makeLibrary(source: ISFMetalTranslator.metalSource(for: shader), options: nil)
+                #expect(library.makeFunction(name: ISFMetalTranslator.fragmentFunctionName) != nil, "\(name)")
+            } catch {
+                Issue.record("\(name): \(error.localizedDescription)")
+            }
+        }
+    }
+    #endif
 }
 
 @Suite struct ShaderSourceKindTests {

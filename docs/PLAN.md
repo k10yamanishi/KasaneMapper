@@ -178,6 +178,10 @@ P1 で入れたもの (2026-09-20):
   大きさの式は `ISFExpression` (`$WIDTH`、数値の入力、四則演算、floor / max など)。描く大きさは最初の画像の入力の素材に合わせる (ISF のエフェクトと同じ)。
   8 ビットの描き先は書き込みで 0...1 に収まるので、`gl_FragColor` の clamp はやめた (浮動小数のバッファに範囲外の値を残す)。
   例: rgbshift (1 パス)、trails (PERSISTENT の残像)、blur (半分の大きさの 2 パス)。音声入力、`IMPORTED`、`.vs` は未対応
+- プリセット映像: 同梱の ISF を 50 本 (ジェネレーター 29、テストパターン 5、エフェクト 16) に増やし、素材 > プリセット映像 (ISF) に分類して並べる。
+  分類は `ISFShader.presetGroup` (画像の入力があればエフェクト、`CATEGORIES` に "Test Pattern" ならテストパターン)。
+  名前・説明・入力のラベルと選択肢の訳は `App/Shaders.xcstrings` (表の名前 "Shaders"、名前のキーは `preset:ファイル名`)。`ShaderSource.title(for:)` / `localized(_:)` で引き、自分の `.fs` はファイル名とヘッダーの英語のまま。
+  KasaneCore のテストで、全プリセットの読み込み、訳の有無、(Mac では) Metal でのコンパイルを確かめる。プリセットを足したら Shaders.xcstrings に訳を足す
 - テンプレート: 立方体の角 / パネル 3 枚 / 壁と床 / 丸い物 / アーチ。学生向けの手順 `docs/TUTORIAL.md` (GIF は Debug の操作注入とウィンドウの連続撮影で作った)
 - 直した不具合: MIDI を受けた瞬間に落ちる (CoreMIDI のブロックが MainActor のクロージャとみなされ、別スレッドから呼ばれて Swift 6 の実行時チェックで停止)。
   面の選択を外すとウィンドウが縦に縮む (NSHostingController の sizingOptions がインスペクタの理想の大きさをウィンドウに伝えていた)

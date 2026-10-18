@@ -530,7 +530,7 @@ private struct ShaderInputsSection: View {
     var body: some View {
         Section("Shader") {
             if !shader.description.isEmpty {
-                Text(verbatim: shader.description)
+                Text(verbatim: ShaderSource.localized(shader.description))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -566,32 +566,34 @@ private struct ShaderInputsSection: View {
     @ViewBuilder
     private func control(for input: ISFShader.Input) -> some View {
         let current = value(of: input)
+        // 同梱のプリセットのラベルは Shaders.xcstrings で訳す
+        let label = ShaderSource.localized(input.label)
         switch input.kind {
         case .float:
-            ShaderSlider(state: state, mediaID: media.id, input: input, component: 0, title: input.label,
+            ShaderSlider(state: state, mediaID: media.id, input: input, component: 0, title: label,
                          range: (input.minimum?.first ?? 0)...(input.maximum?.first ?? 1))
         case .point2D:
-            ShaderSlider(state: state, mediaID: media.id, input: input, component: 0, title: input.label + " X",
+            ShaderSlider(state: state, mediaID: media.id, input: input, component: 0, title: label + " X",
                          range: (input.minimum?.first ?? 0)...(input.maximum?.first ?? 1))
-            ShaderSlider(state: state, mediaID: media.id, input: input, component: 1, title: input.label + " Y",
+            ShaderSlider(state: state, mediaID: media.id, input: input, component: 1, title: label + " Y",
                          range: (input.minimum?.dropFirst().first ?? 0)...(input.maximum?.dropFirst().first ?? 1))
         case .bool, .event:
             Toggle(isOn: Binding(get: { current[0] > 0.5 }, set: { set(input, to: [$0 ? 1 : 0]) })) {
-                Text(verbatim: input.label)
+                Text(verbatim: label)
             }
         case .long:
             if input.choices.isEmpty {
                 Stepper(value: Binding(get: { Int(current[0]) }, set: { set(input, to: [Double($0)]) }),
                         in: Int(input.minimum?.first ?? 0)...Int(input.maximum?.first ?? 10)) {
-                    Text(verbatim: "\(input.label): \(Int(current[0]))")
+                    Text(verbatim: "\(label): \(Int(current[0]))")
                 }
             } else {
                 Picker(selection: Binding(get: { Int(current[0]) }, set: { set(input, to: [Double($0)]) })) {
                     ForEach(input.choices, id: \.value) { choice in
-                        Text(verbatim: choice.label).tag(choice.value)
+                        Text(verbatim: ShaderSource.localized(choice.label)).tag(choice.value)
                     }
                 } label: {
-                    Text(verbatim: input.label)
+                    Text(verbatim: label)
                 }
             }
         case .image:
@@ -611,7 +613,7 @@ private struct ShaderInputsSection: View {
                     Text("Missing Source").tag(Optional(id))
                 }
             } label: {
-                Text(verbatim: input.label)
+                Text(verbatim: label)
             }
         case .color:
             ColorPicker(selection: Binding(
@@ -621,7 +623,7 @@ private struct ShaderInputsSection: View {
                     set(input, to: [rgb.redComponent, rgb.greenComponent, rgb.blueComponent, rgb.alphaComponent].map(Double.init))
                 }
             ), supportsOpacity: true) {
-                Text(verbatim: input.label)
+                Text(verbatim: label)
             }
         }
     }

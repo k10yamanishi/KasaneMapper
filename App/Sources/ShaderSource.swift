@@ -67,6 +67,24 @@ final class ShaderSource: FileBackedSource {
     static var builtinFolder: URL? { Bundle.main.resourceURL?.appendingPathComponent("Shaders", isDirectory: true) }
     static let fileExtensions = ["fs", "isf"]
 
+    /// アプリ同梱のプリセットか。
+    static func isBuiltin(_ url: URL) -> Bool {
+        guard let folder = builtinFolder?.standardizedFileURL else { return false }
+        return url.standardizedFileURL.deletingLastPathComponent() == folder
+    }
+
+    /// 素材の名前。同梱のプリセットは Shaders.xcstrings の `preset:ファイル名` (日本語では訳した名前)、自分のシェーダーはファイル名。
+    static func title(for url: URL) -> String {
+        let stem = url.deletingPathExtension().lastPathComponent
+        guard isBuiltin(url) else { return stem }
+        return Bundle.main.localizedString(forKey: "preset:" + stem, value: stem, table: "Shaders")
+    }
+
+    /// シェーダーの説明や入力のラベル。同梱のプリセットの文字列は Shaders.xcstrings に訳があり、無ければそのまま。
+    static func localized(_ text: String) -> String {
+        Bundle.main.localizedString(forKey: text, value: text, table: "Shaders")
+    }
+
     let url: URL
     let shader: ISFShader
     let displayName: String
@@ -110,7 +128,7 @@ final class ShaderSource: FileBackedSource {
         } catch {
             throw ShaderSourceError.unreadable(name, error.localizedDescription)
         }
-        displayName = url.deletingPathExtension().lastPathComponent
+        displayName = Self.title(for: url)
 
         let library: MTLLibrary
         do {

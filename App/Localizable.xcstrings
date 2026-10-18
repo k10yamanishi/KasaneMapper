@@ -1201,6 +1201,16 @@
         }
       }
     },
+    "Effects": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エフェクト"
+          }
+        }
+      }
+    },
     "Fade Time": {
       "localizations": {
         "ja": {
@@ -1297,6 +1307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ガンマ"
+          }
+        }
+      }
+    },
+    "Generators": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ジェネレーター"
           }
         }
       }
@@ -2181,6 +2201,16 @@
         }
       }
     },
+    "Preset Visuals (ISF)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プリセット映像 (ISF)"
+          }
+        }
+      }
+    },
     "Press Learn on an item, then press a key or move a knob on the MIDI controller, or send an OSC message (for example from TouchOSC). The address under each item can also be sent over OSC as is.": {
       "localizations": {
         "ja": {
@@ -2771,16 +2801,6 @@
         }
       }
     },
-    "Shader Examples (ISF)": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "シェーダーの例 (ISF)"
-          }
-        }
-      }
-    },
     "Shape": {
       "localizations": {
         "ja": {
@@ -2972,6 +2992,16 @@
       }
     },
     "Test Pattern": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テストパターン"
+          }
+        }
+      }
+    },
+    "Test Patterns": {
       "localizations": {
         "ja": {
           "stringUnit": {
