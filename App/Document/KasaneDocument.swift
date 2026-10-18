@@ -378,7 +378,12 @@ final class KasaneDocument: NSDocument {
             let type = UTType(filenameExtension: url.pathExtension)
             if Self.isShader(url) {
                 let shader = try ShaderSource(url: url, device: AppServices.shared.device, commandQueue: AppServices.shared.renderer.commandQueue)
-                state.addSourceAndAssign(ProjectSnapshot.media(for: shader), runtime: shader)
+                var media = ProjectSnapshot.media(for: shader)
+                // エフェクトなら、選択中の面に今貼ってある素材を入力にする (差し替えた素材の上にかかる)
+                if let input = shader.shader.inputs.first(where: { $0.kind == .image }), let current = state.selectedSurface?.sourceID {
+                    media.shaderImageInputs[input.name] = current
+                }
+                state.addSourceAndAssign(media, runtime: shader)
             } else if type?.conforms(to: .image) == true {
                 let image = try ImageSource(url: url, device: AppServices.shared.device)
                 state.addSourceAndAssign(ProjectSnapshot.media(for: image), runtime: image)

@@ -171,17 +171,23 @@ P1 で入れたもの (2026-09-20):
 - Web リモコンの四隅ナッジ: `/surface/<名前>/select・nudge・rotate・scale` (OSC からも使える)。出力にコントロールを表示しているとき、選んだ角を白く出す
 - ISF シェーダー素材: `ISFShader` (ヘッダーの JSON と入力) と `ISFMetalTranslator` (GLSL を 1 つの struct に包み、型名や mod / atan の違いをマクロと補助関数で埋める)。
   実行時に `makeLibrary(source:)` でコンパイルし 1920×1080 に描く (`ShaderSource`)。入力の値は `MediaSource.shaderValues`。同梱の例は書類に `builtin:` で記録する。
-  画像入力・複数パス・音声は読み込み時にエラー
+- ISF の画像入力と複数パス: 画像 (入力と `PASSES` の描き先) は struct のメンバー `ISFImage` (テクスチャと大きさ) にし、`IMG_NORM_PIXEL` などはマクロで上下を反転して読む。
+  テクスチャの番号は `ISFShader.imageNames` の順 (画像の入力、描き先)。入力に選んだ素材は `MediaSource.shaderImageInputs` (入力の名前 → 素材の ID)。
+  `MappingState.pollFrame` がシェーダーの入力の素材を先に進めてから描く (面に貼っていない素材も)。入力に使われている素材は `isSourceUsed` で外せなくする。
+  描き先は 2 枚 (読む側と描く側) を持って描くたびに入れ替えるので、同じパスで自分の前の内容を読める (`PERSISTENT`)。`FLOAT` は rgba16Float。
+  大きさの式は `ISFExpression` (`$WIDTH`、数値の入力、四則演算、floor / max など)。描く大きさは最初の画像の入力の素材に合わせる (ISF のエフェクトと同じ)。
+  8 ビットの描き先は書き込みで 0...1 に収まるので、`gl_FragColor` の clamp はやめた (浮動小数のバッファに範囲外の値を残す)。
+  例: rgbshift (1 パス)、trails (PERSISTENT の残像)、blur (半分の大きさの 2 パス)。音声入力、`IMPORTED`、`.vs` は未対応
 - テンプレート: 立方体の角 / パネル 3 枚 / 壁と床 / 丸い物 / アーチ。学生向けの手順 `docs/TUTORIAL.md` (GIF は Debug の操作注入とウィンドウの連続撮影で作った)
 - 直した不具合: MIDI を受けた瞬間に落ちる (CoreMIDI のブロックが MainActor のクロージャとみなされ、別スレッドから呼ばれて Swift 6 の実行時チェックで停止)。
   面の選択を外すとウィンドウが縦に縮む (NSHostingController の sizingOptions がインスペクタの理想の大きさをウィンドウに伝えていた)
 - 開発用: Debug ビルドの `DebugEventInjector` (`scripts/inject-events.swift` から操作を流し込む) と `-KasaneDebugScreen` (ウィンドウを決まった画面に置き、前面に出さない)
 
 次の候補:
-1. ISF の画像入力と複数パス (素材を別の素材で加工するエフェクト)
-2. DMX / Art-Net で LED や照明を出力の色に合わせる (機材が要る)
-3. NDI SDK を入れて NDI を直接受ける
-4. 配布の準備 (Developer ID 署名と公証、Sparkle、README、ライセンス)
+1. DMX / Art-Net で LED や照明を出力の色に合わせる (機材が要る)
+2. NDI SDK を入れて NDI を直接受ける
+3. 配布の準備 (Developer ID 署名と公証、Sparkle、README、ライセンス)
+4. ISF の残り: `IMPORTED` (ファイルの画像)、音声入力 (`audio` / `audioFFT`)、頂点シェーダー (`.vs`)。ネットで配られている ISF がどれくらい読めるかの確認
 5. (保留) カメラ校正の実機検証
 
 ## 10. 直近のタスク

@@ -14,6 +14,8 @@ public struct MediaSource: Codable, Identifiable, Sendable, Equatable {
     public var audioOutputDeviceUID: String?
     /// シェーダー素材の入力の値 (入力の名前 → 値)。無い入力はシェーダーの既定値。
     public var shaderValues: [String: [Double]]
+    /// シェーダー素材の画像の入力に選んだ素材 (入力の名前 → 素材の ID)。無い入力は何も映さない。
+    public var shaderImageInputs: [String: UUID]
 
     public init(
         id: UUID = UUID(),
@@ -22,7 +24,8 @@ public struct MediaSource: Codable, Identifiable, Sendable, Equatable {
         isMuted: Bool = true,
         volume: Double = 1,
         audioOutputDeviceUID: String? = nil,
-        shaderValues: [String: [Double]] = [:]
+        shaderValues: [String: [Double]] = [:],
+        shaderImageInputs: [String: UUID] = [:]
     ) {
         self.id = id
         self.name = name
@@ -31,10 +34,11 @@ public struct MediaSource: Codable, Identifiable, Sendable, Equatable {
         self.volume = volume
         self.audioOutputDeviceUID = audioOutputDeviceUID
         self.shaderValues = shaderValues
+        self.shaderImageInputs = shaderImageInputs
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, kind, isMuted, volume, audioOutputDeviceUID, shaderValues
+        case id, name, kind, isMuted, volume, audioOutputDeviceUID, shaderValues, shaderImageInputs
     }
 
     /// 後から増えた項目は既定値で補い、古い書類も開けるようにする。
@@ -47,6 +51,7 @@ public struct MediaSource: Codable, Identifiable, Sendable, Equatable {
         volume = try container.decodeIfPresent(Double.self, forKey: .volume) ?? 1
         audioOutputDeviceUID = try container.decodeIfPresent(String.self, forKey: .audioOutputDeviceUID)
         shaderValues = try container.decodeIfPresent([String: [Double]].self, forKey: .shaderValues) ?? [:]
+        shaderImageInputs = try container.decodeIfPresent([String: UUID].self, forKey: .shaderImageInputs) ?? [:]
     }
 
     /// 音声設定を持つ種類か。

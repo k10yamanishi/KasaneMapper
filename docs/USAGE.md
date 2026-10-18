@@ -95,7 +95,7 @@
 | 静止画 (png, jpg など) | 同上 |
 | テストパターン | Source > Test Pattern (⌘T)。位置合わせ用 |
 | 内蔵の素材 | Source > 内蔵の素材 に 白 / 赤 / 緑 / 青 / 色のグラデーション / 動くストライプ / ノイズ / グリッド。素材ファイルが無くても映せる。輪郭の確認や授業のデモに |
-| シェーダー (ISF) | Source > シェーダーの例 (ISF) に plasma / rings / scanline。自分の `.fs` ファイルは Import Media かドラッグ＆ドロップ。下の「シェーダー素材」を参照 |
+| シェーダー (ISF) | Source > シェーダーの例 (ISF) に plasma / rings / scanline (映像を作る) と rgbshift / trails / blur (別の素材にかけるエフェクト)。自分の `.fs` ファイルは Import Media かドラッグ＆ドロップ。下の「シェーダー素材」を参照 |
 | Syphon | Source > Syphon に他アプリのサーバーが並ぶ。選ぶとその映像が貼られる |
 | カメラ | Source > カメラ に接続中のカメラが並ぶ。初回はカメラの許可を求められる |
 | NDI | NDI Tools の「NDI Virtual Input」で受けたい NDI ソースを選ぶと「NDI Virtual Camera」として Source > カメラ に現れる |
@@ -110,12 +110,17 @@
 
 ## シェーダー素材（ISF）
 
-ISF (Interactive Shader Format、VDMX や MadMapper などで使われる `.fs` ファイル) のうち、画像を入力に取らない「ジェネレーター」をそのまま素材にできる。GLSL で書かれていて、アプリが読み込むときに Metal に変換してコンパイルする。
+ISF (Interactive Shader Format、VDMX や MadMapper などで使われる `.fs` ファイル) をそのまま素材にできる。映像を作る「ジェネレーター」と、別の素材 (動画、カメラ、Syphon など) を加工する「エフェクト」の両方を読める。GLSL で書かれていて、アプリが読み込むときに Metal に変換してコンパイルする。
 
 - Source > シェーダーの例 (ISF) から選ぶか、`.fs` ファイルを File > Import Media… / 出力ペインへのドラッグで読み込む。選択中の面に貼られ、時間で動き続ける (Space で一時停止)。
-- ファイルの先頭の `INPUTS` に書いた入力が、インスペクタの「シェーダー」に並ぶ。数値はスライダー (数値のダブルクリックで既定値)、真偽はスイッチ、`long` は選択肢、色はカラーピッカー、`point2D` は X / Y のスライダー。値は書類に保存され、Undo できる。「シェーダーの設定を元に戻す」で全部既定値に戻る。
-- 描く大きさは 1920×1080。`RENDERSIZE`、`TIME`、`TIMEDELTA`、`FRAMEINDEX`、`isf_FragNormCoord`、`gl_FragCoord`、`gl_FragColor` が使える。
-- 読み込めないもの: 画像や音声を入力に取るもの (`IMG_PIXEL` / `texture2D` など)、複数パス (`PASSES`)。読み込めないときやコンパイルできないときは、理由が表示される。
+- ファイルの先頭の `INPUTS` に書いた入力が、インスペクタの「シェーダー」に並ぶ。数値はスライダー (数値のダブルクリックで既定値)、真偽はスイッチ、`long` は選択肢、色はカラーピッカー、`point2D` は X / Y のスライダー。値は書類に保存され、Undo できる。「シェーダーの設定を元に戻す」で全部既定値に戻る (画像の入力はそのまま)。
+- **エフェクト** (`TYPE` が `image` の入力があるもの): インスペクタの入力のポップアップで、かける素材をライブラリから選ぶ。メニューやドラッグで面に貼ったときは、それまでその面に貼ってあった素材が自動で入力になる (動画の面を選んで rgbshift を選べば、その動画に色ずれがかかる)。
+  入力に選んだ素材は面に貼っていなくても再生され、ライブラリからは外せない。入力が「なし」のところは透明 (黒) になる。エフェクトの入力にエフェクトを選んで重ねがけもできる。
+- 描く大きさは、画像の入力があれば最初の入力の素材と同じ (960×540 の動画なら 960×540)、無ければ 1920×1080。`RENDERSIZE`、`TIME`、`TIMEDELTA`、`FRAMEINDEX`、`PASSINDEX`、`isf_FragNormCoord`、`gl_FragCoord`、`gl_FragColor` が使える。
+- 画像の読み方: `IMG_NORM_PIXEL(画像, 0〜1 の座標)`、`IMG_PIXEL(画像, ピクセル座標)`、`IMG_THIS_PIXEL(画像)` / `IMG_THIS_NORM_PIXEL(画像)` (今の点。大きさが違っても全体に引き伸ばす)、`IMG_SIZE(画像)`。座標は ISF と同じく左下が原点。
+- **複数パス** (`PASSES`): `TARGET` に名前を付けたパスは、その名前のバッファに描かれ、後のパスから画像として読める。`PERSISTENT: true` にすると前のフレームの内容が残る (残像やフィードバックに。trails が例)。`FLOAT: true` は 16 ビット浮動小数のバッファ。
+  `WIDTH` / `HEIGHT` に `"$WIDTH / 2.0"`、`"floor($HEIGHT * $scale)"` のような式を書くと、そのバッファだけ小さく描ける (blur が例)。式では `$WIDTH` / `$HEIGHT` (描く大きさ)、数値の入力 (`$名前`)、四則演算、`floor` / `ceil` / `round` / `min` / `max` / `abs` / `pow` / `sqrt` / `clamp` が使える。最後のパスの結果が素材の絵になる。古い書き方の `PERSISTENT_BUFFERS` も読む。
+- 読み込めないもの: 音声を入力に取るもの (`audio` / `audioFFT`)、ファイルの画像を読むもの (`IMPORTED`)、頂点シェーダー (`.vs`) を組み合わせるもの。読み込めないときやコンパイルできないときは、理由が表示される。
 - アプリ同梱の例は書類に `builtin:` として記録されるので、アプリの場所が変わっても開ける。自分の `.fs` は動画と同じく書類からの相対パス (File > 素材を書類のフォルダに集める… の対象にもなる)。
 
 自分で書くときの最小の形:
@@ -132,6 +137,22 @@ void main() {
     vec2 uv = isf_FragNormCoord;
     float v = 0.5 + 0.5 * sin(uv.x * 20.0 + TIME * speed);
     gl_FragColor = vec4(tint.rgb * v, 1.0);
+}
+```
+
+エフェクトの最小の形 (入力の素材を白黒にする):
+
+```glsl
+/*{
+    "INPUTS": [
+        { "NAME": "inputImage", "LABEL": "Input", "TYPE": "image" },
+        { "NAME": "amount", "LABEL": "Amount", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.0, "MAX": 1.0 }
+    ]
+}*/
+void main() {
+    vec4 c = IMG_THIS_PIXEL(inputImage);
+    float gray = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+    gl_FragColor = vec4(mix(c.rgb, vec3(gray), amount), c.a);
 }
 ```
 

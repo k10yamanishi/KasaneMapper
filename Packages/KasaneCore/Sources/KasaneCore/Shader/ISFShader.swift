@@ -2,12 +2,15 @@ import Foundation
 
 /// ISF (Interactive Shader Format) の 1 ファイル。先頭の `/*{ ... }*/` に JSON の説明があり、その後ろが GLSL のフラグメントシェーダー。
 ///
-/// 対応するのは「画像を入力に取らない 1 パスの生成シェーダー」(ISF の GENERATOR)。数値 / 真偽 / 整数 / 色 / 座標の入力はインスペクタで変えられる。
-/// 画像入力、複数パス、音声入力は未対応 (読み込み時にエラーにする)。
+/// 生成シェーダー (GENERATOR) と、画像を入力に取るエフェクト (FILTER) を読める。数値 / 真偽 / 整数 / 色 / 座標の入力はインスペクタで変えられ、
+/// 画像の入力にはライブラリの素材を選ぶ。`PASSES` による複数パス (`PERSISTENT` で前のフレームを残すバッファも) に対応する。
+/// 音声入力と、ファイルの画像を読む `IMPORTED` は未対応 (読み込み時にエラーにする)。
 public struct ISFShader: Sendable, Equatable {
     public struct Input: Sendable, Equatable {
         public enum Kind: String, Sendable, Equatable {
             case float, bool, long, color, point2D, event
+            /// 画像。値は持たず、アプリ側で素材のテクスチャを渡す。
+            case image
         }
 
         public var name: String
@@ -20,12 +23,13 @@ public struct ISFShader: Sendable, Equatable {
         /// long の選択肢 (値とラベル)。
         public var choices: [(value: Int, label: String)]
 
-        /// シェーダーに渡す値の個数。
+        /// シェーダーに渡す値の個数。画像は値を持たないので 0。
         public var componentCount: Int {
             switch kind {
             case .color: return 4
             case .point2D: return 2
             case .float, .bool, .long, .event: return 1
+            case .image: return 0
             }
         }
 
@@ -36,12 +40,32 @@ public struct ISFShader: Sendable, Equatable {
         }
     }
 
+    /// `PASSES` の 1 つ分。`target` の無いパスは最終の出力に描く。
+    public struct Pass: Sendable, Equatable {
+        /// 描き先のバッファの名前。後のパス (と、次のフレーム) から画像として読める。
+        public var target: String?
+        /// 前のフレームの内容を残すか。
+        public var isPersistent: Bool
+        /// 浮動小数のバッファにするか (`FLOAT`)。
+        public var isFloat: Bool
+        /// 大きさの式 (`$WIDTH / 2.0` など)。nil なら出力と同じ。
+        public var width: String?
+        public var height: String?
+
+        public init(target: String? = nil, isPersistent: Bool = false, isFloat: Bool = false, width: String? = nil, height: String? = nil) {
+            self.target = target
+            self.isPersistent = isPersistent
+            self.isFloat = isFloat
+            self.width = width
+            self.height = height
+        }
+    }
+
     public enum ParseError: Error, Equatable, LocalizedError {
         case missingHeader
         case invalidHeader(String)
         case unsupportedInput(name: String, type: String)
-        case multiplePasses
-        case usesImages
+        case importedImages
 
         public var errorDescription: String? {
             switch self {
@@ -50,11 +74,9 @@ public struct ISFShader: Sendable, Equatable {
             case .invalidHeader(let reason):
                 return "The ISF header could not be read: \(reason)"
             case .unsupportedInput(let name, let type):
-                return "The input \"\(name)\" uses the type \"\(type)\", which is not supported yet. Only generators (no image or audio inputs) can be loaded."
-            case .multiplePasses:
-                return "Shaders with multiple passes are not supported yet."
-            case .usesImages:
-                return "Shaders that read images are not supported yet. Only generators can be loaded."
+                return "The input \"\(name)\" uses the type \"\(type)\", which is not supported yet. Audio inputs cannot be used."
+            case .importedImages:
+                return "Shaders that load image files (IMPORTED) are not supported yet."
             }
         }
     }
@@ -62,8 +84,27 @@ public struct ISFShader: Sendable, Equatable {
     public var description: String
     public var credit: String
     public var inputs: [Input]
+    /// `PASSES` の並び。書いていなければ空 (出力に 1 回描く)。
+    public var passes: [Pass]
     /// ヘッダーを除いた GLSL。
     public var body: String
+
+    /// 画像の入力があるか (ISF の FILTER)。
+    public var isEffect: Bool { inputs.contains { $0.kind == .image } }
+
+    /// パスの描き先の名前 (重複なし、`PASSES` の順)。
+    public var targetNames: [String] {
+        var names: [String] = []
+        for case let name? in passes.map(\.target) where !names.contains(name) {
+            names.append(name)
+        }
+        return names
+    }
+
+    /// シェーダーが読む画像の名前。画像の入力 (`INPUTS` の順) の後にパスの描き先が並ぶ。Metal のテクスチャの番号はこの順。
+    public var imageNames: [String] {
+        inputs.filter { $0.kind == .image }.map(\.name) + targetNames
+    }
 
     public init(source: String) throws {
         guard let open = source.range(of: "/*"), source[source.startIndex..<open.lowerBound].allSatisfy(\.isWhitespace),
@@ -81,12 +122,10 @@ public struct ISFShader: Sendable, Equatable {
         guard let header = object as? [String: Any] else { throw ParseError.invalidHeader("not an object") }
         description = header["DESCRIPTION"] as? String ?? ""
         credit = header["CREDIT"] as? String ?? ""
-        if let passes = header["PASSES"] as? [Any], passes.count > 1 {
-            throw ParseError.multiplePasses
+        if (header["IMPORTED"] as? [String: Any])?.isEmpty == false || (header["IMPORTED"] as? [Any])?.isEmpty == false {
+            throw ParseError.importedImages
         }
-        if (header["IMPORTED"] as? [String: Any])?.isEmpty == false {
-            throw ParseError.usesImages
-        }
+        passes = Self.passes(in: header)
 
         inputs = []
         for case let item as [String: Any] in header["INPUTS"] as? [Any] ?? [] {
@@ -94,7 +133,7 @@ public struct ISFShader: Sendable, Equatable {
             guard let kind = Input.Kind(rawValue: type) else {
                 throw ParseError.unsupportedInput(name: name, type: type)
             }
-            let fallback: [Double] = kind == .color ? [1, 1, 1, 1] : kind == .point2D ? [0, 0] : [0]
+            let fallback: [Double] = kind == .color ? [1, 1, 1, 1] : kind == .point2D ? [0, 0] : kind == .image ? [] : [0]
             var input = Input(
                 name: name,
                 label: item["LABEL"] as? String ?? name,
@@ -113,11 +152,66 @@ public struct ISFShader: Sendable, Equatable {
             }
             inputs.append(input)
         }
+    }
 
-        let code = Self.strippingComments(body)
-        if code.contains("IMG_") || code.contains("texture2D") || code.contains("texture(") {
-            throw ParseError.usesImages
+    /// `PASSES` を読む。ISF 1 の `PERSISTENT_BUFFERS` (名前の配列か、名前 → 大きさの辞書) に書いたバッファも前のフレームを残す。
+    private static func passes(in header: [String: Any]) -> [Pass] {
+        var persistentNames: Set<String> = []
+        var persistentSizes: [String: [String: Any]] = [:]
+        if let names = header["PERSISTENT_BUFFERS"] as? [String] {
+            persistentNames = Set(names)
+        } else if let buffers = header["PERSISTENT_BUFFERS"] as? [String: Any] {
+            persistentNames = Set(buffers.keys)
+            persistentSizes = buffers.compactMapValues { $0 as? [String: Any] }
         }
+        return (header["PASSES"] as? [Any] ?? []).map { item in
+            let item = item as? [String: Any] ?? [:]
+            let target = (item["TARGET"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            let legacy = target.flatMap { persistentSizes[$0] } ?? [:]
+            return Pass(
+                target: target,
+                isPersistent: flag(item["PERSISTENT"]) || target.map(persistentNames.contains) == true,
+                isFloat: flag(item["FLOAT"]) || flag(legacy["FLOAT"]),
+                width: expression(item["WIDTH"] ?? legacy["WIDTH"]),
+                height: expression(item["HEIGHT"] ?? legacy["HEIGHT"])
+            )
+        }
+    }
+
+    /// 真偽、数値、文字列 ("true" / "1") のどれで書かれていても読む。
+    private static func flag(_ value: Any?) -> Bool {
+        switch value {
+        case let flag as Bool: return flag
+        case let number as Double: return number != 0
+        case let number as Int: return number != 0
+        case let text as String: return ["true", "1", "yes"].contains(text.lowercased())
+        default: return false
+        }
+    }
+
+    /// 大きさの式。数値で書かれていれば文字列にする。
+    private static func expression(_ value: Any?) -> String? {
+        switch value {
+        case let text as String: return text.trimmingCharacters(in: .whitespaces).isEmpty ? nil : text
+        case let number as Double: return String(number)
+        case let number as Int: return String(number)
+        default: return nil
+        }
+    }
+
+    /// パスの描き先の大きさ (ピクセル)。式は `$WIDTH` / `$HEIGHT` (出力の大きさ) と数値の入力 (`$名前`) を使える。
+    /// 読めない式は出力と同じ大きさにする。
+    public func size(of pass: Pass, renderWidth: Int, renderHeight: Int, values: [String: [Double]] = [:]) -> (width: Int, height: Int) {
+        var variables: [String: Double] = ["WIDTH": Double(renderWidth), "HEIGHT": Double(renderHeight)]
+        for input in inputs where input.componentCount == 1 {
+            let value = values[input.name].flatMap { $0.count == 1 ? $0 : nil } ?? input.defaultValue
+            variables[input.name] = value.first ?? 0
+        }
+        func evaluate(_ expression: String?, fallback: Int) -> Int {
+            guard let expression, let value = ISFExpression.evaluate(expression, variables: variables), value.isFinite else { return fallback }
+            return min(max(Int(value), 1), 16384)
+        }
+        return (evaluate(pass.width, fallback: renderWidth), evaluate(pass.height, fallback: renderHeight))
     }
 
     /// 数値、真偽、数値の配列を Double の配列にする。
@@ -137,23 +231,5 @@ public struct ISFShader: Sendable, Equatable {
             let value = values[input.name].flatMap { $0.count == input.componentCount ? $0 : nil } ?? input.defaultValue
             return value.prefix(input.componentCount).map(Float.init)
         }
-    }
-
-    /// `//` と `/* */` のコメントを取り除く (画像入力の検出用)。
-    static func strippingComments(_ code: String) -> String {
-        var result = ""
-        var index = code.startIndex
-        while index < code.endIndex {
-            let rest = code[index...]
-            if rest.hasPrefix("//") {
-                index = rest.firstIndex(of: "\n") ?? code.endIndex
-            } else if rest.hasPrefix("/*") {
-                index = rest.range(of: "*/").map(\.upperBound) ?? code.endIndex
-            } else {
-                result.append(code[index])
-                index = code.index(after: index)
-            }
-        }
-        return result
     }
 }

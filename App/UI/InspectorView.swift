@@ -538,6 +538,11 @@ private struct ShaderInputsSection: View {
             ForEach(shader.inputs, id: \.name) { input in
                 control(for: input)
             }
+            if shader.inputs.contains(where: { $0.kind == .image && media.shaderImageInputs[$0.name] == nil }) {
+                Text("This shader is an effect. Choose the source it applies to.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if shader.inputs.isEmpty {
                 Text("This shader has no settings.")
                     .font(.caption)
@@ -589,6 +594,25 @@ private struct ShaderInputsSection: View {
                 } label: {
                     Text(verbatim: input.label)
                 }
+            }
+        case .image:
+            Picker(selection: Binding(
+                get: { media.shaderImageInputs[input.name] },
+                set: { id in
+                    state.updateSource(id: media.id, actionName: L("Change Shader Input")) { $0.shaderImageInputs[input.name] = id }
+                }
+            )) {
+                Text("None").tag(Optional<UUID>.none)
+                // 自分自身は選べない (描きながら読むことになる)
+                ForEach(state.sources.filter { $0.id != media.id }) { source in
+                    Label(source.name, systemImage: SidebarView.icon(for: source.kind))
+                        .tag(Optional(source.id))
+                }
+                if let id = media.shaderImageInputs[input.name], state.source(id: id) == nil {
+                    Text("Missing Source").tag(Optional(id))
+                }
+            } label: {
+                Text(verbatim: input.label)
             }
         case .color:
             ColorPicker(selection: Binding(

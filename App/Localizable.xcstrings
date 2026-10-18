@@ -701,6 +701,16 @@
         }
       }
     },
+    "Change Shader Input": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェーダーの入力を変更"
+          }
+        }
+      }
+    },
     "Change Shader Setting": {
       "localizations": {
         "ja": {
@@ -1631,6 +1641,16 @@
         }
       }
     },
+    "Missing Source": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見つからない素材"
+          }
+        }
+      }
+    },
     "Move Corner": {
       "localizations": {
         "ja": {
@@ -1837,6 +1857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ノイズ"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "なし"
           }
         }
       }
@@ -2997,6 +3027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "このシェーダーには設定がありません。"
+          }
+        }
+      }
+    },
+    "This shader is an effect. Choose the source it applies to.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このシェーダーはエフェクトです。かける素材を選んでください。"
           }
         }
       }

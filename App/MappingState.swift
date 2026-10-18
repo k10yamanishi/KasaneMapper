@@ -854,7 +854,9 @@ final class MappingState {
             audio.applyAudio(isMuted: media.isMuted, volume: media.volume, outputDeviceUID: media.audioOutputDeviceUID)
         }
         if let shader = runtime as? ShaderSource {
+            shader.textureProvider = { [weak self] id in self?.runtimeSources[id]?.currentTexture() }
             shader.setValues(media.shaderValues)
+            shader.setImageInputs(media.shaderImageInputs)
         }
     }
 
@@ -880,8 +882,9 @@ final class MappingState {
         updateSelectedSurface(actionName: L("Change Source")) { $0.sourceID = sourceID }
     }
 
+    /// 面に貼られているか、シェーダー素材の画像の入力に選ばれているか。
     func isSourceUsed(_ sourceID: UUID) -> Bool {
-        surfaces.contains { $0.sourceID == sourceID }
+        surfaces.contains { $0.sourceID == sourceID } || sources.contains { $0.shaderImageInputs.values.contains(sourceID) }
     }
 
     /// テストパターン以外で、どのサーフェスにも使われていない素材は外せる。
@@ -1021,10 +1024,8 @@ final class MappingState {
         var advanced: Set<UUID> = []
         var polled: Set<UUID> = []
         for surface in surfaces where isDrawn(surface) {
-            guard let id = surface.sourceID, !polled.contains(id) else { continue }
-            polled.insert(id)
-            if let source = runtimeSources[id], source.isLive, source.advanceFrame() {
-                advanced.insert(id)
+            if let id = surface.sourceID {
+                pollFrame(of: id, polled: &polled, advanced: &advanced)
             }
         }
         if showsAlignmentPattern {
@@ -1034,6 +1035,23 @@ final class MappingState {
         advancedSourceIDs = advanced
         for case let observer as MappingStateObserver in observers.allObjects {
             observer.mappingStateDidAdvanceFrame(self)
+        }
+    }
+
+    /// 素材のフレームを 1 tick に 1 回だけ取り込む。シェーダー素材は、画像の入力に選んだ素材 (面に貼られていなくても) を先に進めてから描く。
+    private func pollFrame(of id: UUID, polled: inout Set<UUID>, advanced: inout Set<UUID>) {
+        guard polled.insert(id).inserted, let source = runtimeSources[id] else { return }
+        if let shader = source as? ShaderSource {
+            var inputsAdvanced = false
+            for inputID in shader.inputSourceIDs {
+                pollFrame(of: inputID, polled: &polled, advanced: &advanced)
+                inputsAdvanced = inputsAdvanced || advanced.contains(inputID)
+            }
+            if shader.advanceFrame(inputsAdvanced: inputsAdvanced) {
+                advanced.insert(id)
+            }
+        } else if source.isLive, source.advanceFrame() {
+            advanced.insert(id)
         }
     }
 

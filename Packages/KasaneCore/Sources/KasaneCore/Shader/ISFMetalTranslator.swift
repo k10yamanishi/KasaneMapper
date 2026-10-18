@@ -5,13 +5,17 @@ import Foundation
 /// GLSL の文を書き換えるのではなく、型名や関数名の違いをマクロと補助関数で埋め、
 /// シェーダー全体を 1 つの struct の中に入れる。ISF の大域変数 (TIME、RENDERSIZE、入力など) は struct のメンバーになり、
 /// 関数はメンバー関数になるので、GLSL と同じように大域変数を参照できる。
+///
+/// 画像 (画像の入力とパスの描き先) は `ISFImage` (テクスチャと大きさ) のメンバーになり、`IMG_NORM_PIXEL` などのマクロで読む。
+/// テクスチャの番号は `ISFShader.imageNames` の順。ISF の座標は左下原点、テクスチャは左上原点なので、読むときに上下を反転する。
+/// 複数パスは同じ関数を `PASSINDEX` を変えて描く。
 public enum ISFMetalTranslator {
     /// 生成するフラグメント関数とバーテックス関数の名前。
     public static let vertexFunctionName = "isf_vertex"
     public static let fragmentFunctionName = "isf_fragment"
 
     /// Metal 側のフレーム情報 (`ISFFrame`) と同じ並び。Swift から渡すときに使う。
-    public static let frameLayoutDescription = "float time, float timeDelta, float2 size, int frameIndex"
+    public static let frameLayoutDescription = "float time, float timeDelta, float2 size, int frameIndex, int passIndex"
 
     public static func metalSource(for shader: ISFShader) -> String {
         var members: [String] = []
@@ -20,6 +24,9 @@ public enum ISFMetalTranslator {
         for input in shader.inputs {
             let name = input.name
             switch input.kind {
+            case .image:
+                // テクスチャは下でまとめて渡す
+                break
             case .float:
                 members.append("float \(name) = \(literal(input.defaultValue[0]));")
                 assignments.append("s.\(name) = values[\(offset)];")
@@ -39,6 +46,13 @@ public enum ISFMetalTranslator {
                 assignments.append("s.\(name) = float2(values[\(offset)], values[\(offset + 1)]);")
             }
             offset += input.componentCount
+        }
+
+        var textureArguments: [String] = []
+        for (index, name) in shader.imageNames.enumerated() {
+            members.append("ISFImage \(name);")
+            textureArguments.append("texture2d<float> isf_tex\(index) [[texture(\(index))]]")
+            assignments.append("s.\(name) = isf_image(isf_tex\(index));")
         }
 
         return """
@@ -63,6 +77,34 @@ public enum ISFMetalTranslator {
         static inline float3 isf_atan(float3 x) { return atan(x); }
         template <typename T> static inline T isf_radians(T x) { return x * (M_PI_F / 180.0); }
         template <typename T> static inline T isf_degrees(T x) { return x * (180.0 / M_PI_F); }
+
+        // MARK: 画像 (入力の素材とパスの描き先)
+        constexpr sampler isf_sampler(filter::linear, address::clamp_to_edge);
+        struct ISFImage {
+            texture2d<float> tex;
+            float2 size;
+        };
+        static inline ISFImage isf_image(texture2d<float> tex) {
+            ISFImage image;
+            image.tex = tex;
+            image.size = float2(tex.get_width(), tex.get_height());
+            return image;
+        }
+        // ISF の座標は左下原点、テクスチャは左上原点
+        static inline float4 isf_norm_pixel(ISFImage image, float2 coord) { return image.tex.sample(isf_sampler, float2(coord.x, 1.0 - coord.y)); }
+        static inline float4 isf_pixel(ISFImage image, float2 coord) { return isf_norm_pixel(image, coord / image.size); }
+        static inline float4 texture2D(ISFImage image, float2 coord) { return isf_norm_pixel(image, coord); }
+        static inline float4 texture2D(ISFImage image, float2 coord, float bias) { return isf_norm_pixel(image, coord); }
+        static inline float4 texture2DRect(ISFImage image, float2 coord) { return isf_pixel(image, coord); }
+        #define IMG_NORM_PIXEL(image, coord) isf_norm_pixel(image, coord)
+        #define IMG_PIXEL(image, coord) isf_pixel(image, coord)
+        // 素材の大きさが出力と違っても全体に引き伸ばす (ISF の参照実装と同じ)
+        #define IMG_THIS_NORM_PIXEL(image) isf_norm_pixel(image, isf_FragNormCoord)
+        #define IMG_THIS_PIXEL(image) isf_norm_pixel(image, isf_FragNormCoord)
+        #define IMG_SIZE(image) (image.size)
+        #define sampler2D ISFImage
+        #define sampler2DRect ISFImage
+        #define vv_FragNormCoord isf_FragNormCoord
 
         #define vec2 float2
         #define vec3 float3
@@ -98,6 +140,7 @@ public enum ISFMetalTranslator {
             float timeDelta;
             float2 size;
             int frameIndex;
+            int passIndex;
         };
 
         struct ISFVaryings {
@@ -130,20 +173,20 @@ public enum ISFMetalTranslator {
             return out;
         }
 
-        fragment float4 \(fragmentFunctionName)(ISFVaryings vin [[stage_in]],
-                                     constant ISFFrame &frame [[buffer(0)]],
-                                     constant float *values [[buffer(1)]]) {
+        fragment float4 \(fragmentFunctionName)(\((["ISFVaryings vin [[stage_in]]", "constant ISFFrame &frame [[buffer(0)]]", "constant float *values [[buffer(1)]]"] + textureArguments).joined(separator: ",\n                             "))) {
             ISFShader s;
             s.TIME = frame.time;
             s.TIMEDELTA = frame.timeDelta;
             s.RENDERSIZE = frame.size;
             s.FRAMEINDEX = frame.frameIndex;
+            s.PASSINDEX = frame.passIndex;
             // ISF は左下原点
             s.isf_FragNormCoord = float2(vin.uv.x, 1.0 - vin.uv.y);
             s.gl_FragCoord = float4(vin.position.x, frame.size.y - vin.position.y, 0.0, 1.0);
         \(assignments.map { "    " + $0 }.joined(separator: "\n"))
             s.isf_main();
-            return clamp(s.gl_FragColor, 0.0, 1.0);
+            // 8 ビットの描き先は書き込むときに 0...1 に収まる。浮動小数のバッファ (FLOAT) には範囲の外の値も残す
+            return s.gl_FragColor;
         }
         """
     }

@@ -373,7 +373,8 @@ private struct SourceRow: View {
                 Image(systemName: "exclamationmark.triangle")
                     .foregroundStyle(.yellow)
                     .help("Not found")
-            } else if usageCount == 0 {
+            } else if usageCount == 0, !state.isSourceUsed(source.id) {
+                // シェーダーのエフェクトの入力にだけ使われている素材は「未使用」にしない (外せないので)
                 Text("unused")
                     .font(.caption)
                     .foregroundStyle(.tertiary)
