@@ -316,6 +316,7 @@ struct InspectorView: View {
             .scrollContentBackground(.hidden)
         } else {
             ContentUnavailableView("No Surface Selected", systemImage: "rectangle.dashed")
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 

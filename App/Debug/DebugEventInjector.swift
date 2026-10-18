@@ -27,7 +27,8 @@ enum DebugEventInjector {
     }
 
     private static func run(_ script: String) {
-        guard let window = NSApp.windows.first(where: { $0.windowController is MainWindowController && $0.isVisible }) else { return }
+        // 一番手前の書類ウィンドウ
+        guard let window = NSApp.orderedWindows.first(where: { $0.windowController is MainWindowController && $0.isVisible }) else { return }
         let commands = script.split(separator: ";").map { $0.split(separator: " ").map(String.init) }
         let height = window.frame.height
         Task { @MainActor in
