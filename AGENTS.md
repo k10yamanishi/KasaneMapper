@@ -47,5 +47,7 @@ xcodegen generate             # project.yml を変えたら / ファイルを追
 - 書類ウィンドウは `.fullSizeContentView` (中身がツールバーの下まで伸びる)。ペインの見出しなどは safe area から並べる。
   外すと、macOS 27 がツールバーの背景を中身の上端 (ツールバーの 1 段下) に置き、出力ペインの見出しとインスペクタの先頭を隠す。
   レイアウトを疑うときは Debug 版で `scripts/inject-events.swift "dump /tmp/views.txt"` を送ると、ビューの位置と safe area が書き出される。
+- サイドバーとインスペクタの `NSHostingController.sizingOptions` は `[.minSize]`。`[]` にするとフォームが自分の好みの幅で並んで欄の外へはみ出し (カードが端に張り付き、スクロールバーが切れる)、
+  既定のままだと面の選択を外したときにウィンドウが縦に縮む。インスペクタの行は 250pt に収まる幅にする。
 - 書類は macOS 標準のタブにまとめない (`MainWindowController` の `tabbingMode = .disallowed`)。出力ペインの見出しのタブ (出力の切り替え) と紛らわしいため。
 - 体感の確認は Release ビルドで。`open -n` に書類を渡すと Launch Services が Debug 版を起動することがあるので、`open -n -a <Release の .app> 書類` の形で開き、`pgrep -x "Kasane Mapper"` で 1 つだけか確かめる。

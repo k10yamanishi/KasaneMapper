@@ -113,9 +113,10 @@ final class MainWindowController: NSWindowController, MappingStateObserver, NSTo
         let sidebar = NSHostingController(rootView: SidebarView(observation: observation))
         // インスペクタも「サイドバー」として置く。macOS 26 ではサイドバーだけが角丸で浮いたカードになるので、右側も同じ扱いにして左右を揃える
         let inspector = NSHostingController(rootView: InspectorView(observation: observation))
-        // SwiftUI の大きさをウィンドウに伝えない。伝えると、面の選択を外したとき (「選択されていません」の表示) にウィンドウが縦に縮む
-        sidebar.sizingOptions = []
-        inspector.sizingOptions = []
+        // SwiftUI からは最小の大きさだけを受け取る。理想の大きさまで伝えると、面の選択を外したとき (「選択されていません」の表示) にウィンドウが縦に縮む。
+        // 最小の大きさは伝えないと、中身が欄の幅より広いときにフォームが枠の外へはみ出す
+        sidebar.sizingOptions = [.minSize]
+        inspector.sizingOptions = [.minSize]
 
         let root = NSSplitViewController()
         rootSplit = root

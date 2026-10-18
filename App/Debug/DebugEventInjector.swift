@@ -12,6 +12,8 @@ import AppKit
 ///     click x y [回数]              クリック (2 でダブルクリック)
 ///     move x y                     カーソルを動かす (押さない)
 ///     key 文字 [shift|cmd|alt]      キーを押す (return / escape / tab / delete / left / right / up / down も可)
+///     scroll x y 量                 カーソルの下をスクロールする (正で下へ、ピクセル)
+///     dump [パス]                   ビューの位置と safe area を書き出す
 ///     wait 秒
 ///
 /// 命令は ";" で区切る。例: `down 665 208; drag 700 220; drag 760 245; up 760 245`
@@ -67,6 +69,18 @@ enum DebugEventInjector {
                 case "key":
                     guard parts.count > 1 else { continue }
                     sendKey(parts[1], flags: modifiers(2), in: window)
+                case "scroll":
+                    // scroll x y 量 (正で下へ)。カーソルの下のスクロールビューに送る
+                    guard parts.count > 3, let amount = Int32(parts[3]) else { continue }
+                    let location = point(1)
+                    let screenPoint = window.convertPoint(toScreen: location)
+                    let flipped = CGPoint(x: screenPoint.x, y: (NSScreen.screens.first?.frame.height ?? 0) - screenPoint.y)
+                    if let cg = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: -amount, wheel2: 0, wheel3: 0) {
+                        cg.location = flipped
+                        if let event = NSEvent(cgEvent: cg), let target = window.contentView?.hitTest(window.contentView?.convert(location, from: nil) ?? location) {
+                            target.scrollWheel(with: event)
+                        }
+                    }
                 case "dump":
                     // ビューの階層と位置 (ウィンドウ左上原点)、safe area を書き出す。レイアウトの崩れを調べるため
                     let path = parts.count > 1 ? parts[1] : NSTemporaryDirectory() + "kasane-views.txt"

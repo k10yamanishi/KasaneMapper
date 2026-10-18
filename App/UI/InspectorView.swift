@@ -687,27 +687,36 @@ private struct TransformButtons: View {
     let aspect: Double
 
     var body: some View {
+        // 2 × 2 に並べる (横一列だとインスペクタの既定の幅 250pt に収まらない)。ボタンは列の幅にそろえる
         LabeledContent("Rotate") {
-            HStack(spacing: 4) {
-                Button { state.rotateSelectedSurfaces(byDegrees: 90, aspect: aspect) } label: { Label("90°", systemImage: "rotate.left") }
-                    .help("Rotate 90° Counterclockwise")
-                Button { state.rotateSelectedSurfaces(byDegrees: 1, aspect: aspect) } label: { Label("1°", systemImage: "rotate.left") }
-                    .help("Rotate 1° Counterclockwise")
-                Button { state.rotateSelectedSurfaces(byDegrees: -1, aspect: aspect) } label: { Label("1°", systemImage: "rotate.right") }
-                    .help("Rotate 1° Clockwise")
-                Button { state.rotateSelectedSurfaces(byDegrees: -90, aspect: aspect) } label: { Label("90°", systemImage: "rotate.right") }
-                    .help("Rotate 90° Clockwise")
+            Grid(horizontalSpacing: 4, verticalSpacing: 4) {
+                GridRow {
+                    Button { state.rotateSelectedSurfaces(byDegrees: 90, aspect: aspect) } label: { Label("90°", systemImage: "rotate.left").frame(maxWidth: .infinity) }
+                        .help("Rotate 90° Counterclockwise")
+                    Button { state.rotateSelectedSurfaces(byDegrees: -90, aspect: aspect) } label: { Label("90°", systemImage: "rotate.right").frame(maxWidth: .infinity) }
+                        .help("Rotate 90° Clockwise")
+                }
+                GridRow {
+                    Button { state.rotateSelectedSurfaces(byDegrees: 1, aspect: aspect) } label: { Label("1°", systemImage: "rotate.left").frame(maxWidth: .infinity) }
+                        .help("Rotate 1° Counterclockwise")
+                    Button { state.rotateSelectedSurfaces(byDegrees: -1, aspect: aspect) } label: { Label("1°", systemImage: "rotate.right").frame(maxWidth: .infinity) }
+                        .help("Rotate 1° Clockwise")
+                }
             }
             .labelStyle(.titleAndIcon)
             .buttonStyle(.bordered)
             .controlSize(.small)
         }
         LabeledContent("Scale") {
-            HStack(spacing: 4) {
-                Button("−10%") { state.scaleSelectedSurfaces(by: 1 / 1.1) }
-                Button("−1%") { state.scaleSelectedSurfaces(by: 1 / 1.01) }
-                Button("+1%") { state.scaleSelectedSurfaces(by: 1.01) }
-                Button("+10%") { state.scaleSelectedSurfaces(by: 1.1) }
+            Grid(horizontalSpacing: 4, verticalSpacing: 4) {
+                GridRow {
+                    Button { state.scaleSelectedSurfaces(by: 1 / 1.1) } label: { Text("−10%").frame(maxWidth: .infinity) }
+                    Button { state.scaleSelectedSurfaces(by: 1.1) } label: { Text("+10%").frame(maxWidth: .infinity) }
+                }
+                GridRow {
+                    Button { state.scaleSelectedSurfaces(by: 1 / 1.01) } label: { Text("−1%").frame(maxWidth: .infinity) }
+                    Button { state.scaleSelectedSurfaces(by: 1.01) } label: { Text("+1%").frame(maxWidth: .infinity) }
+                }
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
