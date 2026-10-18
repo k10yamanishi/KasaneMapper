@@ -20,6 +20,7 @@ enum ProjectSnapshot {
                 switch media.kind {
                 case .video: saved.kind = .video(path: path)
                 case .image: saved.kind = .image(path: path)
+                case .shader: saved.kind = .shader(path: builtinShaderPath(for: file.url) ?? path)
                 default: break
                 }
             }
@@ -149,6 +150,15 @@ enum ProjectSnapshot {
                 return nil
             }
 
+        case .shader(let path):
+            let url = resolveShader(path, relativeTo: base)
+            do {
+                return try ShaderSource(url: url, device: services.device, commandQueue: services.renderer.commandQueue)
+            } catch {
+                warnings.append(error.localizedDescription)
+                return nil
+            }
+
         case .camera(let uniqueID, let name):
             guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized,
                   let device = CameraSource.availableDevices.first(where: { $0.uniqueID == uniqueID })
@@ -165,7 +175,30 @@ enum ProjectSnapshot {
         }
     }
 
+    // MARK: - Shaders
+
+    private static let builtinPrefix = "builtin:"
+
+    /// アプリ同梱の例なら `builtin:plasma.fs` の形にする (アプリの場所が変わっても開けるように)。
+    private static func builtinShaderPath(for url: URL) -> String? {
+        guard let folder = ShaderSource.builtinFolder?.standardizedFileURL,
+              url.standardizedFileURL.deletingLastPathComponent() == folder
+        else { return nil }
+        return builtinPrefix + url.lastPathComponent
+    }
+
+    private static func resolveShader(_ path: String, relativeTo base: URL?) -> URL {
+        if path.hasPrefix(builtinPrefix), let folder = ShaderSource.builtinFolder {
+            return folder.appendingPathComponent(String(path.dropFirst(builtinPrefix.count)))
+        }
+        return RelativePath.resolve(path, relativeTo: base)
+    }
+
     // MARK: - Media descriptions
+
+    static func media(for shader: ShaderSource) -> MediaSource {
+        MediaSource(name: shader.displayName, kind: .shader(path: shader.url.path))
+    }
 
     static func media(for generator: GeneratorSource) -> MediaSource {
         MediaSource(name: generator.displayName, kind: .generator(generator.kind))

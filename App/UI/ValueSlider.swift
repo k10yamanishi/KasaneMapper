@@ -17,6 +17,8 @@ struct ValueSlider: View {
     let onEditingChanged: (Bool, Double) -> Void
     /// 数値のダブルクリックで既定値へ戻すとき。nil なら戻せない。
     var onReset: (() -> Void)? = nil
+    /// 訳さずにそのまま出す見出し (シェーダーの入力名など)。あれば `title` より優先する。
+    var verbatimTitle: String? = nil
 
     @State private var draft: Double?
     @State private var isEditing = false
@@ -30,7 +32,7 @@ struct ValueSlider: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
-                Text(title)
+                verbatimTitle.map { Text(verbatim: $0) } ?? Text(title)
                 Spacer()
                 Text(format(shown))
                     .monospacedDigit()

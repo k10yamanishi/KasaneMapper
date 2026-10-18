@@ -12,6 +12,8 @@ public struct MediaSource: Codable, Identifiable, Sendable, Equatable {
     public var volume: Double
     /// CoreAudio のデバイス UID。nil ならシステムのデフォルト出力。
     public var audioOutputDeviceUID: String?
+    /// シェーダー素材の入力の値 (入力の名前 → 値)。無い入力はシェーダーの既定値。
+    public var shaderValues: [String: [Double]]
 
     public init(
         id: UUID = UUID(),
@@ -19,7 +21,8 @@ public struct MediaSource: Codable, Identifiable, Sendable, Equatable {
         kind: SourceKind,
         isMuted: Bool = true,
         volume: Double = 1,
-        audioOutputDeviceUID: String? = nil
+        audioOutputDeviceUID: String? = nil,
+        shaderValues: [String: [Double]] = [:]
     ) {
         self.id = id
         self.name = name
@@ -27,10 +30,11 @@ public struct MediaSource: Codable, Identifiable, Sendable, Equatable {
         self.isMuted = isMuted
         self.volume = volume
         self.audioOutputDeviceUID = audioOutputDeviceUID
+        self.shaderValues = shaderValues
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, kind, isMuted, volume, audioOutputDeviceUID
+        case id, name, kind, isMuted, volume, audioOutputDeviceUID, shaderValues
     }
 
     /// 後から増えた項目は既定値で補い、古い書類も開けるようにする。
@@ -42,6 +46,7 @@ public struct MediaSource: Codable, Identifiable, Sendable, Equatable {
         isMuted = try container.decodeIfPresent(Bool.self, forKey: .isMuted) ?? true
         volume = try container.decodeIfPresent(Double.self, forKey: .volume) ?? 1
         audioOutputDeviceUID = try container.decodeIfPresent(String.self, forKey: .audioOutputDeviceUID)
+        shaderValues = try container.decodeIfPresent([String: [Double]].self, forKey: .shaderValues) ?? [:]
     }
 
     /// 音声設定を持つ種類か。
@@ -64,6 +69,8 @@ public enum SourceKind: Codable, Sendable, Equatable {
     case camera(uniqueID: String, name: String)
     /// 内蔵の生成素材 (単色、グラデーション、ストライプなど)。素材ファイルが無くても映せる。
     case generator(GeneratorKind)
+    /// ISF のシェーダー (.fs)。パスはプロジェクトファイルからの相対パス、アプリ同梱の例は `builtin:` で始まる。
+    case shader(path: String)
 }
 
 /// 内蔵の生成素材の種類。描画はアプリ側のシェーダーが担う。

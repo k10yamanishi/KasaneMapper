@@ -122,9 +122,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let fileMenu = NSMenu(title: L("File"))
         fileMenu.addItem(withTitle: L("New"), action: #selector(NSDocumentController.newDocument(_:)), keyEquivalent: "n")
         let templateMenu = NSMenu(title: L("New from Template"))
-        for (key, title) in [("box", L("Box (2 Faces)")), ("pillar", L("Pillar (Mesh)"))] {
-            let item = NSMenuItem(title: title, action: #selector(newDocumentFromTemplate(_:)), keyEquivalent: "")
-            item.representedObject = key
+        for template in KasaneDocument.Template.allCases {
+            let item = NSMenuItem(title: template.title, action: #selector(newDocumentFromTemplate(_:)), keyEquivalent: "")
+            item.representedObject = template.rawValue
             item.target = self
             templateMenu.addItem(item)
         }
@@ -189,6 +189,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let generatorItem = NSMenuItem(title: L("Built-in Visuals"), action: nil, keyEquivalent: "")
         generatorItem.submenu = generatorMenu
         sourceMenu.addItem(generatorItem)
+        // アプリ同梱の ISF シェーダーの例。自分のシェーダー (.fs) は「素材を読み込む…」から
+        let shaderMenu = NSMenu(title: L("Shader Examples (ISF)"))
+        let examples = ShaderSource.builtinFolder.flatMap { try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: nil) } ?? []
+        for url in examples.filter({ KasaneDocument.isShader($0) }).sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+            let item = NSMenuItem(title: url.deletingPathExtension().lastPathComponent, action: #selector(KasaneDocument.useShaderExample(_:)), keyEquivalent: "")
+            item.representedObject = url.lastPathComponent
+            shaderMenu.addItem(item)
+        }
+        let shaderItem = NSMenuItem(title: L("Shader Examples (ISF)"), action: nil, keyEquivalent: "")
+        shaderItem.submenu = shaderMenu
+        sourceMenu.addItem(shaderItem)
         sourceMenu.addItem(.separator())
         sourceMenu.addItem(withTitle: L("Play / Pause"), action: #selector(KasaneDocument.togglePlayback(_:)), keyEquivalent: " ")
         let flipItem = sourceMenu.addItem(withTitle: L("Flip Vertically"), action: #selector(KasaneDocument.toggleFlip(_:)), keyEquivalent: "f")

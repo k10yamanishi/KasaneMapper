@@ -281,6 +281,26 @@
         }
       }
     },
+    "Arch": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アーチ"
+          }
+        }
+      }
+    },
+    "Arch (Curved Edges)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アーチ (辺を曲げる)"
+          }
+        }
+      }
+    },
     "Arrange": {
       "localizations": {
         "ja": {
@@ -681,6 +701,16 @@
         }
       }
     },
+    "Change Shader Setting": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェーダーの設定を変更"
+          }
+        }
+      }
+    },
     "Change Source": {
       "localizations": {
         "ja": {
@@ -917,6 +947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Syphon サーバーに接続できませんでした"
+          }
+        }
+      }
+    },
+    "Cube Corner (3 Faces)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "立方体の角 (3 面)"
           }
         }
       }
@@ -1217,6 +1257,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "上下反転"
+          }
+        }
+      }
+    },
+    "Floor": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "床"
           }
         }
       }
@@ -2031,6 +2081,16 @@
         }
       }
     },
+    "Panel %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パネル %lld"
+          }
+        }
+      }
+    },
     "Paste": {
       "localizations": {
         "ja": {
@@ -2361,6 +2421,16 @@
         }
       }
     },
+    "Reset Shader Settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェーダーの設定を元に戻す"
+          }
+        }
+      }
+    },
     "Reset to Default MIDI Layout": {
       "localizations": {
         "ja": {
@@ -2487,6 +2557,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "面を回転"
+          }
+        }
+      }
+    },
+    "Round Object": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丸い物"
+          }
+        }
+      }
+    },
+    "Round Object (Plate, Ball)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丸い物 (皿、ボール)"
           }
         }
       }
@@ -2637,6 +2727,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "背面へ"
+          }
+        }
+      }
+    },
+    "Shader": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェーダー"
+          }
+        }
+      }
+    },
+    "Shader Examples (ISF)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェーダーの例 (ISF)"
           }
         }
       }
@@ -2851,12 +2961,52 @@
         }
       }
     },
+    "The shader \"%@\" could not be compiled.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェーダー「%@」をコンパイルできませんでした。"
+          }
+        }
+      }
+    },
+    "The shader \"%@\" could not be loaded.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェーダー「%@」を読み込めませんでした。"
+          }
+        }
+      }
+    },
     "This Mac has only one display. Press Esc to close the output and get the editor back.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "この Mac にはディスプレイが 1 台しかありません。Esc を押すと出力が閉じて編集画面に戻れます。"
+          }
+        }
+      }
+    },
+    "This shader has no settings.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このシェーダーには設定がありません。"
+          }
+        }
+      }
+    },
+    "Three Panels": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パネル 3 枚"
           }
         }
       }
@@ -2887,6 +3037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "上"
+          }
+        }
+      }
+    },
+    "Top Face": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上の面"
           }
         }
       }
@@ -3037,6 +3197,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "音量"
+          }
+        }
+      }
+    },
+    "Wall": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壁"
+          }
+        }
+      }
+    },
+    "Wall and Floor": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "壁と床"
           }
         }
       }

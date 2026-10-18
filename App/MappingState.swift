@@ -853,6 +853,9 @@ final class MappingState {
         if let audio = runtime as? AudioAdjustableSource {
             audio.applyAudio(isMuted: media.isMuted, volume: media.volume, outputDeviceUID: media.audioOutputDeviceUID)
         }
+        if let shader = runtime as? ShaderSource {
+            shader.setValues(media.shaderValues)
+        }
     }
 
     /// ライブラリに加えて、選択中のサーフェスに割り当てる。

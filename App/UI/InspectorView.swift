@@ -98,6 +98,11 @@ struct InspectorView: View {
                     ))
                 }
 
+                if let media = surface.sourceID.flatMap({ state.source(id: $0) }), case .shader = media.kind,
+                   let shader = state.runtimeSource(for: media.id) as? ShaderSource {
+                    ShaderInputsSection(state: state, media: media, shader: shader.shader)
+                }
+
                 if let media = surface.sourceID.flatMap({ state.source(id: $0) }), media.hasAudio {
                     Section("Audio") {
                         Toggle("Mute", isOn: Binding(
@@ -512,6 +517,140 @@ private struct HandleCoordinateFields: View {
         guard point != handles[index] else { return }
         let actionName = { if case .mesh = surface.shape { return L("Move Mesh Point") } else { return L("Move Corner") } }()
         state.updateSelectedSurface(actionName: actionName) { $0.shape = SurfaceOutline.shape($0.shape, movingHandle: index, to: point) }
+    }
+}
+
+
+/// シェーダー素材 (ISF) の入力。値は素材ごとに書類へ保存し、Undo に載せる。
+private struct ShaderInputsSection: View {
+    let state: MappingState
+    let media: MediaSource
+    let shader: ISFShader
+
+    var body: some View {
+        Section("Shader") {
+            if !shader.description.isEmpty {
+                Text(verbatim: shader.description)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(shader.inputs, id: \.name) { input in
+                control(for: input)
+            }
+            if shader.inputs.isEmpty {
+                Text("This shader has no settings.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                Button("Reset Shader Settings") {
+                    state.updateSource(id: media.id, actionName: L("Reset Shader Settings")) { $0.shaderValues = [:] }
+                }
+                .disabled(media.shaderValues.isEmpty)
+            }
+        }
+    }
+
+    private func value(of input: ISFShader.Input) -> [Double] {
+        media.shaderValues[input.name].flatMap { $0.count == input.componentCount ? $0 : nil } ?? input.defaultValue
+    }
+
+    private func set(_ input: ISFShader.Input, to value: [Double]) {
+        state.updateSource(id: media.id, actionName: L("Change Shader Setting")) { $0.shaderValues[input.name] = value }
+    }
+
+    @ViewBuilder
+    private func control(for input: ISFShader.Input) -> some View {
+        let current = value(of: input)
+        switch input.kind {
+        case .float:
+            ShaderSlider(state: state, mediaID: media.id, input: input, component: 0, title: input.label,
+                         range: (input.minimum?.first ?? 0)...(input.maximum?.first ?? 1))
+        case .point2D:
+            ShaderSlider(state: state, mediaID: media.id, input: input, component: 0, title: input.label + " X",
+                         range: (input.minimum?.first ?? 0)...(input.maximum?.first ?? 1))
+            ShaderSlider(state: state, mediaID: media.id, input: input, component: 1, title: input.label + " Y",
+                         range: (input.minimum?.dropFirst().first ?? 0)...(input.maximum?.dropFirst().first ?? 1))
+        case .bool, .event:
+            Toggle(isOn: Binding(get: { current[0] > 0.5 }, set: { set(input, to: [$0 ? 1 : 0]) })) {
+                Text(verbatim: input.label)
+            }
+        case .long:
+            if input.choices.isEmpty {
+                Stepper(value: Binding(get: { Int(current[0]) }, set: { set(input, to: [Double($0)]) }),
+                        in: Int(input.minimum?.first ?? 0)...Int(input.maximum?.first ?? 10)) {
+                    Text(verbatim: "\(input.label): \(Int(current[0]))")
+                }
+            } else {
+                Picker(selection: Binding(get: { Int(current[0]) }, set: { set(input, to: [Double($0)]) })) {
+                    ForEach(input.choices, id: \.value) { choice in
+                        Text(verbatim: choice.label).tag(choice.value)
+                    }
+                } label: {
+                    Text(verbatim: input.label)
+                }
+            }
+        case .color:
+            ColorPicker(selection: Binding(
+                get: { Color(.sRGB, red: current[0], green: current[1], blue: current[2], opacity: current[3]) },
+                set: { color in
+                    guard let rgb = NSColor(color).usingColorSpace(.sRGB) else { return }
+                    set(input, to: [rgb.redComponent, rgb.greenComponent, rgb.blueComponent, rgb.alphaComponent].map(Double.init))
+                }
+            ), supportsOpacity: true) {
+                Text(verbatim: input.label)
+            }
+        }
+    }
+}
+
+
+/// シェーダーの数値の入力 1 つ分 (座標なら X か Y)。ドラッグ中はプレビュー、離したときに Undo を 1 つ登録する。
+private struct ShaderSlider: View {
+    let state: MappingState
+    let mediaID: UUID
+    let input: ISFShader.Input
+    let component: Int
+    let title: String
+    let range: ClosedRange<Double>
+
+    @State private var dragStart: MediaSource?
+
+    private func values(in media: MediaSource) -> [Double] {
+        media.shaderValues[input.name].flatMap { $0.count == input.componentCount ? $0 : nil } ?? input.defaultValue
+    }
+
+    private func setting(_ value: Double, in media: MediaSource) -> MediaSource {
+        var updated = media
+        var list = values(in: media)
+        list[component] = value
+        updated.shaderValues[input.name] = list
+        return updated
+    }
+
+    var body: some View {
+        let media = state.source(id: mediaID)
+        ValueSlider(
+            title: "",
+            value: media.map { values(in: $0)[component] } ?? input.defaultValue[component],
+            range: range.lowerBound < range.upperBound ? range : 0...1,
+            onPreview: { value in
+                guard let current = state.source(id: mediaID) else { return }
+                state.previewSource(setting(value, in: current))
+            },
+            onEditingChanged: { editing, value in
+                if editing {
+                    dragStart = state.source(id: mediaID)
+                } else if let start = dragStart, let current = state.source(id: mediaID) {
+                    state.updateSource(setting(value, in: current), undoingFrom: start, actionName: L("Change Shader Setting"))
+                    dragStart = nil
+                }
+            },
+            onReset: {
+                guard let current = state.source(id: mediaID) else { return }
+                state.updateSource(setting(input.defaultValue[component], in: current), undoingFrom: current, actionName: L("Change Shader Setting"))
+            },
+            verbatimTitle: title
+        )
     }
 }
 

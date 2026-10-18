@@ -182,23 +182,81 @@ final class KasaneDocument: NSDocument {
 
     // MARK: - Templates (ファイル > テンプレートから新規)
 
-    enum Template: String {
-        case box, pillar
+    enum Template: String, CaseIterable {
+        case box, cube, panels, stage, circle, pillar, arch
+
+        var title: String {
+            switch self {
+            case .box: return L("Box (2 Faces)")
+            case .cube: return L("Cube Corner (3 Faces)")
+            case .panels: return L("Three Panels")
+            case .stage: return L("Wall and Floor")
+            case .circle: return L("Round Object (Plate, Ball)")
+            case .pillar: return L("Pillar (Mesh)")
+            case .arch: return L("Arch (Curved Edges)")
+            }
+        }
     }
 
-    /// 新しい書類の中身をテンプレートで置き換える。学生が「箱」「柱」から始められるように。
+    /// 新しい書類の中身をテンプレートで置き換える。学生が「箱」「柱」などのよくある形から始められるように。
+    /// 座標は出力 NDC。16:9 の出力で見た目の形が崩れないよう、横は縦の 9/16 を掛けて置く。
     func apply(template: Template) {
         let pattern = state.testPatternSourceID
+        let aspect = 16.0 / 9.0
+        func quad(_ points: [SIMD2<Double>]) -> SurfaceShape {
+            .quad(Quad(p0: points[0], p1: points[1], p2: points[2], p3: points[3]))
+        }
+        /// 縦横の比が等しい空間 (縦の NDC 単位) の点を NDC にする。
+        func iso(_ x: Double, _ y: Double) -> SIMD2<Double> {
+            SIMD2(x / aspect, y)
+        }
         let surfaces: [Surface]
         switch template {
         case .box:
             surfaces = [
-                Surface(name: L("Left Face"), sourceID: pattern, shape: .quad(Quad(p0: [-0.7, 0.6], p1: [0, 0.45], p2: [0, -0.45], p3: [-0.7, -0.6]))),
-                Surface(name: L("Right Face"), sourceID: pattern, shape: .quad(Quad(p0: [0, 0.45], p1: [0.7, 0.6], p2: [0.7, -0.6], p3: [0, -0.45]))),
+                Surface(name: L("Left Face"), sourceID: pattern, shape: quad([[-0.7, 0.6], [0, 0.45], [0, -0.45], [-0.7, -0.6]])),
+                Surface(name: L("Right Face"), sourceID: pattern, shape: quad([[0, 0.45], [0.7, 0.6], [0.7, -0.6], [0, -0.45]])),
+            ]
+        case .cube:
+            // 角から見た立方体: 中心から 6 方向に伸びる六角形を 3 枚のひし形に分ける
+            let r = 0.75
+            let c = cos(Double.pi / 6) * r
+            let top = iso(0, r), upperRight = iso(c, r / 2), lowerRight = iso(c, -r / 2)
+            let bottom = iso(0, -r), lowerLeft = iso(-c, -r / 2), upperLeft = iso(-c, r / 2), center = iso(0, 0)
+            surfaces = [
+                Surface(name: L("Top Face"), sourceID: pattern, shape: quad([upperLeft, top, upperRight, center])),
+                Surface(name: L("Left Face"), sourceID: pattern, shape: quad([upperLeft, center, bottom, lowerLeft])),
+                Surface(name: L("Right Face"), sourceID: pattern, shape: quad([center, upperRight, lowerRight, bottom])),
+            ]
+        case .panels:
+            surfaces = [(-0.85, -0.32), (-0.26, 0.26), (0.32, 0.85)].enumerated().map { index, x in
+                Surface(name: String(format: L("Panel %lld"), index + 1), sourceID: pattern, shape: quad([[x.0, 0.6], [x.1, 0.6], [x.1, -0.6], [x.0, -0.6]]))
+            }
+        case .stage:
+            surfaces = [
+                Surface(name: L("Wall"), sourceID: pattern, shape: quad([[-0.9, 0.85], [0.9, 0.85], [0.9, -0.15], [-0.9, -0.15]])),
+                Surface(name: L("Floor"), sourceID: pattern, shape: quad([[-0.9, -0.15], [0.9, -0.15], [0.98, -0.9], [-0.98, -0.9]])),
+            ]
+        case .circle:
+            let r = 0.6
+            surfaces = [
+                Surface(name: L("Round Object"), sourceID: pattern, shape: quad([iso(-r, r), iso(r, r), iso(r, -r), iso(-r, -r)]), clipShape: .ellipse),
             ]
         case .pillar:
             surfaces = [
                 Surface(name: L("Pillar"), sourceID: pattern, shape: .mesh(MeshWarp.fromQuad(Quad(p0: [-0.35, 0.8], p1: [0.35, 0.8], p2: [0.35, -0.8], p3: [-0.35, -0.8]), columns: 5, rows: 3))),
+            ]
+        case .arch:
+            // 上の辺を半円に近い形に持ち上げた「辺を曲げる」面
+            var mesh = MeshWarp.fromQuad(Quad(p0: [-0.5, 0.35], p1: [0.5, 0.35], p2: [0.5, -0.8], p3: [-0.5, -0.8]), columns: 5, rows: 3)
+            mesh.boundaryOnly = true
+            for column in 1..<4 {
+                let u = Double(column) / 4
+                mesh.setPoint(mesh.point(row: 0, column: column) + SIMD2(0, 0.45 * sin(Double.pi * u)), row: 0, column: column)
+            }
+            mesh.fillInteriorFromBoundary()
+            surfaces = [
+                Surface(name: L("Arch"), sourceID: pattern, shape: .mesh(mesh)),
             ]
         }
         state.replaceSurfaces(surfaces)
@@ -287,9 +345,12 @@ final class KasaneDocument: NSDocument {
         alert.beginSheetModal(for: window)
     }
 
-    /// 拡張子と中身から、静止画 / HAP / 通常の動画の実行時オブジェクトを作る。
+    /// 拡張子と中身から、静止画 / HAP / 通常の動画 / シェーダーの実行時オブジェクトを作る。
     static func makeFileRuntime(url: URL) throws -> any TextureSource {
         let device = AppServices.shared.device
+        if isShader(url) {
+            return try ShaderSource(url: url, device: device, commandQueue: AppServices.shared.renderer.commandQueue)
+        }
         if UTType(filenameExtension: url.pathExtension)?.conforms(to: .image) == true {
             return try ImageSource(url: url, device: device)
         }
@@ -311,11 +372,14 @@ final class KasaneDocument: NSDocument {
 
     // MARK: - Sources
 
-    /// 動画または静止画をライブラリに加えて、選択中のサーフェスに割り当てる。
+    /// 動画、静止画、シェーダーをライブラリに加えて、選択中のサーフェスに割り当てる。
     func loadMedia(url: URL) {
         do {
             let type = UTType(filenameExtension: url.pathExtension)
-            if type?.conforms(to: .image) == true {
+            if Self.isShader(url) {
+                let shader = try ShaderSource(url: url, device: AppServices.shared.device, commandQueue: AppServices.shared.renderer.commandQueue)
+                state.addSourceAndAssign(ProjectSnapshot.media(for: shader), runtime: shader)
+            } else if type?.conforms(to: .image) == true {
                 let image = try ImageSource(url: url, device: AppServices.shared.device)
                 state.addSourceAndAssign(ProjectSnapshot.media(for: image), runtime: image)
             } else if HapVideoSource.isHap(url: url) {
@@ -349,11 +413,24 @@ final class KasaneDocument: NSDocument {
         }
     }
 
-    static let importableTypes: [UTType] = [.movie, .image]
+    /// ISF シェーダー (.fs / .isf) の種類。拡張子から作るので、他のアプリが同じ拡張子を登録していればその種類になる。
+    static let shaderTypes: [UTType] = ShaderSource.fileExtensions.compactMap { UTType(filenameExtension: $0) }
+    static let importableTypes: [UTType] = [.movie, .image] + shaderTypes
+
+    static func isShader(_ url: URL) -> Bool {
+        ShaderSource.fileExtensions.contains(url.pathExtension.lowercased())
+    }
 
     static func isImportable(_ url: URL) -> Bool {
+        if isShader(url) { return true }
         guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
-        return importableTypes.contains { type.conforms(to: $0) }
+        return [UTType.movie, .image].contains { type.conforms(to: $0) }
+    }
+
+    /// 素材 > シェーダーの例。representedObject にアプリ同梱のファイル名。
+    @objc func useShaderExample(_ sender: NSMenuItem) {
+        guard let name = sender.representedObject as? String, let folder = ShaderSource.builtinFolder else { return }
+        loadMedia(url: folder.appendingPathComponent(name))
     }
 
     func connectSyphon(serverDescription: [String: Any]) {
@@ -558,7 +635,7 @@ final class KasaneDocument: NSDocument {
         case #selector(toggleFlip(_:)):
             (item as? NSMenuItem)?.state = (selected?.isFlippedVertically ?? false) ? .on : .off
             return selected != nil
-        case #selector(useTestPattern(_:)), #selector(useGenerator(_:)):
+        case #selector(useTestPattern(_:)), #selector(useGenerator(_:)), #selector(useShaderExample(_:)):
             return selected != nil
         case #selector(setBlendMode(_:)):
             if let menuItem = item as? NSMenuItem, let raw = menuItem.representedObject as? String {

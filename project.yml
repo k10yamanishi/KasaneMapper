@@ -34,6 +34,10 @@ targets:
       # ヘルプウィンドウで表示する使い方 (docs/USAGE.md をそのまま同梱)
       - path: docs/USAGE.md
         buildPhase: resources
+      # 素材 > シェーダーの例 (Resources/Shaders に入る)
+      - path: Fixtures/Shaders
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: KasaneCore
       # scripts/build-syphon.sh / scripts/build-hap.sh で External/build に生成する

@@ -190,6 +190,7 @@ struct SidebarView: View {
         case .syphon: return "antenna.radiowaves.left.and.right"
         case .camera: return "camera"
         case .generator: return "sparkles"
+        case .shader: return "wand.and.rays"
         }
     }
 }
@@ -386,6 +387,8 @@ private struct SourceRow: View {
         }
         .help(fileURL?.path ?? source.name)
         .task(id: fileURL) {
+            // シェーダーはテキストなのでサムネイルにしない
+            if case .shader = source.kind { return }
             guard let url = fileURL else { return }
             if let cached = ThumbnailStore.shared.cached(for: url) {
                 thumbnail = cached
