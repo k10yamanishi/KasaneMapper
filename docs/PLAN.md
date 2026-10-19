@@ -1,6 +1,6 @@
 # Kasane Mapper 制作方針
 
-最終更新: 2026-10-18
+最終更新: 2026-10-19
 
 ## 1. 概要と決定事項
 
@@ -10,6 +10,7 @@
   - 表示名: `Kasane Mapper`
   - バンドル ID の仮置き: `com.kasanemapper.app`（正式なドメインが決まったら変更）
   - ロゴ / アプリアイコン: 点線の立方体（投影先）に、最後の一面を四隅のつまみで合わせている途中の絵。地は和紙 `#F3EDE2`、面は藍 `#2B3A67`・紅 `#D7003A`・橙 `#F08300`。ダークモードは地が夜の紺 `#14213D` で、上の面が生成りになる。原稿は `Branding/`
+  - ワードマーク: 「Kasane Mapper」を Zen Kaku Gothic New Bold、その下の「かさね」をしっぽり明朝 B1 Bold (紅) で組む (どちらも OFL)。マークの右に置いた横組みのロゴも `Branding/` にある
 - **対象環境**: Apple Silicon Mac、macOS 14 以降。Intel は非対応。
 - **配布形態**: Mac App Store ではなく Developer ID + 公証の DMG 配布。Syphon や全画面制御がサンドボックスと相性が悪いため。
 - **開発言語 / 描画**: Swift 6 + Metal。キャンバスは AppKit、パネル類は SwiftUI。
@@ -203,6 +204,12 @@ P1 で入れたもの (2026-09-20):
   見本は Icon Composer 同梱の `ictool` で書き出す (`--rendition Default / Dark / ClearLight / TintedDark` など)。
   `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` で actool が Assets.car に層の重なりと、macOS 15 以前向けの平らな絵 (16〜1024px) を入れる。
   CI は Xcode 16 なので `.icon` を扱えず、CI のビルドにはアイコンが付かない
+- ワードマークと横組みのロゴ (2026-10-19): 書体は OFL の 4 案 (Outfit / Manrope / Zen Maru Gothic / Zen Kaku Gothic New ＋ しっぽり明朝 B1) を和紙と夜の地で見比べて選んだ。
+  `scripts/make-logo.swift` が `Branding/Fonts/` の書体から Core Text で字を組み (`CTLine` の字形と位置を `CTFontCreatePathForGlyph` で輪郭にする)、SVG の path にする。
+  大きさはマークの絵の高さ (つまみの縁まで) を基準にし、「Kasane Mapper」は 0.5 倍、「かさね」は 0.2 倍で字間 0.42 字。二行の上下の真ん中をマークの真ん中にそろえる。
+  書き出すのは `kasane-wordmark(-dark).svg` (字だけ) と `kasane-logo(-dark).svg / .png` (横組み、PNG は 2 倍)。地は透明で、ダーク用は字が生成り、マークが夜の配色。
+  書体は元のファイルが大きい (しっぽり明朝 B1 Bold は 15 MB) ので、fontTools で使う字だけに絞って OFL と一緒に置いた (予約名がないので名前は変えなくてよい)。
+  字を足すときは元の書体を落として絞り直す (`Branding/Fonts/README.md`)
 
 次の候補:
 1. DMX / Art-Net で LED や照明を出力の色に合わせる (機材が要る)
@@ -210,7 +217,7 @@ P1 で入れたもの (2026-09-20):
 3. 配布の準備 (Developer ID 署名と公証、Sparkle、README、ライセンス)
 4. ISF の残り: `IMPORTED` (ファイルの画像)、音声入力 (`audio` / `audioFFT`)、頂点シェーダー (`.vs`)。ネットで配られている ISF がどれくらい読めるかの確認
 5. (保留) カメラ校正の実機検証
-6. ロゴの文字 (ワードマーク) と、DMG の背景やヘルプに置く横組みのロゴ。書体はライセンスの確かなもの (OFL など) を選び、文字は輪郭にして SVG に入れる
+6. ~~ロゴの文字 (ワードマーク) と、DMG の背景やヘルプに置く横組みのロゴ~~ 済み (2026-10-19、上の実装メモ)。DMG の背景やヘルプへ置くのは 3 の配布の準備で
 
 ## 10. 直近のタスク
 

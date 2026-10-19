@@ -1,6 +1,9 @@
-# Kasane Mapper
-
-<img src="Branding/app-icon.png" width="128" alt="Kasane Mapper のアイコン">
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Branding/kasane-logo-dark.svg">
+    <img src="Branding/kasane-logo.svg" width="360" alt="Kasane Mapper">
+  </picture>
+</h1>
 
 macOS 向けプロジェクションマッピングソフト。MadMapper 相当の機能を Swift + Metal でネイティブに実装する。
 
