@@ -4,7 +4,7 @@
     "ISFVSN": "2",
     "CATEGORIES": ["Generator"],
     "INPUTS": [
-        { "NAME": "count", "LABEL": "Lights", "TYPE": "float", "DEFAULT": 3.0, "MIN": 1.0, "MAX": 8.0 },
+        { "NAME": "count", "LABEL": "Lights", "TYPE": "float", "STEP": 1.0, "DEFAULT": 3.0, "MIN": 1.0, "MAX": 8.0 },
         { "NAME": "radius", "LABEL": "Size", "TYPE": "float", "DEFAULT": 0.25, "MIN": 0.05, "MAX": 0.8 },
         { "NAME": "softness", "LABEL": "Softness", "TYPE": "float", "DEFAULT": 0.5, "MIN": 0.0, "MAX": 1.0 },
         { "NAME": "speed", "LABEL": "Speed", "TYPE": "float", "DEFAULT": 0.3, "MIN": 0.0, "MAX": 2.0 },

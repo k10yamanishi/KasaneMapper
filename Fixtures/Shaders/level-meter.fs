@@ -4,8 +4,8 @@
     "ISFVSN": "2",
     "CATEGORIES": ["Generator"],
     "INPUTS": [
-        { "NAME": "bands", "LABEL": "Bars", "TYPE": "float", "DEFAULT": 16.0, "MIN": 2.0, "MAX": 64.0 },
-        { "NAME": "steps", "LABEL": "Blocks", "TYPE": "float", "DEFAULT": 14.0, "MIN": 0.0, "MAX": 40.0 },
+        { "NAME": "bands", "LABEL": "Bars", "TYPE": "float", "STEP": 1.0, "DEFAULT": 16.0, "MIN": 2.0, "MAX": 64.0 },
+        { "NAME": "steps", "LABEL": "Blocks", "TYPE": "float", "STEP": 1.0, "DEFAULT": 14.0, "MIN": 0.0, "MAX": 40.0 },
         { "NAME": "speed", "LABEL": "Speed", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.1, "MAX": 4.0 },
         { "NAME": "gap", "LABEL": "Gap", "TYPE": "float", "DEFAULT": 0.2, "MIN": 0.0, "MAX": 0.8 },
         { "NAME": "lowColor", "LABEL": "Low Color", "TYPE": "color", "DEFAULT": [0.2, 1.0, 0.3, 1.0] },

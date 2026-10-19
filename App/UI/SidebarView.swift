@@ -123,6 +123,13 @@ struct SidebarView: View {
                     Text("Sources")
                     Spacer()
                     Button {
+                        PresetBrowserWindowController.shared.show()
+                    } label: {
+                        Image(systemName: "sparkles.rectangle.stack")
+                    }
+                    .buttonStyle(.plain)
+                    .help("Browse Preset Visuals…")
+                    Button {
                         NSApp.sendAction(#selector(KasaneDocument.importMedia(_:)), to: nil, from: nil)
                     } label: {
                         Image(systemName: "plus")

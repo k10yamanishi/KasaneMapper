@@ -22,6 +22,8 @@ public struct ISFShader: Sendable, Equatable {
         public var maximum: [Double]?
         /// long の選択肢 (値とラベル)。
         public var choices: [(value: Int, label: String)]
+        /// float の刻み (`STEP`。ISF の仕様には無い、このアプリの拡張)。1 ならスライダーが整数で止まる。nil なら連続。
+        public var step: Double? = nil
 
         /// シェーダーに渡す値の個数。画像は値を持たないので 0。
         public var componentCount: Int {
@@ -35,7 +37,7 @@ public struct ISFShader: Sendable, Equatable {
 
         public static func == (lhs: Input, rhs: Input) -> Bool {
             lhs.name == rhs.name && lhs.label == rhs.label && lhs.kind == rhs.kind && lhs.defaultValue == rhs.defaultValue
-                && lhs.minimum == rhs.minimum && lhs.maximum == rhs.maximum
+                && lhs.minimum == rhs.minimum && lhs.maximum == rhs.maximum && lhs.step == rhs.step
                 && lhs.choices.map(\.value) == rhs.choices.map(\.value) && lhs.choices.map(\.label) == rhs.choices.map(\.label)
         }
     }
@@ -161,6 +163,9 @@ public struct ISFShader: Sendable, Equatable {
                 maximum: Self.numbers(item["MAX"]),
                 choices: []
             )
+            if let step = Self.numbers(item["STEP"])?.first, step > 0 {
+                input.step = step
+            }
             if input.defaultValue.count < input.componentCount {
                 input.defaultValue += fallback.dropFirst(input.defaultValue.count)
             }

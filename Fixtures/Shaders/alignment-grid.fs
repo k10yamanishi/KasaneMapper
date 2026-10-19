@@ -4,8 +4,8 @@
     "ISFVSN": "2",
     "CATEGORIES": ["Test Pattern"],
     "INPUTS": [
-        { "NAME": "columns", "LABEL": "Columns", "TYPE": "float", "DEFAULT": 16.0, "MIN": 1.0, "MAX": 64.0 },
-        { "NAME": "rows", "LABEL": "Rows", "TYPE": "float", "DEFAULT": 9.0, "MIN": 1.0, "MAX": 64.0 },
+        { "NAME": "columns", "LABEL": "Columns", "TYPE": "float", "STEP": 1.0, "DEFAULT": 16.0, "MIN": 1.0, "MAX": 64.0 },
+        { "NAME": "rows", "LABEL": "Rows", "TYPE": "float", "STEP": 1.0, "DEFAULT": 9.0, "MIN": 1.0, "MAX": 64.0 },
         { "NAME": "lineWidth", "LABEL": "Line Width (px)", "TYPE": "float", "DEFAULT": 2.0, "MIN": 1.0, "MAX": 10.0 },
         { "NAME": "showCircle", "LABEL": "Circle", "TYPE": "bool", "DEFAULT": true },
         { "NAME": "showDiagonals", "LABEL": "Diagonals", "TYPE": "bool", "DEFAULT": true },

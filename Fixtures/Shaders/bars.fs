@@ -4,7 +4,7 @@
     "ISFVSN": "2",
     "CATEGORIES": ["Generator"],
     "INPUTS": [
-        { "NAME": "count", "LABEL": "Stripes", "TYPE": "float", "DEFAULT": 8.0, "MIN": 1.0, "MAX": 40.0 },
+        { "NAME": "count", "LABEL": "Stripes", "TYPE": "float", "STEP": 1.0, "DEFAULT": 8.0, "MIN": 1.0, "MAX": 40.0 },
         { "NAME": "angle", "LABEL": "Angle", "TYPE": "float", "DEFAULT": 0.0, "MIN": 0.0, "MAX": 3.1416 },
         { "NAME": "speed", "LABEL": "Speed", "TYPE": "float", "DEFAULT": 0.5, "MIN": -3.0, "MAX": 3.0 },
         { "NAME": "fill", "LABEL": "Stripe Width", "TYPE": "float", "DEFAULT": 0.5, "MIN": 0.05, "MAX": 0.95 },

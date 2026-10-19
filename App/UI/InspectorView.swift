@@ -570,12 +570,12 @@ private struct ShaderInputsSection: View {
         let label = ShaderSource.localized(input.label)
         switch input.kind {
         case .float:
-            ShaderSlider(state: state, mediaID: media.id, input: input, component: 0, title: label,
+            ShaderSlider(state: state, mediaID: media.id, input: input, component: 0, value: current[0], title: label,
                          range: (input.minimum?.first ?? 0)...(input.maximum?.first ?? 1))
         case .point2D:
-            ShaderSlider(state: state, mediaID: media.id, input: input, component: 0, title: label + " X",
+            ShaderSlider(state: state, mediaID: media.id, input: input, component: 0, value: current[0], title: label + " X",
                          range: (input.minimum?.first ?? 0)...(input.maximum?.first ?? 1))
-            ShaderSlider(state: state, mediaID: media.id, input: input, component: 1, title: label + " Y",
+            ShaderSlider(state: state, mediaID: media.id, input: input, component: 1, value: current[1], title: label + " Y",
                          range: (input.minimum?.dropFirst().first ?? 0)...(input.maximum?.dropFirst().first ?? 1))
         case .bool, .event:
             Toggle(isOn: Binding(get: { current[0] > 0.5 }, set: { set(input, to: [$0 ? 1 : 0]) })) {
@@ -636,6 +636,8 @@ private struct ShaderSlider: View {
     let mediaID: UUID
     let input: ISFShader.Input
     let component: Int
+    /// 今の値。state は Observable でないので、値を渡さないと Undo やドラッグの確定のあとに描き直されず、つまみが古い位置へ戻る
+    let value: Double
     let title: String
     let range: ClosedRange<Double>
 
@@ -654,11 +656,12 @@ private struct ShaderSlider: View {
     }
 
     var body: some View {
-        let media = state.source(id: mediaID)
+        let range = range.lowerBound < range.upperBound ? range : 0...1
         ValueSlider(
             title: "",
-            value: media.map { values(in: $0)[component] } ?? input.defaultValue[component],
-            range: range.lowerBound < range.upperBound ? range : 0...1,
+            value: value,
+            range: range,
+            format: ValueSlider.adaptiveFormat(range: range, step: input.step),
             onPreview: { value in
                 guard let current = state.source(id: mediaID) else { return }
                 state.previewSource(setting(value, in: current))
@@ -675,7 +678,8 @@ private struct ShaderSlider: View {
                 guard let current = state.source(id: mediaID) else { return }
                 state.updateSource(setting(input.defaultValue[component], in: current), undoingFrom: current, actionName: L("Change Shader Setting"))
             },
-            verbatimTitle: title
+            verbatimTitle: title,
+            step: input.step
         )
     }
 }

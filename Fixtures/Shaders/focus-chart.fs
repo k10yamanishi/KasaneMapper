@@ -4,7 +4,7 @@
     "ISFVSN": "2",
     "CATEGORIES": ["Test Pattern"],
     "INPUTS": [
-        { "NAME": "spokes", "LABEL": "Spokes", "TYPE": "float", "DEFAULT": 36.0, "MIN": 8.0, "MAX": 96.0 },
+        { "NAME": "spokes", "LABEL": "Spokes", "TYPE": "float", "STEP": 1.0, "DEFAULT": 36.0, "MIN": 8.0, "MAX": 96.0 },
         { "NAME": "starSize", "LABEL": "Size", "TYPE": "float", "DEFAULT": 0.3, "MIN": 0.1, "MAX": 0.5 }
     ]
 }*/

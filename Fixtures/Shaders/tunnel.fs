@@ -6,7 +6,7 @@
     "INPUTS": [
         { "NAME": "speed", "LABEL": "Speed", "TYPE": "float", "DEFAULT": 0.6, "MIN": -3.0, "MAX": 3.0 },
         { "NAME": "spin", "LABEL": "Spin", "TYPE": "float", "DEFAULT": 0.05, "MIN": -1.0, "MAX": 1.0 },
-        { "NAME": "segments", "LABEL": "Segments", "TYPE": "float", "DEFAULT": 8.0, "MIN": 2.0, "MAX": 32.0 },
+        { "NAME": "segments", "LABEL": "Segments", "TYPE": "float", "STEP": 1.0, "DEFAULT": 8.0, "MIN": 2.0, "MAX": 32.0 },
         { "NAME": "shape", "LABEL": "Shape", "TYPE": "long", "DEFAULT": 0, "VALUES": [0, 1], "LABELS": ["Circle", "Square"] },
         { "NAME": "colorA", "LABEL": "Color 1", "TYPE": "color", "DEFAULT": [0.2, 0.6, 1.0, 1.0] },
         { "NAME": "colorB", "LABEL": "Color 2", "TYPE": "color", "DEFAULT": [0.9, 0.2, 0.8, 1.0] }

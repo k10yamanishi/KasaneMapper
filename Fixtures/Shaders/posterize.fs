@@ -5,7 +5,7 @@
     "CATEGORIES": ["Stylize"],
     "INPUTS": [
         { "NAME": "inputImage", "LABEL": "Input", "TYPE": "image" },
-        { "NAME": "levels", "LABEL": "Levels", "TYPE": "float", "DEFAULT": 4.0, "MIN": 2.0, "MAX": 16.0 },
+        { "NAME": "levels", "LABEL": "Levels", "TYPE": "float", "STEP": 1.0, "DEFAULT": 4.0, "MIN": 2.0, "MAX": 16.0 },
         { "NAME": "saturation", "LABEL": "Saturation", "TYPE": "float", "DEFAULT": 1.3, "MIN": 0.0, "MAX": 3.0 }
     ]
 }*/

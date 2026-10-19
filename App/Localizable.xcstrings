@@ -501,6 +501,16 @@
         }
       }
     },
+    "Browse Preset Visuals…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プリセット映像を一覧から選ぶ…"
+          }
+        }
+      }
+    },
     "Built-in Visuals": {
       "localizations": {
         "ja": {
@@ -791,12 +801,32 @@
         }
       }
     },
+    "Click a preset to put it on the selected surface. Click another one to swap it. Effects apply to what was on the surface before.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリックすると、選択中の面に貼られます。続けて別のものをクリックすると差し替わります。エフェクトは、試す前にその面に貼ってあった素材にかかります。"
+          }
+        }
+      }
+    },
     "Click in the output pane to add points. Drag points to move them, Delete removes one, Return finishes.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "出力ペインをクリックして点を打ちます。点はドラッグで移動、Delete で削除、Return で終了します。"
+          }
+        }
+      }
+    },
+    "Click to type a value. Double-click to reset.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリックで数値を入力、ダブルクリックで元に戻す"
           }
         }
       }
@@ -2201,6 +2231,16 @@
         }
       }
     },
+    "Preset Visuals": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プリセット映像"
+          }
+        }
+      }
+    },
     "Preset Visuals (ISF)": {
       "localizations": {
         "ja": {
@@ -2787,6 +2827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "すべてを選択"
+          }
+        }
+      }
+    },
+    "Select a surface first.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先に面を選んでください。"
           }
         }
       }

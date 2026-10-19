@@ -377,13 +377,8 @@ final class KasaneDocument: NSDocument {
         do {
             let type = UTType(filenameExtension: url.pathExtension)
             if Self.isShader(url) {
-                let shader = try ShaderSource(url: url, device: AppServices.shared.device, commandQueue: AppServices.shared.renderer.commandQueue)
-                var media = ProjectSnapshot.media(for: shader)
                 // エフェクトなら、選択中の面に今貼ってある素材を入力にする (差し替えた素材の上にかかる)
-                if let input = shader.shader.inputs.first(where: { $0.kind == .image }), let current = state.selectedSurface?.sourceID {
-                    media.shaderImageInputs[input.name] = current
-                }
-                state.addSourceAndAssign(media, runtime: shader)
+                try loadShader(url: url, effectInput: state.selectedSurface?.sourceID)
             } else if type?.conforms(to: .image) == true {
                 let image = try ImageSource(url: url, device: AppServices.shared.device)
                 state.addSourceAndAssign(ProjectSnapshot.media(for: image), runtime: image)
@@ -430,6 +425,46 @@ final class KasaneDocument: NSDocument {
         if isShader(url) { return true }
         guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
         return [UTType.movie, .image].contains { type.conforms(to: $0) }
+    }
+
+    /// シェーダー素材を読み込んで選択中の面に貼る。エフェクトなら `effectInput` の素材を入力にする。素材の ID を返す。
+    @discardableResult
+    private func loadShader(url: URL, effectInput: UUID?) throws -> UUID {
+        let shader = try ShaderSource(url: url, device: AppServices.shared.device, commandQueue: AppServices.shared.renderer.commandQueue)
+        var media = ProjectSnapshot.media(for: shader)
+        if let input = shader.shader.inputs.first(where: { $0.kind == .image }), let effectInput {
+            media.shaderImageInputs[input.name] = effectInput
+        }
+        state.addSourceAndAssign(media, runtime: shader)
+        return media.id
+    }
+
+    /// プリセット映像のウィンドウで試しに貼った記録。続けて別のプリセットを選んだときに、前のものと差し替えるために使う。
+    struct PresetTrial {
+        var surfaceID: UUID
+        /// 試しに貼った素材
+        var sourceID: UUID
+        /// 試す前にその面に貼ってあった素材。エフェクトはこれにかける。
+        var baseSourceID: UUID?
+    }
+
+    /// プリセット映像のウィンドウから、選択中の面にプリセットを貼る。
+    /// 同じ面で続けて選んだときは前に試した素材と差し替え、どこにも使われなくなったら外す (試すたびに素材が増えないように)。
+    /// エフェクトは試す前の素材にかける (エフェクトどうしが重ならないように)。
+    func applyPreset(_ preset: ShaderPreset, after trial: PresetTrial?) -> PresetTrial? {
+        guard let url = preset.url, let surface = state.selectedSurface else { return nil }
+        let continuing = trial.flatMap { $0.surfaceID == surface.id && surface.sourceID == $0.sourceID ? $0 : nil }
+        let base = continuing.map(\.baseSourceID) ?? surface.sourceID
+        do {
+            let id = try loadShader(url: url, effectInput: base)
+            if let previous = continuing?.sourceID, previous != id {
+                state.removeSource(id: previous)
+            }
+            return PresetTrial(surfaceID: surface.id, sourceID: id, baseSourceID: base)
+        } catch {
+            presentError(error)
+            return trial
+        }
     }
 
     /// 素材 > シェーダーの例。representedObject にアプリ同梱のファイル名。

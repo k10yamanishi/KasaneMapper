@@ -4,7 +4,7 @@
     "ISFVSN": "2",
     "CATEGORIES": ["Generator"],
     "INPUTS": [
-        { "NAME": "count", "LABEL": "Rays", "TYPE": "float", "DEFAULT": 12.0, "MIN": 2.0, "MAX": 48.0 },
+        { "NAME": "count", "LABEL": "Rays", "TYPE": "float", "STEP": 1.0, "DEFAULT": 12.0, "MIN": 2.0, "MAX": 48.0 },
         { "NAME": "speed", "LABEL": "Turns per Second", "TYPE": "float", "DEFAULT": 0.05, "MIN": -1.0, "MAX": 1.0 },
         { "NAME": "twist", "LABEL": "Twist", "TYPE": "float", "DEFAULT": 0.0, "MIN": -10.0, "MAX": 10.0 },
         { "NAME": "softness", "LABEL": "Softness", "TYPE": "float", "DEFAULT": 0.1, "MIN": 0.0, "MAX": 0.5 },

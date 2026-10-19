@@ -5,7 +5,7 @@
     "CATEGORIES": ["Distortion"],
     "INPUTS": [
         { "NAME": "inputImage", "LABEL": "Input", "TYPE": "image" },
-        { "NAME": "segments", "LABEL": "Segments", "TYPE": "float", "DEFAULT": 6.0, "MIN": 2.0, "MAX": 24.0 },
+        { "NAME": "segments", "LABEL": "Segments", "TYPE": "float", "STEP": 1.0, "DEFAULT": 6.0, "MIN": 2.0, "MAX": 24.0 },
         { "NAME": "rotation", "LABEL": "Turns per Second", "TYPE": "float", "DEFAULT": 0.05, "MIN": -1.0, "MAX": 1.0 },
         { "NAME": "zoom", "LABEL": "Zoom", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.2, "MAX": 4.0 },
         { "NAME": "center", "LABEL": "Center", "TYPE": "point2D", "DEFAULT": [0.5, 0.5], "MIN": [0.0, 0.0], "MAX": [1.0, 1.0] }

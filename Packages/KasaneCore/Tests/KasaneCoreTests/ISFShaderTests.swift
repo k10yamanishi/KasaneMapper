@@ -173,6 +173,18 @@ import Metal
         #expect(groups.filter { $0 == .effect }.count >= 10)
     }
 
+    @Test func readsTheStepExtension() throws {
+        let shader = try ISFShader(source: """
+        /*{ "INPUTS": [
+            { "NAME": "count", "TYPE": "float", "DEFAULT": 8, "MIN": 1, "MAX": 40, "STEP": 1 },
+            { "NAME": "speed", "TYPE": "float", "DEFAULT": 0.5 }
+        ] }*/
+        void main() { gl_FragColor = vec4(1.0); }
+        """)
+        #expect(shader.inputs[0].step == 1)
+        #expect(shader.inputs[1].step == nil)
+    }
+
     @Test func groupsPresetsByCategory() throws {
         let pattern = try ISFShader(source: """
         /*{ "CATEGORIES": ["Test Pattern"], "INPUTS": [] }*/
@@ -182,6 +194,14 @@ import Metal
         #expect(pattern.presetGroup == .testPattern)
         #expect(try ISFShader(source: rings).presetGroup == .generator)
         #expect(try ISFShader(source: trails).presetGroup == .effect)
+    }
+
+    /// 同梱のプリセットごとに見本の絵 (Fixtures/Shaders/Thumbnails/<名前>.jpg) があるか。足したら scripts/render-preset-thumbnails.sh で描く。
+    @Test func bundledPresetsHaveThumbnails() throws {
+        let folder = Self.repositoryRoot.appendingPathComponent("Fixtures/Shaders/Thumbnails")
+        for (name, _) in try Self.bundledPresets() {
+            #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(name + ".jpg").path), "\(name)")
+        }
     }
 
     /// 同梱のプリセットの名前、説明、入力のラベルと選択肢に、App/Shaders.xcstrings の日本語訳があるか。
