@@ -57,3 +57,5 @@ xcodegen generate             # project.yml を変えたら / ファイルを追
   確かめるときは Debug 版で `dump` し、`PlatformContainer` の幅がインスペクタの欄と同じか見る。
 - 書類は macOS 標準のタブにまとめない (`MainWindowController` の `tabbingMode = .disallowed`)。出力ペインの見出しのタブ (出力の切り替え) と紛らわしいため。
 - 体感の確認は Release ビルドで。`open -n` に書類を渡すと Launch Services が Debug 版を起動することがあるので、`open -n -a <Release の .app> 書類` の形で開き、`pgrep -x "Kasane Mapper"` で 1 つだけか確かめる。
+- アイコンを変えたのに Dock や Finder が前の絵 (アイコンの無いアプリの方眼の絵など) のままなら、`.app` のフォルダの日時が古いせい。Xcode はビルドし直しても `.app` 自体の日時を変えないので、
+  macOS が変化に気づかない。`touch <.app>` と `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f <.app>` のあとでアプリを起動し直す。
