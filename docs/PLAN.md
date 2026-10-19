@@ -9,6 +9,7 @@
   - フォルダ名 / Xcode プロジェクト名 / スキーム名: `KasaneMapper`
   - 表示名: `Kasane Mapper`
   - バンドル ID の仮置き: `com.kasanemapper.app`（正式なドメインが決まったら変更）
+  - ロゴ / アプリアイコン: 点線の立方体（投影先）に、最後の一面を四隅のつまみで合わせている途中の絵。地は和紙 `#F3EDE2`、面は藍 `#2B3A67`・紅 `#D7003A`・橙 `#F08300`。ダークモードは地が夜の紺 `#14213D` で、上の面が生成りになる。原稿は `Branding/`
 - **対象環境**: Apple Silicon Mac、macOS 14 以降。Intel は非対応。
 - **配布形態**: Mac App Store ではなく Developer ID + 公証の DMG 配布。Syphon や全画面制御がサンドボックスと相性が悪いため。
 - **開発言語 / 描画**: Swift 6 + Metal。キャンバスは AppKit、パネル類は SwiftUI。
@@ -196,6 +197,12 @@ P1 で入れたもの (2026-09-20):
 - 直した不具合: MIDI を受けた瞬間に落ちる (CoreMIDI のブロックが MainActor のクロージャとみなされ、別スレッドから呼ばれて Swift 6 の実行時チェックで停止)。
   面の選択を外すとウィンドウが縦に縮む (NSHostingController の sizingOptions がインスペクタの理想の大きさをウィンドウに伝えていた)
 - 開発用: Debug ビルドの `DebugEventInjector` (`scripts/inject-events.swift` から操作を流し込む) と `-KasaneDebugScreen` (ウィンドウを決まった画面に置き、前面に出さない)
+- ロゴとアプリアイコン (2026-10-19): 形と色は `scripts/make-logo.swift` にだけ書き、`Branding/` (原稿の SVG、平らな PNG、Icon Composer で描いた見本 PNG) と
+  `App/AppIcon.icon` (Icon Composer の書類。層ごとの SVG と icon.json) を作り直す。Liquid Glass は層のまとまり (つまみの面 / 立方体 / 点線) ごとにかかる。
+  icon.json の層とまとまりの並びは手前から奥。地の色は `fill` に書くとダークの指定が無視されるので、通常用とダーク用を両方 `fill-specializations` に並べる。
+  見本は Icon Composer 同梱の `ictool` で書き出す (`--rendition Default / Dark / ClearLight / TintedDark` など)。
+  `ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon` で actool が Assets.car に層の重なりと、macOS 15 以前向けの平らな絵 (16〜1024px) を入れる。
+  CI は Xcode 16 なので `.icon` を扱えず、CI のビルドにはアイコンが付かない
 
 次の候補:
 1. DMX / Art-Net で LED や照明を出力の色に合わせる (機材が要る)
@@ -203,6 +210,7 @@ P1 で入れたもの (2026-09-20):
 3. 配布の準備 (Developer ID 署名と公証、Sparkle、README、ライセンス)
 4. ISF の残り: `IMPORTED` (ファイルの画像)、音声入力 (`audio` / `audioFFT`)、頂点シェーダー (`.vs`)。ネットで配られている ISF がどれくらい読めるかの確認
 5. (保留) カメラ校正の実機検証
+6. ロゴの文字 (ワードマーク) と、DMG の背景やヘルプに置く横組みのロゴ。書体はライセンスの確かなもの (OFL など) を選び、文字は輪郭にして SVG に入れる
 
 ## 10. 直近のタスク
 

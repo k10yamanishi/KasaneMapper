@@ -17,6 +17,7 @@
 - Phase 0〜2 と、`docs/UX-RESEARCH.md` の P0〜P2 (カメラ校正を除く) は実装済み。Phase 3 も DMX / LED とカメラ校正を除いて入った
   (OSC / MIDI / Web リモコン、MIDI / OSC のラーン、シーンとフェード、ISF シェーダー素材)。
   すべて `main` に push 済み (GitHub: https://github.com/k10yamanishi/KasaneMapper 、非公開)。最後の作業は 2026-10-18。
+- ロゴとアプリアイコンは 2026-10-19 に作った (`Branding/`、`App/AppIcon.icon`、作り直しは `scripts/make-logo.swift`)。ロゴの文字 (ワードマーク) はまだ
 - 何が入っているかの一覧と次の候補は `docs/PLAN.md` の 9.5、使い方は `docs/USAGE.md`、学生向けの手順は `docs/TUTORIAL.md` (GIF 付き)。
 - カメラで四隅を合わせる機能 (グレイコードの構造化光) は一度入れたが、「最初は入れない」と決めて revert した (43f3eca → 565aa7f)。
   戻すときは 565aa7f を revert する。実機では一度も試していない。

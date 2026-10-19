@@ -14,6 +14,7 @@ macOS 向けプロジェクションマッピングソフト (Swift 6 + Metal + 
 ```bash
 scripts/bootstrap.sh          # クローン直後: サブモジュール取得 + Syphon / HAP のビルド + Xcode プロジェクト生成
 scripts/test-core.sh          # KasaneCore のテスト (中間物をリポジトリ外に置く)
+scripts/make-logo.swift       # ロゴとアプリアイコンを作り直す (Branding/ と App/AppIcon.icon。形と色はこのスクリプトにだけ書く)
 xcodegen generate             # project.yml を変えたら / ファイルを追加したら
 ```
 
@@ -33,6 +34,7 @@ xcodegen generate             # project.yml を変えたら / ファイルを追
 - `Packages/KasaneCore` データモデルと数学 (純粋 Swift、テスト付き)
 - `External/` サブモジュール (Syphon、HapInAVFoundation) と生成物 `External/build/` (Git 管理外)
 - `Fixtures/` 手動テスト用の動画 / 画像 / サンプル書類
+- `Branding/` ロゴの原稿 (SVG / PNG)。アプリアイコンは `App/AppIcon.icon` (Icon Composer の書類)。どちらも `scripts/make-logo.swift` が作るので手で直さない
 
 ## 落とし穴
 
