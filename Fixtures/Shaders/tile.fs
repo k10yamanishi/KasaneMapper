@@ -5,8 +5,8 @@
     "CATEGORIES": ["Distortion"],
     "INPUTS": [
         { "NAME": "inputImage", "LABEL": "Input", "TYPE": "image" },
-        { "NAME": "columns", "LABEL": "Columns", "TYPE": "float", "DEFAULT": 3.0, "MIN": 1.0, "MAX": 16.0 },
-        { "NAME": "rows", "LABEL": "Rows", "TYPE": "float", "DEFAULT": 3.0, "MIN": 1.0, "MAX": 16.0 },
+        { "NAME": "columns", "LABEL": "Columns", "TYPE": "float", "STEP": 1.0, "DEFAULT": 3.0, "MIN": 1.0, "MAX": 16.0 },
+        { "NAME": "rows", "LABEL": "Rows", "TYPE": "float", "STEP": 1.0, "DEFAULT": 3.0, "MIN": 1.0, "MAX": 16.0 },
         { "NAME": "scroll", "LABEL": "Scroll", "TYPE": "point2D", "DEFAULT": [0.1, 0.0], "MIN": [-1.0, -1.0], "MAX": [1.0, 1.0] },
         { "NAME": "mirrored", "LABEL": "Mirror", "TYPE": "bool", "DEFAULT": false }
     ]

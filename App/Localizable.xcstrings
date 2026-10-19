@@ -821,6 +821,16 @@
         }
       }
     },
+    "Click to type a value. Double-click to reset.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリックで数値を入力、ダブルクリックで元に戻す"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "ja": {

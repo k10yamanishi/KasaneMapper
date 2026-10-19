@@ -4,7 +4,7 @@
     "ISFVSN": "2",
     "CATEGORIES": ["Generator"],
     "INPUTS": [
-        { "NAME": "count", "LABEL": "Slats", "TYPE": "float", "DEFAULT": 10.0, "MIN": 1.0, "MAX": 40.0 },
+        { "NAME": "count", "LABEL": "Slats", "TYPE": "float", "STEP": 1.0, "DEFAULT": 10.0, "MIN": 1.0, "MAX": 40.0 },
         { "NAME": "speed", "LABEL": "Cycles per Second", "TYPE": "float", "DEFAULT": 0.3, "MIN": 0.05, "MAX": 3.0 },
         { "NAME": "delay", "LABEL": "Delay", "TYPE": "float", "DEFAULT": 0.3, "MIN": 0.0, "MAX": 1.0 },
         { "NAME": "vertical", "LABEL": "Vertical", "TYPE": "bool", "DEFAULT": false },

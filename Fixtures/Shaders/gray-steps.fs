@@ -4,7 +4,7 @@
     "ISFVSN": "2",
     "CATEGORIES": ["Test Pattern"],
     "INPUTS": [
-        { "NAME": "steps", "LABEL": "Steps", "TYPE": "float", "DEFAULT": 11.0, "MIN": 0.0, "MAX": 32.0 },
+        { "NAME": "steps", "LABEL": "Steps", "TYPE": "float", "STEP": 1.0, "DEFAULT": 11.0, "MIN": 0.0, "MAX": 32.0 },
         { "NAME": "channel", "LABEL": "Color", "TYPE": "long", "DEFAULT": 0, "VALUES": [0, 1, 2, 3], "LABELS": ["Gray", "Red", "Green", "Blue"] },
         { "NAME": "vertical", "LABEL": "Vertical", "TYPE": "bool", "DEFAULT": false },
         { "NAME": "invert", "LABEL": "Reverse", "TYPE": "bool", "DEFAULT": false }

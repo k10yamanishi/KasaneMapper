@@ -5,7 +5,7 @@
     "CATEGORIES": ["Stylize"],
     "INPUTS": [
         { "NAME": "inputImage", "LABEL": "Input", "TYPE": "image" },
-        { "NAME": "columns", "LABEL": "Columns", "TYPE": "float", "DEFAULT": 48.0, "MIN": 4.0, "MAX": 300.0 },
+        { "NAME": "columns", "LABEL": "Columns", "TYPE": "float", "STEP": 1.0, "DEFAULT": 48.0, "MIN": 4.0, "MAX": 300.0 },
         { "NAME": "shape", "LABEL": "Shape", "TYPE": "long", "DEFAULT": 0, "VALUES": [0, 1], "LABELS": ["Square", "Round (LED)"] },
         { "NAME": "gap", "LABEL": "Gap", "TYPE": "float", "DEFAULT": 0.1, "MIN": 0.0, "MAX": 0.8 }
     ]

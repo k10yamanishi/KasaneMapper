@@ -6,7 +6,7 @@
     "INPUTS": [
         { "NAME": "inputImage", "LABEL": "Input", "TYPE": "image" },
         { "NAME": "amount", "LABEL": "Amount", "TYPE": "float", "DEFAULT": 0.5, "MIN": 0.0, "MAX": 1.0 },
-        { "NAME": "slices", "LABEL": "Slices", "TYPE": "float", "DEFAULT": 24.0, "MIN": 2.0, "MAX": 100.0 },
+        { "NAME": "slices", "LABEL": "Slices", "TYPE": "float", "STEP": 1.0, "DEFAULT": 24.0, "MIN": 2.0, "MAX": 100.0 },
         { "NAME": "rate", "LABEL": "Changes per Second", "TYPE": "float", "DEFAULT": 8.0, "MIN": 0.5, "MAX": 30.0 },
         { "NAME": "colorSplit", "LABEL": "Color Split", "TYPE": "bool", "DEFAULT": true }
     ]

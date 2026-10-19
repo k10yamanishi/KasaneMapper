@@ -173,6 +173,18 @@ import Metal
         #expect(groups.filter { $0 == .effect }.count >= 10)
     }
 
+    @Test func readsTheStepExtension() throws {
+        let shader = try ISFShader(source: """
+        /*{ "INPUTS": [
+            { "NAME": "count", "TYPE": "float", "DEFAULT": 8, "MIN": 1, "MAX": 40, "STEP": 1 },
+            { "NAME": "speed", "TYPE": "float", "DEFAULT": 0.5 }
+        ] }*/
+        void main() { gl_FragColor = vec4(1.0); }
+        """)
+        #expect(shader.inputs[0].step == 1)
+        #expect(shader.inputs[1].step == nil)
+    }
+
     @Test func groupsPresetsByCategory() throws {
         let pattern = try ISFShader(source: """
         /*{ "CATEGORIES": ["Test Pattern"], "INPUTS": [] }*/

@@ -178,6 +178,9 @@ P1 で入れたもの (2026-09-20):
   大きさの式は `ISFExpression` (`$WIDTH`、数値の入力、四則演算、floor / max など)。描く大きさは最初の画像の入力の素材に合わせる (ISF のエフェクトと同じ)。
   8 ビットの描き先は書き込みで 0...1 に収まるので、`gl_FragColor` の clamp はやめた (浮動小数のバッファに範囲外の値を残す)。
   例: rgbshift (1 パス)、trails (PERSISTENT の残像)、blur (半分の大きさの 2 パス)。音声入力、`IMPORTED`、`.vs` は未対応
+- インスペクタのスライダー (`ValueSlider`): 数値のクリックで直接入力 (Return で確定、Esc でやめる、% 表示なら % として読む、範囲の端に寄せる)。
+  シェーダーの入力は範囲の広さに合わせて桁数を変え、`"STEP": 1` (このアプリの拡張、`ISFShader.Input.step`) なら整数で止める。
+  シェーダーのスライダーが離した位置に止まらなかったのは、ShaderSlider が MappingState を直接読んでいて描き直されず、仮の値を捨てたときに古い値へ戻っていたため。今の値を渡すようにした
 - プリセットの見本: `scripts/render-preset-thumbnails.sh` が KasaneCore の Shader/*.swift と一緒にコンパイルして、各 .fs を 320×180 で 2.5 秒目まで描き
   `Fixtures/Shaders/Thumbnails/<名前>.jpg` にする (エフェクトの入力は Fixtures/test-image.png)。メニューの項目の絵と、プリセット映像のウィンドウ (`PresetBrowserWindowController`) で使う。
   ウィンドウはキーにならない浮いたパネルで、クリックで `KasaneDocument.applyPreset(_:after:)`。同じ面で続けて選ぶと前に試した素材と差し替え、使われなくなったら外す。

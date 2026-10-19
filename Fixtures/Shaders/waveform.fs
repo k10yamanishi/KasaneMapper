@@ -4,7 +4,7 @@
     "ISFVSN": "2",
     "CATEGORIES": ["Generator"],
     "INPUTS": [
-        { "NAME": "lines", "LABEL": "Lines", "TYPE": "float", "DEFAULT": 3.0, "MIN": 1.0, "MAX": 8.0 },
+        { "NAME": "lines", "LABEL": "Lines", "TYPE": "float", "STEP": 1.0, "DEFAULT": 3.0, "MIN": 1.0, "MAX": 8.0 },
         { "NAME": "amplitude", "LABEL": "Height", "TYPE": "float", "DEFAULT": 0.25, "MIN": 0.0, "MAX": 0.5 },
         { "NAME": "frequency", "LABEL": "Waves", "TYPE": "float", "DEFAULT": 2.0, "MIN": 0.5, "MAX": 10.0 },
         { "NAME": "speed", "LABEL": "Speed", "TYPE": "float", "DEFAULT": 1.0, "MIN": -4.0, "MAX": 4.0 },

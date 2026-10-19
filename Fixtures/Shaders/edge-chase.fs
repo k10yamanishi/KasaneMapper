@@ -5,7 +5,7 @@
     "CATEGORIES": ["Generator"],
     "INPUTS": [
         { "NAME": "lineColor", "LABEL": "Color", "TYPE": "color", "DEFAULT": [1.0, 0.75, 0.2, 1.0] },
-        { "NAME": "count", "LABEL": "Lights", "TYPE": "float", "DEFAULT": 4.0, "MIN": 1.0, "MAX": 24.0 },
+        { "NAME": "count", "LABEL": "Lights", "TYPE": "float", "STEP": 1.0, "DEFAULT": 4.0, "MIN": 1.0, "MAX": 24.0 },
         { "NAME": "tail", "LABEL": "Tail Length", "TYPE": "float", "DEFAULT": 0.5, "MIN": 0.02, "MAX": 1.0 },
         { "NAME": "speed", "LABEL": "Laps per Second", "TYPE": "float", "DEFAULT": 0.15, "MIN": -2.0, "MAX": 2.0 },
         { "NAME": "width", "LABEL": "Width", "TYPE": "float", "DEFAULT": 0.04, "MIN": 0.005, "MAX": 0.25 },

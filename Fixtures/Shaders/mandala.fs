@@ -4,7 +4,7 @@
     "ISFVSN": "2",
     "CATEGORIES": ["Generator"],
     "INPUTS": [
-        { "NAME": "segments", "LABEL": "Segments", "TYPE": "float", "DEFAULT": 8.0, "MIN": 2.0, "MAX": 24.0 },
+        { "NAME": "segments", "LABEL": "Segments", "TYPE": "float", "STEP": 1.0, "DEFAULT": 8.0, "MIN": 2.0, "MAX": 24.0 },
         { "NAME": "speed", "LABEL": "Speed", "TYPE": "float", "DEFAULT": 0.3, "MIN": 0.0, "MAX": 2.0 },
         { "NAME": "zoom", "LABEL": "Zoom", "TYPE": "float", "DEFAULT": 1.0, "MIN": 0.3, "MAX": 4.0 },
         { "NAME": "hueSpeed", "LABEL": "Color Speed", "TYPE": "float", "DEFAULT": 0.05, "MIN": 0.0, "MAX": 0.5 },
