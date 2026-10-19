@@ -588,15 +588,16 @@ final class MappingState {
     }
 
     /// - Parameter outline: 「多角形」「曲線」の面の輪郭。面の最初のマスク (内側だけ残す) として持ち、点はそのままドラッグで動かせる。
+    /// - Parameter vertices: 三角形や六角形の面の頂点 (パラメータ座標)。四隅ではなく頂点で形を決め、頂点を動かすと素材も沿って伸びる。
     @discardableResult
-    func addSurface(clipShape: ClipShape = .none, outline: SurfaceMask? = nil) -> Surface {
+    func addSurface(clipShape: ClipShape = .none, outline: SurfaceMask? = nil, vertices: [SIMD2<Double>]? = nil) -> Surface {
         // 新しい面は必ずテストパターンから始める。素材を貼る前に位置合わせに入れる。
         // 出力のタブを選んでいれば、その出力の面になる (「すべて」ならどの出力にも載る)
         let surface = Surface(
             name: "Surface \(surfaces.count + 1)",
             sourceID: testPatternSourceID ?? sources.first?.id,
             outputID: editingOutputID,
-            shape: .quad(Self.defaultQuad),
+            shape: vertices.map { .polygon(PolygonWarp(params: $0, placedIn: Self.defaultQuad)) } ?? .quad(Self.defaultQuad),
             masks: outline.map { [$0] } ?? [],
             clipShape: clipShape
         )
@@ -715,6 +716,9 @@ final class MappingState {
             guard existing.boundaryOnly else { return }
             existing.boundaryOnly = false
             mesh = existing
+        case .polygon:
+            // 頂点の面は頂点で形を決めるので、メッシュにはしない
+            return
         }
         updateSelectedSurface(actionName: L("Convert to Mesh")) { $0.shape = .mesh(mesh) }
     }
@@ -729,6 +733,8 @@ final class MappingState {
         case .mesh(let existing):
             guard !existing.boundaryOnly else { return }
             mesh = existing
+        case .polygon:
+            return
         }
         mesh.boundaryOnly = true
         mesh.fillInteriorFromBoundary()
@@ -770,9 +776,10 @@ final class MappingState {
         }
     }
 
-    /// 選択中の面の形を既定の位置に戻す。メッシュなら分割数は保つ。
+    /// 選択中の面の形を既定の位置に戻す。メッシュなら分割数、三角形や六角形なら形の種類は保つ。
     func resetSelectedShape() {
-        updateSelectedSurface(actionName: L("Reset Corners")) { surface in
+        let actionName = selectedSurface?.shape.isPolygon == true ? L("Reset Vertices") : L("Reset Corners")
+        updateSelectedSurface(actionName: actionName) { surface in
             switch surface.shape {
             case .quad:
                 surface.shape = .quad(Self.defaultQuad)
@@ -780,6 +787,8 @@ final class MappingState {
                 var reset = MeshWarp.fromQuad(Self.defaultQuad, columns: mesh.columns, rows: mesh.rows, interpolation: mesh.interpolation)
                 reset.boundaryOnly = mesh.boundaryOnly
                 surface.shape = .mesh(reset)
+            case .polygon(let polygon):
+                surface.shape = .polygon(PolygonWarp(params: polygon.params, placedIn: Self.defaultQuad))
             }
         }
     }

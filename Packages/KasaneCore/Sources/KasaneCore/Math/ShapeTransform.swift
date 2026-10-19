@@ -32,11 +32,12 @@ public enum ShapeTransform {
 }
 
 extension SurfaceShape {
-    /// 形を決める全ての点 (四隅、またはメッシュの全制御点)。
+    /// 形を決める全ての点 (四隅、メッシュの全制御点、または頂点)。
     public var allPoints: [SIMD2<Double>] {
         switch self {
         case .quad(let quad): return quad.corners
         case .mesh(let mesh): return mesh.points
+        case .polygon(let polygon): return polygon.points
         }
     }
 
@@ -49,6 +50,9 @@ extension SurfaceShape {
         case .mesh(var mesh):
             mesh.points = mesh.points.map(transform)
             return .mesh(mesh)
+        case .polygon(var polygon):
+            polygon.points = polygon.points.map(transform)
+            return .polygon(polygon)
         }
     }
 

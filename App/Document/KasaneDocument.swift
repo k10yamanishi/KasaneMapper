@@ -568,9 +568,10 @@ final class KasaneDocument: NSDocument {
         func add(to state: MappingState) {
             switch self {
             case .rectangle: state.addSurface()
-            case .triangle: state.addSurface(clipShape: .triangle)
+            // 三角形と六角形は頂点で形を決める (頂点を動かすと素材も沿って伸びる)
+            case .triangle: state.addSurface(vertices: ClipShape.triangle.outline)
             case .circle: state.addSurface(clipShape: .ellipse)
-            case .hexagon: state.addSurface(clipShape: .hexagon)
+            case .hexagon: state.addSurface(vertices: ClipShape.hexagon.outline)
             // 点を動かして自由な形にする (輪郭は面の最初のマスク)
             case .polygon: state.addSurface(outline: .regularPolygon(sides: 5))
             case .curve: state.addSurface(outline: .regularPolygon(sides: 6, isSmooth: true))
@@ -702,10 +703,10 @@ final class KasaneDocument: NSDocument {
             return selected != nil
         case #selector(convertToMesh(_:)):
             if case .mesh(let mesh) = selected?.shape { return mesh.boundaryOnly }
-            return selected != nil
+            return selected.map { !$0.shape.isPolygon } ?? false
         case #selector(convertToCurvedEdges(_:)):
             if case .mesh(let mesh) = selected?.shape { return !mesh.boundaryOnly }
-            return selected != nil
+            return selected.map { !$0.shape.isPolygon } ?? false
         case #selector(convertToQuad(_:)):
             if case .mesh = selected?.shape { return true }
             return false

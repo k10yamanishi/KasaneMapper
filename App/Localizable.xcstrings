@@ -1111,6 +1111,16 @@
         }
       }
     },
+    "Drag a vertex in the output pane and the source stretches to follow. Click a vertex, or press Tab, to edit its coordinates here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出力ペインで頂点をドラッグすると、素材もそれに沿って伸びます。頂点をクリックするか Tab を押すと、ここで座標を編集できます。"
+          }
+        }
+      }
+    },
     "Drag mask points in the output pane. Click an edge to add a point, double-click a point to remove it. Polygon and Curve surfaces use Mask 1 as their outline.": {
       "localizations": {
         "ja": {
@@ -1771,6 +1781,16 @@
         }
       }
     },
+    "Move Vertex": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "頂点の移動"
+          }
+        }
+      }
+    },
     "Moving Stripes": {
       "localizations": {
         "ja": {
@@ -2007,6 +2027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "サーフェスの微調整"
+          }
+        }
+      }
+    },
+    "Nudge Vertex": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "頂点の微調整"
           }
         }
       }
@@ -2547,6 +2577,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "MIDI の割り当てを最初に戻す"
+          }
+        }
+      }
+    },
+    "Reset Vertices": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "頂点をリセット"
           }
         }
       }

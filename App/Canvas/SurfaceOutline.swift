@@ -5,15 +5,16 @@ enum SurfaceOutline {
     /// 外周や格子線を曲線として描くときの 1 セルあたりの分割数。
     static let samplesPerCell = 6
 
-    /// ドラッグできる点。四隅、メッシュの制御点、「辺を曲げる」なら外周の制御点だけ。
+    /// ドラッグできる点。四隅、メッシュの制御点、「辺を曲げる」なら外周の制御点だけ、三角形や六角形なら頂点。
     static func handles(of shape: SurfaceShape) -> [SIMD2<Double>] {
         switch shape {
         case .quad(let quad): return quad.corners
         case .mesh(let mesh): return mesh.boundaryOnly ? mesh.boundaryIndices.map { mesh.points[$0] } : mesh.points
+        case .polygon(let polygon): return polygon.points
         }
     }
 
-    /// 四隅 (0 左上、1 右上、2 右下、3 左下) にあたるハンドルの添字。メッシュなら四隅の制御点。範囲外なら nil。
+    /// 四隅 (0 左上、1 右上、2 右下、3 左下) にあたるハンドルの添字。メッシュなら四隅の制御点、頂点の面なら 0 番から順に頂点。範囲外なら nil。
     static func cornerHandleIndex(of shape: SurfaceShape, corner: Int) -> Int? {
         guard (0..<4).contains(corner) else { return nil }
         switch shape {
@@ -23,6 +24,26 @@ enum SurfaceOutline {
             let last = mesh.columns * mesh.rows - 1
             let point = [0, mesh.columns - 1, last, last - (mesh.columns - 1)][corner]
             return mesh.boundaryOnly ? mesh.boundaryIndices.firstIndex(of: point) : point
+        case .polygon(let polygon):
+            return polygon.points.indices.contains(corner) ? corner : nil
+        }
+    }
+
+    /// ハンドルを動かす操作の名前 (取り消しメニューに出る)。
+    static func moveActionName(for shape: SurfaceShape) -> String {
+        switch shape {
+        case .quad: return L("Move Corner")
+        case .mesh: return L("Move Mesh Point")
+        case .polygon: return L("Move Vertex")
+        }
+    }
+
+    /// 矢印キーでハンドルを動かす操作の名前。
+    static func nudgeActionName(for shape: SurfaceShape) -> String {
+        switch shape {
+        case .quad: return L("Nudge Corner")
+        case .mesh: return L("Nudge Mesh Point")
+        case .polygon: return L("Nudge Vertex")
         }
     }
 
@@ -44,6 +65,10 @@ enum SurfaceOutline {
                 mesh.points[index] = point
             }
             return .mesh(mesh)
+        case .polygon(var polygon):
+            guard polygon.points.indices.contains(index) else { return shape }
+            polygon.points[index] = point
+            return .polygon(polygon)
         }
     }
 
@@ -52,6 +77,8 @@ enum SurfaceOutline {
         switch shape {
         case .quad(let quad):
             return quad.corners
+        case .polygon(let polygon):
+            return polygon.points
         case .mesh(let mesh):
             var points: [SIMD2<Double>] = []
             let n = (mesh.columns - 1) * samplesPerCell

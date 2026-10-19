@@ -234,76 +234,87 @@ struct InspectorView: View {
                     if let index = state.validFocusedHandleIndex {
                         HandleCoordinateFields(state: state, surface: surface, index: index, outputSize: editingOutputPixelSize)
                     } else if !surface.isLocked {
-                        Text("Click a corner, or press Tab in the output pane, to edit its coordinates here.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    Picker("Outline", selection: Binding(
-                        get: { surface.clipShape },
-                        set: { value in
-                            state.updateSelectedSurface(actionName: L("Change Outline")) { $0.clipShape = value }
+                        if surface.shape.isPolygon {
+                            Text("Drag a vertex in the output pane and the source stretches to follow. Click a vertex, or press Tab, to edit its coordinates here.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text("Click a corner, or press Tab in the output pane, to edit its coordinates here.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
                         }
-                    )) {
-                        Text("Rectangle").tag(ClipShape.none)
-                        Text("Triangle").tag(ClipShape.triangle)
-                        Text("Circle").tag(ClipShape.ellipse)
-                        Text("Hexagon").tag(ClipShape.hexagon)
                     }
 
-                    Picker("Shape", selection: Binding(
-                        get: {
-                            if case .mesh(let mesh) = surface.shape { return mesh.boundaryOnly ? 1 : 2 }
-                            return 0
-                        },
-                        set: { value in
-                            switch value {
-                            case 1: state.convertSelectedToCurvedEdges()
-                            case 2: state.convertSelectedToMesh()
-                            default: state.convertSelectedToQuad()
+                    // 三角形と六角形の面は頂点で形を決めるので、切り抜きの図形と四隅 / メッシュの切り替えは出さない
+                    if !surface.shape.isPolygon {
+                        Picker("Outline", selection: Binding(
+                            get: { surface.clipShape },
+                            set: { value in
+                                state.updateSelectedSurface(actionName: L("Change Outline")) { $0.clipShape = value }
                             }
+                        )) {
+                            Text("Rectangle").tag(ClipShape.none)
+                            Text("Triangle").tag(ClipShape.triangle)
+                            Text("Circle").tag(ClipShape.ellipse)
+                            Text("Hexagon").tag(ClipShape.hexagon)
                         }
-                    )) {
-                        Text("Quad").tag(0)
-                        Text("Curved Edges").tag(1)
-                        Text("Mesh").tag(2)
-                    }
-                    // ポップアップにする。セグメント表示は横に広く、欄の幅 (250pt) に収まらない
 
-                    if case .mesh(let mesh) = surface.shape {
-                        Stepper("Columns: \(mesh.columns)", value: Binding(
-                            get: { mesh.columns },
+                        Picker("Shape", selection: Binding(
+                            get: {
+                                if case .mesh(let mesh) = surface.shape { return mesh.boundaryOnly ? 1 : 2 }
+                                return 0
+                            },
                             set: { value in
-                                state.updateSelectedSurface(actionName: L("Change Mesh Size")) {
-                                    $0.shape = .mesh(mesh.resampled(columns: value, rows: mesh.rows))
+                                switch value {
+                                case 1: state.convertSelectedToCurvedEdges()
+                                case 2: state.convertSelectedToMesh()
+                                default: state.convertSelectedToQuad()
                                 }
                             }
-                        ), in: MeshWarp.minimumDivisions...MeshWarp.maximumDivisions)
-                        Stepper("Rows: \(mesh.rows)", value: Binding(
-                            get: { mesh.rows },
-                            set: { value in
-                                state.updateSelectedSurface(actionName: L("Change Mesh Size")) {
-                                    $0.shape = .mesh(mesh.resampled(columns: mesh.columns, rows: value))
+                        )) {
+                            Text("Quad").tag(0)
+                            Text("Curved Edges").tag(1)
+                            Text("Mesh").tag(2)
+                        }
+                        // ポップアップにする。セグメント表示は横に広く、欄の幅 (250pt) に収まらない
+
+                        if case .mesh(let mesh) = surface.shape {
+                            Stepper("Columns: \(mesh.columns)", value: Binding(
+                                get: { mesh.columns },
+                                set: { value in
+                                    state.updateSelectedSurface(actionName: L("Change Mesh Size")) {
+                                        $0.shape = .mesh(mesh.resampled(columns: value, rows: mesh.rows))
+                                    }
                                 }
-                            }
-                        ), in: MeshWarp.minimumDivisions...MeshWarp.maximumDivisions)
-                        Toggle("Smooth", isOn: Binding(
-                            get: { mesh.interpolation == .smooth },
-                            set: { value in
-                                state.updateSelectedSurface(actionName: L("Change Interpolation")) {
-                                    var updated = mesh
-                                    updated.interpolation = value ? .smooth : .linear
-                                    $0.shape = .mesh(updated)
+                            ), in: MeshWarp.minimumDivisions...MeshWarp.maximumDivisions)
+                            Stepper("Rows: \(mesh.rows)", value: Binding(
+                                get: { mesh.rows },
+                                set: { value in
+                                    state.updateSelectedSurface(actionName: L("Change Mesh Size")) {
+                                        $0.shape = .mesh(mesh.resampled(columns: mesh.columns, rows: value))
+                                    }
                                 }
-                            }
-                        ))
+                            ), in: MeshWarp.minimumDivisions...MeshWarp.maximumDivisions)
+                            Toggle("Smooth", isOn: Binding(
+                                get: { mesh.interpolation == .smooth },
+                                set: { value in
+                                    state.updateSelectedSurface(actionName: L("Change Interpolation")) {
+                                        var updated = mesh
+                                        updated.interpolation = value ? .smooth : .linear
+                                        $0.shape = .mesh(updated)
+                                    }
+                                }
+                            ))
+                        }
                     }
 
                     TransformButtons(state: state, aspect: observation.outputs.aspectRatio(of: state.editingOutputID))
                         .disabled(state.selectedSurfaces.allSatisfy(\.isLocked))
 
-                    Button("Reset Output Corners") {
+                    Button {
                         state.resetSelectedShape()
+                    } label: {
+                        if surface.shape.isPolygon { Text("Reset Vertices") } else { Text("Reset Output Corners") }
                     }
                     Button("Reset Input Crop") {
                         state.updateSelectedSurface(actionName: L("Reset Crop")) { $0.inputCrop = .unitSquare }
@@ -515,8 +526,7 @@ private struct HandleCoordinateFields: View {
         }
         let point = SIMD2(x / outputSize.width * 2 - 1, 1 - y / outputSize.height * 2)
         guard point != handles[index] else { return }
-        let actionName = { if case .mesh = surface.shape { return L("Move Mesh Point") } else { return L("Move Corner") } }()
-        state.updateSelectedSurface(actionName: actionName) { $0.shape = SurfaceOutline.shape($0.shape, movingHandle: index, to: point) }
+        state.updateSelectedSurface(actionName: SurfaceOutline.moveActionName(for: surface.shape)) { $0.shape = SurfaceOutline.shape($0.shape, movingHandle: index, to: point) }
     }
 }
 

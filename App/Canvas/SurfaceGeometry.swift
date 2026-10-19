@@ -8,7 +8,7 @@ struct SurfaceGeometryKey: Equatable {
     var isFlippedVertically: Bool
 }
 
-/// GPU に渡す頂点バッファ。四隅の面は 4 頂点のストリップ、メッシュは分割した三角形のインデックス付き。
+/// GPU に渡す頂点バッファ。四隅の面は 4 頂点のストリップ、メッシュと頂点の面は分割した三角形のインデックス付き。
 ///
 /// ドラッグ中は毎イベント頂点が変わるので、バッファは新規確保せずに 3 つを順番に使い回す
 /// (前のフレームを GPU が読んでいる最中に CPU が書き換えないため)。
@@ -45,6 +45,8 @@ final class SurfaceGeometry {
 enum SurfaceGeometryBuilder {
     /// メッシュの各セルをいくつに分けるか。
     static let meshSubdivisions = 6
+    /// 頂点の面 (三角形、六角形) の、重心から辺までを何段に分けるか。
+    static let polygonSubdivisions = 8
     private static let ringSize = 3
 
     /// `existing` があり頂点数が変わらなければ、その場で更新して返す。
@@ -99,6 +101,26 @@ enum SurfaceGeometryBuilder {
                     position: SIMD2(Float(position.x), Float(position.y)),
                     texcoord: SIMD3(Float(t.x), Float(t.y), Float(t.z)),
                     paramcoord: SIMD3(Float(param.x), Float(param.y), 1)
+                ))
+            }
+            return (vertices, tessellation.indices)
+
+        case .polygon(let polygon):
+            let tessellation = polygon.tessellate(subdivisions: polygonSubdivisions)
+            let toCrop = Homography.squareToQuad(key.inputCrop)
+            var vertices: [QuadVertex] = []
+            vertices.reserveCapacity(tessellation.positions.count)
+            for ((position, param), weight) in zip(zip(tessellation.positions, tessellation.params), tessellation.weights) {
+                // 重みを掛けた同次座標で渡すと、三角形の中でも射影変換の分は遠近どおりに補間される
+                var t = toCrop.applyHomogeneous(param)
+                if key.isFlippedVertically {
+                    t.y = t.z - t.y
+                }
+                t *= weight
+                vertices.append(QuadVertex(
+                    position: SIMD2(Float(position.x), Float(position.y)),
+                    texcoord: SIMD3(Float(t.x), Float(t.y), Float(t.z)),
+                    paramcoord: SIMD3(Float(param.x * weight), Float(param.y * weight), Float(weight))
                 ))
             }
             return (vertices, tessellation.indices)

@@ -5,7 +5,7 @@ import KasaneCore
 
 /// 出力側のマッピングキャンバス。
 ///
-/// 全サーフェスを出力 NDC で描き、選択中のサーフェスのハンドル (四隅、またはメッシュの制御点) をドラッグして変形する。
+/// 全サーフェスを出力 NDC で描き、選択中のサーフェスのハンドル (四隅、メッシュの制御点、三角形や六角形の頂点) をドラッグして変形する。
 /// 面の内側を掴めば全体が動く。マスク編集モードでは点を打つ。
 /// 座標は出力 NDC (-1...1、y 上向き) で `MappingState` に持ち、出力ウィンドウと共有する。
 @MainActor
@@ -491,6 +491,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         switch shape {
         case .quad(let quad): return Homography.squareToQuad(quad).apply(p)
         case .mesh(let mesh): return mesh.evaluate(u: p.x, v: p.y)
+        case .polygon(let polygon): return polygon.evaluate(p)
         }
     }
 
@@ -499,6 +500,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
         switch shape {
         case .quad(let quad): return Homography.squareToQuad(quad).inverse.apply(p)
         case .mesh(let mesh): return mesh.parameter(for: p)
+        case .polygon(let polygon): return polygon.parameter(for: p)
         }
     }
 
@@ -1111,13 +1113,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
                 }
             }
         } else if let start = dragStartSurface, let current = state.selectedSurface, current.id == start.id {
-            let actionName: String
-            if case .mesh = current.shape {
-                actionName = L("Move Mesh Point")
-            } else {
-                actionName = L("Move Corner")
-            }
-            state.updateSurface(current, undoingFrom: start, actionName: actionName)
+            state.updateSurface(current, undoingFrom: start, actionName: SurfaceOutline.moveActionName(for: current.shape))
         }
         dragStartSurface = nil
         draggingHandle = nil
@@ -1276,8 +1272,7 @@ final class MappingCanvasView: MTKView, MappingStateObserver {
             let current = viewPoint(from: toStage(points[index]))
             let moved = fromStage(ndc(from: CGPoint(x: current.x + delta.x, y: current.y + delta.y)))
             let nudged = self.shape(shape, movingHandle: index, to: moved)
-            let name = { if case .mesh = shape { return L("Nudge Mesh Point") } else { return L("Nudge Corner") } }()
-            state.updateSelectedSurface(actionName: name) { $0.shape = nudged }
+            state.updateSelectedSurface(actionName: SurfaceOutline.nudgeActionName(for: shape)) { $0.shape = nudged }
         } else if let origin = points.first {
             // 選んでいる面を全部 (ロック中は除く) 同じだけ動かす
             let current = viewPoint(from: toStage(origin))

@@ -97,12 +97,24 @@ public enum SurfaceShape: Codable, Sendable, Equatable {
     case quad(Quad)
     /// 制御点の格子で曲げる面。
     case mesh(MeshWarp)
+    /// 頂点で形を決める面 (三角形、六角形)。
+    case polygon(PolygonWarp)
 
-    /// 四隅相当の Quad。メッシュなら四隅の制御点。
+    /// 頂点で形を決める面 (三角形、六角形) か。
+    public var isPolygon: Bool {
+        if case .polygon = self { return true }
+        return false
+    }
+
+    /// 四隅相当の Quad。メッシュなら四隅の制御点、頂点の面なら頂点の外接矩形。
     public var cornerQuad: Quad {
         switch self {
         case .quad(let quad): return quad
         case .mesh(let mesh): return mesh.cornerQuad
+        case .polygon(let polygon):
+            let xs = polygon.points.map(\.x), ys = polygon.points.map(\.y)
+            let (minX, maxX, minY, maxY) = (xs.min() ?? 0, xs.max() ?? 0, ys.min() ?? 0, ys.max() ?? 0)
+            return Quad(p0: [minX, maxY], p1: [maxX, maxY], p2: [maxX, minY], p3: [minX, minY])
         }
     }
 
@@ -111,6 +123,7 @@ public enum SurfaceShape: Codable, Sendable, Equatable {
         switch self {
         case .quad(let quad): return quad.corners
         case .mesh(let mesh): return mesh.boundary
+        case .polygon(let polygon): return polygon.points
         }
     }
 
@@ -118,6 +131,7 @@ public enum SurfaceShape: Codable, Sendable, Equatable {
         switch self {
         case .quad(let quad): return .quad(quad.translated(by: delta))
         case .mesh(let mesh): return .mesh(mesh.translated(by: delta))
+        case .polygon(let polygon): return .polygon(polygon.translated(by: delta))
         }
     }
 }

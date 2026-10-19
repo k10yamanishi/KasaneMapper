@@ -43,7 +43,7 @@ public struct SceneSurfaceState: Codable, Sendable, Equatable {
 }
 
 extension SurfaceShape {
-    /// 点ごとの線形補間。四隅同士、または行と列が同じメッシュ同士でだけ求まる (それ以外は nil)。
+    /// 点ごとの線形補間。四隅同士、行と列が同じメッシュ同士、または頂点の並びが同じ面同士でだけ求まる (それ以外は nil)。
     public func interpolated(to target: SurfaceShape, t: Double) -> SurfaceShape? {
         switch (self, target) {
         case (.quad(let a), .quad(let b)):
@@ -54,6 +54,10 @@ extension SurfaceShape {
             var mesh = b
             mesh.points = zip(a.points, b.points).map { $0 + ($1 - $0) * t }
             return .mesh(mesh)
+        case (.polygon(let a), .polygon(let b)) where a.params == b.params:
+            var polygon = b
+            polygon.points = zip(a.points, b.points).map { $0 + ($1 - $0) * t }
+            return .polygon(polygon)
         default:
             return nil
         }
