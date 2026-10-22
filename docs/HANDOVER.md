@@ -1,6 +1,6 @@
 # 引き継ぎメモ
 
-最終更新: 2026-10-18
+最終更新: 2026-10-22
 
 ## 別のセッション / 別の人が続けるとき (最短手順)
 
@@ -10,13 +10,16 @@
 4. Mac なら `scripts/bootstrap.sh` → Release でビルドして起動し、まず手で一通り触る (下の「確かめてほしいこと」)。
 5. 区切りごとに日本語でコミットし `origin main` へ push。GitHub Actions が通ることを確認する。
 
-未コミットの作業は無い。最後の実装は 2026-10-18 (回転 / 拡縮のつまみ、多角形・曲線の面、シーンのフェード、MIDI / OSC のラーン、Web リモコンの四隅ナッジ、ISF シェーダー素材、テンプレート追加、チュートリアル)。
+未コミットの作業は無い。最後の実装は 2026-10-22 (ISF の音声の入力 `audio` / `audioFFT`、`IMPORTED` の画像、頂点シェーダー `.vs`、音に反応するプリセット 2 本)。
+その前は 2026-10-20 (三角形と六角形の面を頂点で動かす)、2026-10-19 (プリセット映像 50 本と一覧、ロゴとアイコン)、2026-10-18 (回転 / 拡縮のつまみ、多角形・曲線の面、シーンのフェード、MIDI / OSC のラーン など)。
 
 ## いまの状態
 
 - Phase 0〜2 と、`docs/UX-RESEARCH.md` の P0〜P2 (カメラ校正を除く) は実装済み。Phase 3 も DMX / LED とカメラ校正を除いて入った
   (OSC / MIDI / Web リモコン、MIDI / OSC のラーン、シーンとフェード、ISF シェーダー素材)。
-  すべて `main` に push 済み (GitHub: https://github.com/k10yamanishi/KasaneMapper 、非公開)。最後の作業は 2026-10-18。
+  ISF は画像の入力、複数パス、音声の入力 (マイクなどに反応)、`IMPORTED`、頂点シェーダーまで読める (読めないのはキューブマップだけ)。プリセット映像は 52 本。
+  すべて `main` に push 済み (GitHub: https://github.com/k10yamanishi/KasaneMapper 、非公開)。最後の作業は 2026-10-22。
+- 2026-10-20 に三角形と六角形の面を頂点で動かせるようにし、2026-10-22 に保存した書類で拡張子 .kasane が見えるようにした。配布の DMG は試作だけした (`docs/PLAN.md` 8.5)。
 - ロゴとアプリアイコンは 2026-10-19 に作った (`Branding/`、`App/AppIcon.icon`、作り直しは `scripts/make-logo.swift`)。ワードマークと横組みのロゴも同じ日に足した (`Branding/kasane-logo*.svg`、書体は `Branding/Fonts/`)
 - 何が入っているかの一覧と次の候補は `docs/PLAN.md` の 9.5、使い方は `docs/USAGE.md`、学生向けの手順は `docs/TUTORIAL.md` (GIF 付き)。
 - カメラで四隅を合わせる機能 (グレイコードの構造化光) は一度入れたが、「最初は入れない」と決めて revert した (43f3eca → 565aa7f)。
@@ -27,17 +30,19 @@
 - Mac の前で確かめてほしいこと (自動操作では試せていない):
   - 実物のマウス / トラックパッドでの回転・拡縮のつまみの手触り、インスペクタのスライダーとカラーピッカー
   - 実機の MIDI 機器、TouchOSC からのラーン、実際の iPhone / iPad の Safari での Web リモコン
-  - ネットで配られている ISF シェーダー (画像入力の無いもの) がどれくらい読めるか
+  - ネットで配られている ISF シェーダーがどれくらい読めるか
+  - 音に反応するシェーダー (素材 > プリセット映像 > 音のスペクトル / 音の波形) を本物のマイク、オーディオインターフェース、BlackHole で。マイクの許可ダイアログと、感度の効き方
+    (自動の確認は Debug 版の合成音 `-KasaneDebugAudio tone` と、2026-10-22 に Debug 版で本物のマイクを少しだけ。音の大きさに対する動き方の好みは見ていない)
   - カメラの許可ダイアログ、2 台のプロジェクター
 
 ## 次の候補
 
 `docs/PLAN.md` 9.5 の末尾と同じ。
 
-1. ISF の画像入力と複数パス (素材を別の素材で加工する。いまはジェネレーターだけ)
-2. DMX / Art-Net で LED テープや照明を出力の色に合わせる (Phase 3 の残り。機材が要る)
-3. NDI SDK を入れて NDI を直接受ける (いまは NDI Virtual Input 経由)
-4. 配布の準備 (Developer ID 署名と公証、Sparkle、README の更新、ライセンス)
+1. DMX / Art-Net で LED テープや照明を出力の色に合わせる (Phase 3 の残り。機材が要る)
+2. NDI SDK を入れて NDI を直接受ける (いまは NDI Virtual Input 経由)
+3. 配布の準備 (Developer ID 署名と公証、Sparkle、README の更新、ライセンス。署名するときはカメラとマイクの entitlement を忘れない)
+4. ネットで配られている ISF (VIDVOX の ISF-Files など) がどれくらい読めるかの確認と手当て
 5. (保留) カメラ校正の実機検証
 
 ## どこから作業するか
@@ -68,7 +73,9 @@ Xcode 26 では Metal Toolchain が別部品なので、初回は `xcodebuild -d
   (ウィンドウを Mac 本体の画面に置き、前面に出さない)、`scripts/inject-events.swift "down x y; drag x y; up x y"` でマウス操作を送る。
   SwiftUI のボタンは注入したクリックだと 2 回目以降に効かないことがあるので、computer-use の app_click (アクセシビリティ) で押す。
   ユーザーは別の画面で作業していることが多いので、画面全体を乗っ取る操作は使わない。
+  音に反応するシェーダーは、起動引数に `-KasaneDebugAudio tone` を足すとマイクの代わりに合成音で動く (Debug のみ。マイクの許可が要らない)。
 
+- `Fixtures/ShaderSamples/`: 頂点シェーダー (`.vs`) と `IMPORTED` を使う ISF の見本 (プリセットではない)。
 - `Fixtures/sample.kasane`: 2 面の書類。素材は `Fixtures/test-loop.mp4` (相対パス)、テストパターン、生成素材のストライプ。
 - `Fixtures/test-image.png`、`Fixtures/test-hap.mov`、`Fixtures/test-hapq.mov`: 静止画と HAP / HAP Q の動画。
 - 素材 > Syphon > 「テストパターンを Syphon で配信」: 自分自身が Syphon サーバーになる。他アプリなしで Syphon 入力を試せる。

@@ -151,6 +151,16 @@
         }
       }
     },
+    "A different file named \"%@\" is already in the media folder.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "素材のフォルダに、中身の違う「%@」がすでにあります。"
+          }
+        }
+      }
+    },
     "About Kasane Mapper": {
       "localizations": {
         "ja": {
@@ -391,6 +401,16 @@
         }
       }
     },
+    "Audio Input": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声の入力"
+          }
+        }
+      }
+    },
     "Black": {
       "localizations": {
         "ja": {
@@ -611,6 +631,16 @@
         }
       }
     },
+    "Change Audio Input": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声の入力の変更"
+          }
+        }
+      }
+    },
     "Change Blend Mode": {
       "localizations": {
         "ja": {
@@ -707,6 +737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "図形を変更"
+          }
+        }
+      }
+    },
+    "Change Sensitivity": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "感度の変更"
           }
         }
       }
@@ -1491,6 +1531,16 @@
         }
       }
     },
+    "Input Device": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力の機器"
+          }
+        }
+      }
+    },
     "Invert": {
       "localizations": {
         "ja": {
@@ -1571,6 +1621,16 @@
         }
       }
     },
+    "Level": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量"
+          }
+        }
+      }
+    },
     "Lock": {
       "localizations": {
         "ja": {
@@ -1597,6 +1657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ロック"
+          }
+        }
+      }
+    },
+    "Microphone access is not allowed. Enable it in System Settings > Privacy & Security > Microphone.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マイクの使用が許可されていません。システム設定 > プライバシーとセキュリティ > マイク で許可してください。"
           }
         }
       }
@@ -2037,6 +2107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "頂点の微調整"
+          }
+        }
+      }
+    },
+    "Open Privacy Settings": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プライバシーの設定を開く"
           }
         }
       }
@@ -2891,6 +2971,16 @@
         }
       }
     },
+    "Sensitivity": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "感度"
+          }
+        }
+      }
+    },
     "Shader": {
       "localizations": {
         "ja": {
@@ -3041,6 +3131,16 @@
         }
       }
     },
+    "Spectrum": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "周波数ごとの強さ"
+          }
+        }
+      }
+    },
     "Surface": {
       "localizations": {
         "ja": {
@@ -3111,6 +3211,26 @@
         }
       }
     },
+    "The audio input device is not connected.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声の入力の機器がつながっていません。"
+          }
+        }
+      }
+    },
+    "The image \"%@\" used by the shader could not be loaded.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェーダーが使う画像「%@」を読み込めませんでした。"
+          }
+        }
+      }
+    },
     "The output will cover the editor window": {
       "localizations": {
         "ja": {
@@ -3137,6 +3257,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "シェーダー「%@」を読み込めませんでした。"
+          }
+        }
+      }
+    },
+    "The shader is paused or not shown, so it is not listening.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェーダーが止まっているか、どの面にも映っていないので、音を聞いていません。"
+          }
+        }
+      }
+    },
+    "The shader uses \"%@\", which is outside the shader's folder.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "シェーダーが、.fs のフォルダより外にある「%@」を使っています。"
           }
         }
       }
@@ -3387,6 +3527,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "壁と床"
+          }
+        }
+      }
+    },
+    "Waveform": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "波形"
           }
         }
       }

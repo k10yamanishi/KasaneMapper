@@ -46,6 +46,7 @@ xcodegen generate             # project.yml を変えたら / ファイルを追
   パネルなど書類以外のウィンドウへは `target 題名の一部` で送り先を変えられるが、パネルへの注入クリックはアプリを前面に出してしまうので、ユーザーが作業中なら使わない。
   SwiftUI のボタンは注入したクリックだと 2 回目以降に効かないことがあるので、computer-use の app_click (アクセシビリティ) で押す。
   ユーザーが別の画面で作業しているときは `open -n -g -a <Debug の .app> 書類 --args -ApplePersistenceIgnoreState YES -KasaneDebugScreen builtin` で起動する (ウィンドウを Mac 本体の画面に置き、前面に出さない)。画面全体を乗っ取る操作は使わない。
+  音に反応するシェーダー (ISF の `audio` / `audioFFT`) を確かめるときは、起動引数に `-KasaneDebugAudio tone` を足すとマイクの代わりに合成音が流れる (Debug のみ。マイクの許可が要らない)。
 - `MTKView` を常時描画 (`isPaused = false`) にしない。drawable 待ちでメインスレッドが止まって操作が重くなる。ライブ素材の再描画は `MappingState` の `FrameClock` が `hasNewFrame` を見て頼む (`docs/PLAN.md` 8.6)。
 - 右のインスペクタは `NSSplitViewItem(sidebarWithViewController:)` で置いている (macOS 26 で左のサイドバーと同じ角丸のカードにするため)。標準の `toggleInspector:` は inspector 扱いの項目を探して無効になるので、パネルの開閉は `MainWindowController.toggleSidebarPanel / toggleInspectorPanel` と自前のツールバー項目で行う。
 - 書類ウィンドウは `.fullSizeContentView` (中身がツールバーの下まで伸びる)。ペインの見出しなどは safe area から並べる。

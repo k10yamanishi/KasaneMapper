@@ -108,7 +108,7 @@ Outputs  (ディスプレイ 1 台につき NSWindow 1 枚 + CAMetalLayer。属�
 
 - いまは ad-hoc 署名 (`CODE_SIGN_IDENTITY = -`) で Hardened Runtime を切っている。ad-hoc のままだとライブラリ検証で同梱の Syphon / HAP が読めず、Release ビルドが起動しないため。
 - Developer ID で署名するときは `ENABLE_HARDENED_RUNTIME = YES` に戻す。同梱フレームワークは埋め込み時に同じ ID で再署名されるので検証を通る。公証には `xcrun notarytool`、結果は `xcrun stapler staple` で DMG に付ける (付けないとオフラインの Mac で開けない)。
-- Hardened Runtime を入れると、カメラは entitlement がないと使えなくなる (`NSCameraUsageDescription` があっても使えない)。いまは entitlements ファイルがないので、`App/KasaneMapper.entitlements` を作って `com.apple.security.device.camera` を YES にし、`project.yml` のターゲットに `entitlements:` で指定する。使っているのは映像だけなので、マイクの entitlement は要らない。
+- Hardened Runtime を入れると、カメラとマイクは entitlement がないと使えなくなる (`NSCameraUsageDescription` / `NSMicrophoneUsageDescription` があっても使えない)。いまは entitlements ファイルがないので、`App/KasaneMapper.entitlements` を作って `com.apple.security.device.camera` と `com.apple.security.device.audio-input` (シェーダー素材の音声の入力、2026-10-22 から) を YES にし、`project.yml` のターゲットに `entitlements:` で指定する。
 - NDI SDK の `libndi.dylib` を dlopen するようにしたら (17c)、NDI 側の署名なのでライブラリ検証で弾かれる。そのときは `com.apple.security.cs.disable-library-validation` も要る。
 - 2026-10-22 に ad-hoc 署名のまま DMG を試作した。Release ビルドの `.app` を `ditto` で作業フォルダへ写し、`/Applications` へのシンボリックリンクと並べて `hdiutil create -volname "Kasane Mapper" -srcfolder <作業フォルダ> -format UDZO` (4.1MB)。取り出したアプリは起動したが、`spctl -a` の判定は rejected。
   受け取った人は、システム設定 > プライバシーとセキュリティの「このまま開く」か、`xattr -dr com.apple.quarantine` で開く。Apple Silicon、macOS 14 以降専用。手順のスクリプト化は、公証を入れるときにまとめて行う。
@@ -183,7 +183,7 @@ P1 で入れたもの (2026-09-20):
   描き先は 2 枚 (読む側と描く側) を持って描くたびに入れ替えるので、同じパスで自分の前の内容を読める (`PERSISTENT`)。`FLOAT` は rgba16Float。
   大きさの式は `ISFExpression` (`$WIDTH`、数値の入力、四則演算、floor / max など)。描く大きさは最初の画像の入力の素材に合わせる (ISF のエフェクトと同じ)。
   8 ビットの描き先は書き込みで 0...1 に収まるので、`gl_FragColor` の clamp はやめた (浮動小数のバッファに範囲外の値を残す)。
-  例: rgbshift (1 パス)、trails (PERSISTENT の残像)、blur (半分の大きさの 2 パス)。音声入力、`IMPORTED`、`.vs` は未対応
+  例: rgbshift (1 パス)、trails (PERSISTENT の残像)、blur (半分の大きさの 2 パス)。音声入力、`IMPORTED`、`.vs` は 2026-10-22 に対応 (下)
 - インスペクタのスライダー (`ValueSlider`): 数値のクリックで直接入力 (Return で確定、Esc でやめる、% 表示なら % として読む、範囲の端に寄せる)。
   シェーダーの入力は範囲の広さに合わせて桁数を変え、`"STEP": 1` (このアプリの拡張、`ISFShader.Input.step`) なら整数で止める。
   シェーダーのスライダーが離した位置に止まらなかったのは、ShaderSlider が MappingState を直接読んでいて描き直されず、仮の値を捨てたときに古い値へ戻っていたため。今の値を渡すようにした
@@ -226,11 +226,31 @@ P1 で入れたもの (2026-09-20):
   切り抜きの図形 (`clipShape`) は四角の面の機能として残し、頂点の面では「輪郭」「形」(四隅 / 辺を曲げる / メッシュ) の切り替えを出さない。
   シーンのフェードは `params` が同じ頂点の面同士で補間する。Web リモコンの角の番号 (0〜3) は頂点の番号として扱う (六角形の 5、6 番目は選べない)
 
+2026-10-22 に追加 (ISF の残り):
+- 音声の入力 (`audio` / `audioFFT`): `ISFShader.Input.Kind` に足し、画像と同じく `ISFImage` のメンバーにする (テクスチャの番号は `imageNames` = 画像と音声の入力 → `IMPORTED` → 描き先)。
+  値は `ISFAudio` (KasaneCore、Apple の部品を使わない基数 2 の FFT): 波形は直近 1024 サンプルを 0.5 中心に、`audioFFT` は直近 2048 サンプルにハン窓をかけた振幅を
+  -80 dB 〜 -10 dB → 0〜1 に並べる (1024 個)。`MAX` があればその個数に並べ直す (強さは範囲の最大を取る)。感度 (dB) は並べる前に掛ける。
+  取り込みは `AudioInput` (アプリ): AVCaptureSession + AVCaptureAudioDataOutput (32 ビット浮動小数) で、機器ごとに 1 つを参照数で共有する。チャンネルは最大 2 (テクスチャの縦)。
+  `ShaderSource` は最初に描くときに借り、一時停止・`stop()`・どの面にも映らなくなったとき (`MappingState.releaseUnusedAudioInputs`、状態が変わるたびにエフェクトの入力までたどる) に返す。
+  テクスチャは r16Float を rrrr の swizzle で読ませ (ISF の音の画像はグレー)、3 枚を順に書き換える。機器と感度は `MediaSource.audioInputDeviceUID` / `audioInputGain` (decodeIfPresent)。
+  インスペクタの「音声の入力」(機器、感度、メーター。メーターは TimelineView で 0.1 秒ごとに描き直す)。Info.plist に NSMicrophoneUsageDescription。
+  機器の一覧は `AudioDevices.inputs()` (CoreAudio。入力の機器の UID は AVCaptureDevice の uniqueID と同じ)。Debug ビルドは `-KasaneDebugAudio tone` でマイクの代わりに合成音を流す (許可が要らない)
+- `IMPORTED`: ISF 2 の辞書と ISF 1 の配列を読み、名前の順に並べる。`ShaderSource` が .fs のフォルダから MTKTextureLoader で読む (静止画と同じく sRGB 変換なし、左上原点)。キューブマップは読み込み時にエラー
+- 頂点シェーダー (`.vs`): .fs と同じ名前の .vs を `ISFShader.vertexBody` に入れ、`ISFVertexShader` という別の struct に包む。`isf_vertShaderInit()` が `gl_Position` と `isf_FragNormCoord` を決める。
+  `varying` の宣言 (コメントを除き、`a, b[3]` の並びと数字の要素数の配列も) を拾い、`ISFVaryings` に `isf_v_名前` (配列は要素ごと) を置いて頂点関数で写し、フラグメント関数で .fs のメンバーへ戻す。
+  .vs にしか無い varying は写すだけ。頂点関数にもフレーム情報・入力の値・画像を渡す (`setVertexBytes` / `setVertexTextures`)。画像は頂点関数からも読めるよう `sample(..., level(0))` で読む (ミップマップは作らない)
+- `DATE` (年、月、日、その日の秒) を `ISFFrame` に足した (それまでは 0 のままだった)
+- プリセットに 音のスペクトル (sound-spectrum、横は 30 Hz〜12 kHz の対数) と 音の波形 (sound-wave) を足して 52 本。見本の絵は、スクリプトが合成音を ISFAudio で画像にして描く
+- 素材を書類のフォルダに集める: `.vs` と `IMPORTED` の画像を .fs からの位置を保って一緒に写す。`../` で .fs のフォルダより上に出る画像は写せない (エラーにする)。同梱のプリセットは写さない
+  (それまでは写していて、写した先では英語の名前になっていた)。写す先はまだ無いパスなので `standardizedFileURL` で比べない (実在するパスだけ /private/tmp が /tmp になり、食い違う)
+- 手で試す見本: `Fixtures/ShaderSamples/` (corner-colors が .vs、imported-picture が IMPORTED)。KasaneCore のテストで Metal のパイプラインまで作れることを確かめる
+
 次の候補:
 1. DMX / Art-Net で LED や照明を出力の色に合わせる (機材が要る)
 2. NDI SDK を入れて NDI を直接受ける
 3. 配布の準備 (Developer ID 署名と公証、Sparkle、README、ライセンス)
-4. ISF の残り: `IMPORTED` (ファイルの画像)、音声入力 (`audio` / `audioFFT`)、頂点シェーダー (`.vs`)。ネットで配られている ISF がどれくらい読めるかの確認
+4. ~~ISF の残り: `IMPORTED`、音声入力、頂点シェーダー~~ 済み (2026-10-22、上の実装メモ)。残りは、ネットで配られている ISF (VIDVOX の ISF-Files など) がどれくらい読めるかの確認と、
+   読めなかったものの手当て。実機での確認 (本物のマイク、オーディオインターフェース、BlackHole) はユーザーに頼む
 5. (保留) カメラ校正の実機検証
 6. ~~ロゴの文字 (ワードマーク) と、DMG の背景やヘルプに置く横組みのロゴ~~ 済み (2026-10-19、上の実装メモ)。DMG の背景やヘルプへ置くのは 3 の配布の準備で
 

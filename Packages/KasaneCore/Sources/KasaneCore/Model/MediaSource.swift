@@ -16,6 +16,11 @@ public struct MediaSource: Codable, Identifiable, Sendable, Equatable {
     public var shaderValues: [String: [Double]]
     /// シェーダー素材の画像の入力に選んだ素材 (入力の名前 → 素材の ID)。無い入力は何も映さない。
     public var shaderImageInputs: [String: UUID]
+    /// シェーダー素材の音声の入力 (`audio` / `audioFFT`) に使う機器。CoreAudio のデバイス UID (AVCaptureDevice の uniqueID と同じ)。
+    /// nil ならシステムの既定の入力。
+    public var audioInputDeviceUID: String?
+    /// 音声の入力の感度 (dB)。0 でそのまま。マイクの音が小さいときに上げる。
+    public var audioInputGain: Double
 
     public init(
         id: UUID = UUID(),
@@ -25,7 +30,9 @@ public struct MediaSource: Codable, Identifiable, Sendable, Equatable {
         volume: Double = 1,
         audioOutputDeviceUID: String? = nil,
         shaderValues: [String: [Double]] = [:],
-        shaderImageInputs: [String: UUID] = [:]
+        shaderImageInputs: [String: UUID] = [:],
+        audioInputDeviceUID: String? = nil,
+        audioInputGain: Double = 0
     ) {
         self.id = id
         self.name = name
@@ -35,10 +42,12 @@ public struct MediaSource: Codable, Identifiable, Sendable, Equatable {
         self.audioOutputDeviceUID = audioOutputDeviceUID
         self.shaderValues = shaderValues
         self.shaderImageInputs = shaderImageInputs
+        self.audioInputDeviceUID = audioInputDeviceUID
+        self.audioInputGain = audioInputGain
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, name, kind, isMuted, volume, audioOutputDeviceUID, shaderValues, shaderImageInputs
+        case id, name, kind, isMuted, volume, audioOutputDeviceUID, shaderValues, shaderImageInputs, audioInputDeviceUID, audioInputGain
     }
 
     /// 後から増えた項目は既定値で補い、古い書類も開けるようにする。
@@ -52,6 +61,8 @@ public struct MediaSource: Codable, Identifiable, Sendable, Equatable {
         audioOutputDeviceUID = try container.decodeIfPresent(String.self, forKey: .audioOutputDeviceUID)
         shaderValues = try container.decodeIfPresent([String: [Double]].self, forKey: .shaderValues) ?? [:]
         shaderImageInputs = try container.decodeIfPresent([String: UUID].self, forKey: .shaderImageInputs) ?? [:]
+        audioInputDeviceUID = try container.decodeIfPresent(String.self, forKey: .audioInputDeviceUID)
+        audioInputGain = try container.decodeIfPresent(Double.self, forKey: .audioInputGain) ?? 0
     }
 
     /// 音声設定を持つ種類か。

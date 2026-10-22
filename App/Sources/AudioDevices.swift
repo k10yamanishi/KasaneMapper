@@ -1,15 +1,26 @@
 import CoreAudio
 import Foundation
 
-struct AudioOutputDevice: Identifiable, Hashable {
+struct AudioDevice: Identifiable, Hashable {
+    /// CoreAudio のデバイス UID。音声の入力機器では AVCaptureDevice の uniqueID と同じ。
     let uid: String
     let name: String
     var id: String { uid }
 }
 
-/// CoreAudio から出力可能なデバイスを列挙する。
-enum AudioOutputDevices {
-    static func all() -> [AudioOutputDevice] {
+/// CoreAudio から音声の機器を列挙する。
+enum AudioDevices {
+    /// 出力できる機器 (動画の音を鳴らす先)。
+    static func outputs() -> [AudioDevice] {
+        devices(withChannelsIn: kAudioDevicePropertyScopeOutput)
+    }
+
+    /// 入力できる機器 (シェーダー素材の音声の入力。マイク、オーディオインターフェース、BlackHole など)。
+    static func inputs() -> [AudioDevice] {
+        devices(withChannelsIn: kAudioDevicePropertyScopeInput)
+    }
+
+    private static func devices(withChannelsIn scope: AudioObjectPropertyScope) -> [AudioDevice] {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioHardwarePropertyDevices,
             mScope: kAudioObjectPropertyScopeGlobal,
@@ -23,19 +34,19 @@ enum AudioOutputDevices {
         guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &ids) == noErr else { return [] }
 
         return ids.compactMap { id in
-            guard outputChannelCount(of: id) > 0,
+            guard channelCount(of: id, scope: scope) > 0,
                   let uid = stringProperty(of: id, selector: kAudioDevicePropertyDeviceUID),
                   let name = stringProperty(of: id, selector: kAudioObjectPropertyName)
             else { return nil }
-            return AudioOutputDevice(uid: uid, name: name)
+            return AudioDevice(uid: uid, name: name)
         }
         .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
     }
 
-    private static func outputChannelCount(of device: AudioDeviceID) -> Int {
+    private static func channelCount(of device: AudioDeviceID, scope: AudioObjectPropertyScope) -> Int {
         var address = AudioObjectPropertyAddress(
             mSelector: kAudioDevicePropertyStreamConfiguration,
-            mScope: kAudioDevicePropertyScopeOutput,
+            mScope: scope,
             mElement: kAudioObjectPropertyElementMain
         )
         var size: UInt32 = 0

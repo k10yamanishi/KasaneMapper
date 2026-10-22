@@ -109,6 +109,18 @@
         }
       }
     },
+    "A line that draws the shape of the sound from a microphone or audio input, like an oscilloscope. Choose the input and sensitivity under Audio Input in the inspector.": {
+      "comment": "Description of the shader preset sound-wave.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マイクや音声の入力の音の形を、オシロスコープのように線で描きます。入力の機器と感度はインスペクタの「音声の入力」で選びます。"
+          }
+        }
+      }
+    },
     "A maze of curved lines made from randomly turned tiles, with colors flowing across it.": {
       "comment": "Description of the shader preset truchet.fs",
       "extractionState": "manual",
@@ -213,6 +225,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "本数"
+          }
+        }
+      }
+    },
+    "Bars that move with the sound from a microphone or audio input. Low sounds are on the left. Choose the input and sensitivity under Audio Input in the inspector.": {
+      "comment": "Description of the shader preset sound-spectrum.fs",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "マイクや音声の入力の音に合わせて動く棒グラフ。左が低い音です。入力の機器と感度はインスペクタの「音声の入力」で選びます。"
           }
         }
       }
@@ -801,6 +825,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "4 方向"
+          }
+        }
+      }
+    },
+    "From Center": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "真ん中から伸ばす"
           }
         }
       }
@@ -1845,6 +1881,18 @@
           "stringUnit": {
             "state": "translated",
             "value": "ぼかし"
+          }
+        }
+      }
+    },
+    "Sound": {
+      "comment": "Label of a shader preset setting",
+      "extractionState": "manual",
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音"
           }
         }
       }
@@ -3027,6 +3075,42 @@
           "stringUnit": {
             "state": "translated",
             "value": "単色"
+          }
+        }
+      }
+    },
+    "preset:sound-spectrum": {
+      "comment": "Name of a bundled shader preset (sound-spectrum.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound Spectrum"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音のスペクトル"
+          }
+        }
+      }
+    },
+    "preset:sound-wave": {
+      "comment": "Name of a bundled shader preset (sound-wave.fs)",
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound Waveform"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音の波形"
           }
         }
       }

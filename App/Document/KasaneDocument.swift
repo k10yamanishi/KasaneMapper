@@ -324,6 +324,8 @@ final class KasaneDocument: NSDocument {
                 guard let file = state.runtimeSource(for: media.id) as? FileBackedSource else { continue }
                 let source = file.url.standardizedFileURL
                 if source.path.hasPrefix(folder.standardizedFileURL.path + "/") { continue }
+                // アプリ同梱のプリセットは builtin: で記録するので、写さなくても開ける
+                if file is ShaderSource, ShaderSource.isBuiltin(source) { continue }
                 var destination = folder.appendingPathComponent(source.lastPathComponent)
                 var suffix = 2
                 while fileManager.fileExists(atPath: destination.path), !fileManager.contentsEqual(atPath: source.path, andPath: destination.path) {
@@ -331,6 +333,12 @@ final class KasaneDocument: NSDocument {
                     suffix += 1
                 }
                 do {
+                    // シェーダーの .vs と IMPORTED の画像は、.fs からの位置を保って一緒に写す
+                    let companions = try (file as? ShaderSource).map { try Self.companionCopies(of: $0, to: destination) } ?? []
+                    for (from, to) in companions where !fileManager.fileExists(atPath: to.path) {
+                        try fileManager.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true)
+                        try fileManager.copyItem(at: from, to: to)
+                    }
                     if !fileManager.fileExists(atPath: destination.path) {
                         try fileManager.copyItem(at: source, to: destination)
                     }
@@ -350,6 +358,44 @@ final class KasaneDocument: NSDocument {
         alert.informativeText = failures.isEmpty ? folder.path : failures.joined(separator: "\n")
         alert.alertStyle = failures.isEmpty ? .informational : .warning
         alert.beginSheetModal(for: window)
+    }
+
+    /// シェーダーと一緒に写すファイル (元 → 先)。.vs は .fs の新しい名前に合わせ、IMPORTED の画像は .fs からの相対パスを保つ。
+    /// 画像が .fs のフォルダより上にある (`../` で出る) ときや、同じ場所に別の中身のファイルがあるときは写せない。
+    /// 写す先はまだ無いパスなので、`standardizedFileURL` で比べない (実在するパスだけ /private/tmp が /tmp になり、食い違う)。
+    private static func companionCopies(of shader: ShaderSource, to destination: URL) throws -> [(URL, URL)] {
+        let sourceFolder = shader.url.deletingLastPathComponent()
+        let vertexName = shader.url.deletingPathExtension().appendingPathExtension("vs").lastPathComponent
+        let fileManager = FileManager.default
+        return try shader.companionPaths.map { path -> (URL, URL) in
+            let from = sourceFolder.appendingPathComponent(path)
+            if path == vertexName {
+                return (from, destination.deletingPathExtension().appendingPathExtension("vs"))
+            }
+            guard let inside = folded(path) else {
+                throw CocoaError(.fileWriteNoPermission, userInfo: [NSLocalizedDescriptionKey: String(format: L("The shader uses \"%@\", which is outside the shader's folder."), path)])
+            }
+            let to = destination.deletingLastPathComponent().appendingPathComponent(inside)
+            if fileManager.fileExists(atPath: to.path), !fileManager.contentsEqual(atPath: from.path, andPath: to.path) {
+                throw CocoaError(.fileWriteFileExists, userInfo: [NSLocalizedDescriptionKey: String(format: L("A different file named \"%@\" is already in the media folder."), inside)])
+            }
+            return (from, to)
+        }
+    }
+
+    /// 相対パスの "." と ".." を文字の上で畳む。フォルダの外に出る (または絶対パス) なら nil。
+    private static func folded(_ path: String) -> String? {
+        guard !path.hasPrefix("/") else { return nil }
+        var parts: [Substring] = []
+        for part in path.split(separator: "/") where part != "." {
+            if part == ".." {
+                guard !parts.isEmpty else { return nil }
+                parts.removeLast()
+            } else {
+                parts.append(part)
+            }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: "/")
     }
 
     /// 拡張子と中身から、静止画 / HAP / 通常の動画 / シェーダーの実行時オブジェクトを作る。

@@ -64,6 +64,7 @@ targets:
         LSApplicationCategoryType: public.app-category.video
         NSHumanReadableCopyright: "© 2026 Kasane Mapper"
         NSCameraUsageDescription: "カメラの映像を投影する素材として使うために必要です。"
+        NSMicrophoneUsageDescription: "音に反応するシェーダー素材に、マイクなどの音を渡すために必要です。"
         CFBundleDocumentTypes:
           - CFBundleTypeName: Kasane Mapper Project
             CFBundleTypeRole: Editor

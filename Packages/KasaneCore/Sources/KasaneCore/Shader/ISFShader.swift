@@ -4,13 +4,25 @@ import Foundation
 ///
 /// 生成シェーダー (GENERATOR) と、画像を入力に取るエフェクト (FILTER) を読める。数値 / 真偽 / 整数 / 色 / 座標の入力はインスペクタで変えられ、
 /// 画像の入力にはライブラリの素材を選ぶ。`PASSES` による複数パス (`PERSISTENT` で前のフレームを残すバッファも) に対応する。
-/// 音声入力と、ファイルの画像を読む `IMPORTED` は未対応 (読み込み時にエラーにする)。
+/// 音声の入力 (`audio` / `audioFFT`) はアプリが音声の入力機器から画像にして渡し、`IMPORTED` の画像はアプリが .fs の横から読む。
+/// 同じ名前の `.vs` (頂点シェーダー) があれば `vertexBody` に入れる。
 public struct ISFShader: Sendable, Equatable {
     public struct Input: Sendable, Equatable {
         public enum Kind: String, Sendable, Equatable {
             case float, bool, long, color, point2D, event
             /// 画像。値は持たず、アプリ側で素材のテクスチャを渡す。
             case image
+            /// 音声の波形 (`audio`) と、周波数ごとの強さ (`audioFFT`)。値は持たず、アプリが音声の入力を画像にして渡す
+            /// (横がサンプル / 周波数、縦がチャンネル)。`MAX` は横の個数 (`ISFAudio.width(of:)`)。
+            case audio, audioFFT
+
+            /// テクスチャとして渡す入力か (画像と音声)。
+            public var isTexture: Bool {
+                switch self {
+                case .image, .audio, .audioFFT: return true
+                case .float, .bool, .long, .color, .point2D, .event: return false
+                }
+            }
         }
 
         public var name: String
@@ -25,13 +37,13 @@ public struct ISFShader: Sendable, Equatable {
         /// float の刻み (`STEP`。ISF の仕様には無い、このアプリの拡張)。1 ならスライダーが整数で止まる。nil なら連続。
         public var step: Double? = nil
 
-        /// シェーダーに渡す値の個数。画像は値を持たないので 0。
+        /// シェーダーに渡す値の個数。画像と音声は値を持たないので 0。
         public var componentCount: Int {
             switch kind {
             case .color: return 4
             case .point2D: return 2
             case .float, .bool, .long, .event: return 1
-            case .image: return 0
+            case .image, .audio, .audioFFT: return 0
             }
         }
 
@@ -63,11 +75,24 @@ public struct ISFShader: Sendable, Equatable {
         }
     }
 
+    /// `IMPORTED` の画像 1 枚。シェーダーからは画像の入力と同じく `IMG_NORM_PIXEL(name, ...)` などで読む。
+    public struct ImportedImage: Sendable, Equatable {
+        public var name: String
+        /// .fs のあるフォルダからの相対パス。
+        public var path: String
+
+        public init(name: String, path: String) {
+            self.name = name
+            self.path = path
+        }
+    }
+
     public enum ParseError: Error, Equatable, LocalizedError {
         case missingHeader
         case invalidHeader(String)
         case unsupportedInput(name: String, type: String)
-        case importedImages
+        /// キューブマップ (`"TYPE": "cube"`) や、`PATH` の無い `IMPORTED`。
+        case unsupportedImport(name: String)
 
         public var errorDescription: String? {
             switch self {
@@ -76,9 +101,9 @@ public struct ISFShader: Sendable, Equatable {
             case .invalidHeader(let reason):
                 return "The ISF header could not be read: \(reason)"
             case .unsupportedInput(let name, let type):
-                return "The input \"\(name)\" uses the type \"\(type)\", which is not supported yet. Audio inputs cannot be used."
-            case .importedImages:
-                return "Shaders that load image files (IMPORTED) are not supported yet."
+                return "The input \"\(name)\" uses the type \"\(type)\", which is not supported."
+            case .unsupportedImport(let name):
+                return "The imported image \"\(name)\" cannot be used. Only 2D image files are supported (not cube maps)."
             }
         }
     }
@@ -90,11 +115,18 @@ public struct ISFShader: Sendable, Equatable {
     public var inputs: [Input]
     /// `PASSES` の並び。書いていなければ空 (出力に 1 回描く)。
     public var passes: [Pass]
+    /// `IMPORTED` の画像 (名前の順)。
+    public var importedImages: [ImportedImage]
     /// ヘッダーを除いた GLSL。
     public var body: String
+    /// 頂点シェーダー (.fs と同じ名前の .vs) の GLSL。無ければ全面の四角形を描く既定の頂点シェーダー。
+    public var vertexBody: String?
 
     /// 画像の入力があるか (ISF の FILTER)。
     public var isEffect: Bool { inputs.contains { $0.kind == .image } }
+
+    /// 音声の入力 (`audio` / `audioFFT`) があるか。
+    public var usesAudio: Bool { inputs.contains { $0.kind == .audio || $0.kind == .audioFFT } }
 
     /// 同梱のプリセットをメニューで分けるときの分類。
     public enum PresetGroup: Sendable, CaseIterable {
@@ -120,12 +152,14 @@ public struct ISFShader: Sendable, Equatable {
         return names
     }
 
-    /// シェーダーが読む画像の名前。画像の入力 (`INPUTS` の順) の後にパスの描き先が並ぶ。Metal のテクスチャの番号はこの順。
+    /// シェーダーが読む画像の名前。画像と音声の入力 (`INPUTS` の順)、`IMPORTED` の画像、パスの描き先の順に並ぶ。
+    /// Metal のテクスチャの番号はこの順。
     public var imageNames: [String] {
-        inputs.filter { $0.kind == .image }.map(\.name) + targetNames
+        inputs.filter(\.kind.isTexture).map(\.name) + importedImages.map(\.name) + targetNames
     }
 
-    public init(source: String) throws {
+    /// - Parameter vertexSource: 同じ名前の .vs の中身。無ければ nil。
+    public init(source: String, vertexSource: String? = nil) throws {
         guard let open = source.range(of: "/*"), source[source.startIndex..<open.lowerBound].allSatisfy(\.isWhitespace),
               let close = source.range(of: "*/", range: open.upperBound..<source.endIndex)
         else { throw ParseError.missingHeader }
@@ -142,10 +176,9 @@ public struct ISFShader: Sendable, Equatable {
         description = header["DESCRIPTION"] as? String ?? ""
         credit = header["CREDIT"] as? String ?? ""
         categories = header["CATEGORIES"] as? [String] ?? []
-        if (header["IMPORTED"] as? [String: Any])?.isEmpty == false || (header["IMPORTED"] as? [Any])?.isEmpty == false {
-            throw ParseError.importedImages
-        }
+        importedImages = try Self.importedImages(in: header["IMPORTED"])
         passes = Self.passes(in: header)
+        vertexBody = vertexSource
 
         inputs = []
         for case let item as [String: Any] in header["INPUTS"] as? [Any] ?? [] {
@@ -153,7 +186,7 @@ public struct ISFShader: Sendable, Equatable {
             guard let kind = Input.Kind(rawValue: type) else {
                 throw ParseError.unsupportedInput(name: name, type: type)
             }
-            let fallback: [Double] = kind == .color ? [1, 1, 1, 1] : kind == .point2D ? [0, 0] : kind == .image ? [] : [0]
+            let fallback: [Double] = kind == .color ? [1, 1, 1, 1] : kind == .point2D ? [0, 0] : kind.isTexture ? [] : [0]
             var input = Input(
                 name: name,
                 label: item["LABEL"] as? String ?? name,
@@ -174,6 +207,25 @@ public struct ISFShader: Sendable, Equatable {
                 input.choices = zip(values, labels).map { (Int($0), $1) }
             }
             inputs.append(input)
+        }
+    }
+
+    /// `IMPORTED` を読む。ISF 2 は名前 → `{ "PATH": ... }` の辞書、ISF 1 は `{ "NAME": ..., "PATH": ... }` の配列。
+    private static func importedImages(in value: Any?) throws -> [ImportedImage] {
+        var items: [(name: String, item: [String: Any])] = []
+        if let dictionary = value as? [String: Any] {
+            items = dictionary.compactMap { name, item in (item as? [String: Any]).map { (name, $0) } }
+        } else if let list = value as? [Any] {
+            items = list.compactMap { item in
+                guard let item = item as? [String: Any], let name = item["NAME"] as? String else { return nil }
+                return (name, item)
+            }
+        }
+        return try items.sorted { $0.name < $1.name }.map { name, item in
+            guard (item["TYPE"] as? String)?.lowercased() != "cube", let path = item["PATH"] as? String, !path.isEmpty else {
+                throw ParseError.unsupportedImport(name: name)
+            }
+            return ImportedImage(name: name, path: path)
         }
     }
 

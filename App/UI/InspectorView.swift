@@ -7,7 +7,7 @@ struct InspectorView: View {
     let observation: StateObservation
 
     @State private var nameDraft = ""
-    @State private var audioDevices: [AudioOutputDevice] = []
+    @State private var audioDevices: [AudioDevice] = []
 
     private var state: MappingState { observation.state }
 
@@ -101,6 +101,9 @@ struct InspectorView: View {
                 if let media = surface.sourceID.flatMap({ state.source(id: $0) }), case .shader = media.kind,
                    let shader = state.runtimeSource(for: media.id) as? ShaderSource {
                     ShaderInputsSection(state: state, media: media, shader: shader.shader)
+                    if shader.shader.usesAudio {
+                        AudioInputSection(state: state, media: media, shader: shader)
+                    }
                 }
 
                 if let media = surface.sourceID.flatMap({ state.source(id: $0) }), media.hasAudio {
@@ -131,7 +134,7 @@ struct InspectorView: View {
                                 Text("Unavailable (\(uid))").tag(uid)
                             }
                         }
-                        .onAppear { audioDevices = AudioOutputDevices.all() }
+                        .onAppear { audioDevices = AudioDevices.outputs() }
                     }
                 }
 
@@ -606,6 +609,13 @@ private struct ShaderInputsSection: View {
                     Text(verbatim: label)
                 }
             }
+        case .audio, .audioFFT:
+            // 機器と感度は下の「音声の入力」でまとめて選ぶ
+            LabeledContent {
+                Text(input.kind == .audio ? "Waveform" : "Spectrum")
+            } label: {
+                Text(verbatim: label)
+            }
         case .image:
             Picker(selection: Binding(
                 get: { media.shaderImageInputs[input.name] },
@@ -635,6 +645,77 @@ private struct ShaderInputsSection: View {
             ), supportsOpacity: true) {
                 Text(verbatim: label)
             }
+        }
+    }
+}
+
+
+/// シェーダー素材の音声の入力。機器と感度は素材ごとに書類へ保存し、いまの音量をメーターで見せる。
+private struct AudioInputSection: View {
+    let state: MappingState
+    let media: MediaSource
+    let shader: ShaderSource
+    @State private var devices: [AudioDevice] = []
+
+    var body: some View {
+        Section("Audio Input") {
+            Picker("Input Device", selection: Binding(
+                get: { media.audioInputDeviceUID ?? "" },
+                set: { uid in
+                    state.updateSource(id: media.id, actionName: L("Change Audio Input")) {
+                        $0.audioInputDeviceUID = uid.isEmpty ? nil : uid
+                    }
+                }
+            )) {
+                Text("System Default").tag("")
+                ForEach(devices) { device in
+                    Text(device.name).tag(device.uid)
+                }
+                if let uid = media.audioInputDeviceUID, !devices.contains(where: { $0.uid == uid }) {
+                    Text("Unavailable (\(uid))").tag(uid)
+                }
+            }
+            .onAppear { devices = AudioDevices.inputs() }
+
+            SourceValueSlider(title: "Sensitivity", state: state, source: media, keyPath: \.audioInputGain, range: -20...40, neutral: 0,
+                              actionName: "Change Sensitivity", format: { $0.formatted(.number.precision(.fractionLength(0)).sign(strategy: .always(includingZero: false))) + " dB" })
+
+            // MappingState は Observable でないので、メーターは時間で描き直す
+            TimelineView(.periodic(from: .now, by: 0.1)) { _ in
+                AudioLevelRow(level: shader.audioLevel, status: shader.audioStatus)
+            }
+        }
+    }
+}
+
+private struct AudioLevelRow: View {
+    let level: Float
+    let status: AudioInput.Status?
+
+    var body: some View {
+        LabeledContent("Level") {
+            ProgressView(value: Double(level))
+        }
+        switch status {
+        case .denied:
+            Text("Microphone access is not allowed. Enable it in System Settings > Privacy & Security > Microphone.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Button("Open Privacy Settings") {
+                if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
+                    NSWorkspace.shared.open(url)
+                }
+            }
+        case .unavailable:
+            Text("The audio input device is not connected.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case nil:
+            Text("The shader is paused or not shown, so it is not listening.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        case .starting, .running:
+            EmptyView()
         }
     }
 }

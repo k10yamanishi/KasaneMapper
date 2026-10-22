@@ -884,6 +884,7 @@ final class MappingState {
             shader.textureProvider = { [weak self] id in self?.runtimeSources[id]?.currentTexture() }
             shader.setValues(media.shaderValues)
             shader.setImageInputs(media.shaderImageInputs)
+            shader.setAudioInput(deviceUID: media.audioInputDeviceUID, gain: media.audioInputGain)
         }
     }
 
@@ -1053,6 +1054,7 @@ final class MappingState {
     // MARK: - Frame clock
 
     private func updateFrameClock() {
+        releaseUnusedAudioInputs()
         if isLive || showsAlignmentPattern {
             if !frameClock.isRunning {
                 frameClock.tick = { [weak self] in self?.pollLiveFrames() }
@@ -1060,6 +1062,22 @@ final class MappingState {
             }
         } else {
             frameClock.stop()
+        }
+    }
+
+    /// どの面にも (エフェクトの入力としても) 映らなくなった音声のシェーダーから、マイクを返させる。
+    /// 映らない素材はフレームを進めないので、音を聞き続ける理由が無い。また映れば、次に描くときに借り直す。
+    private func releaseUnusedAudioInputs() {
+        var drawn: Set<UUID> = []
+        var pending = surfaces.filter(isDrawn).compactMap(\.sourceID)
+        while let id = pending.popLast() {
+            guard drawn.insert(id).inserted else { continue }
+            if let shader = runtimeSources[id] as? ShaderSource {
+                pending += shader.inputSourceIDs
+            }
+        }
+        for (id, runtime) in runtimeSources where !drawn.contains(id) {
+            (runtime as? ShaderSource)?.stopListening()
         }
     }
 

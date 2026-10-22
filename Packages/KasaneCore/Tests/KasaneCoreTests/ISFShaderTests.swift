@@ -42,10 +42,103 @@ import Metal
 
     @Test func rejectsWhatItCannotRun() {
         #expect(throws: ISFShader.ParseError.missingHeader) { try ISFShader(source: "void main() {}") }
-        let audio = #"/*{ "INPUTS": [ { "NAME": "sound", "TYPE": "audioFFT" } ] }*/ void main() {}"#
-        #expect(throws: ISFShader.ParseError.unsupportedInput(name: "sound", type: "audioFFT")) { try ISFShader(source: audio) }
-        let imported = #"/*{ "IMPORTED": { "logo": { "PATH": "logo.png" } } }*/ void main() {}"#
-        #expect(throws: ISFShader.ParseError.importedImages) { try ISFShader(source: imported) }
+        let unknown = #"/*{ "INPUTS": [ { "NAME": "pic", "TYPE": "cube" } ] }*/ void main() {}"#
+        #expect(throws: ISFShader.ParseError.unsupportedInput(name: "pic", type: "cube")) { try ISFShader(source: unknown) }
+        let cube = #"/*{ "IMPORTED": { "sky": { "TYPE": "cube", "PATH": ["a.png", "b.png"] } } }*/ void main() {}"#
+        #expect(throws: ISFShader.ParseError.unsupportedImport(name: "sky")) { try ISFShader(source: cube) }
+    }
+
+    private let spectrum = """
+    /*{
+        "INPUTS": [
+            { "NAME": "level", "TYPE": "float", "DEFAULT": 1 },
+            { "NAME": "fft", "TYPE": "audioFFT", "MAX": 64 },
+            { "NAME": "wave", "TYPE": "audio" }
+        ],
+        "IMPORTED": { "logo": { "PATH": "images/logo.png" }, "back": { "PATH": "../back.jpg" } }
+    }*/
+    void main() {
+        float v = IMG_NORM_PIXEL(fft, vec2(isf_FragNormCoord.x, 0.5)).r;
+        float w = IMG_NORM_PIXEL(wave, vec2(isf_FragNormCoord.x, 0.5)).r;
+        gl_FragColor = IMG_THIS_PIXEL(logo) * v * level + IMG_THIS_PIXEL(back) * w + DATE.w * 0.0;
+    }
+    """
+
+    @Test func readsAudioInputsAndImportedImages() throws {
+        let shader = try ISFShader(source: spectrum)
+        #expect(shader.usesAudio)
+        #expect(!shader.isEffect)
+        #expect(shader.inputs.map(\.kind) == [.float, .audioFFT, .audio])
+        #expect(shader.inputs[1].componentCount == 0)
+        #expect(shader.inputs[1].defaultValue.isEmpty)
+        #expect(ISFAudio.width(of: shader.inputs[1]) == 64)
+        #expect(ISFAudio.width(of: shader.inputs[2]) == ISFAudio.waveformLength)
+        // 名前の順に並べる (辞書の並びは決まらないので)
+        #expect(shader.importedImages == [.init(name: "back", path: "../back.jpg"), .init(name: "logo", path: "images/logo.png")])
+        // テクスチャの番号: 画像と音声の入力 → IMPORTED → パスの描き先
+        #expect(shader.imageNames == ["fft", "wave", "back", "logo"])
+        // 値を渡すのは数値の入力だけ
+        #expect(shader.packedValues([:]) == [1])
+        #expect(!(try ISFShader(source: rings)).usesAudio)
+    }
+
+    @Test func readsLegacyImportedArrays() throws {
+        let shader = try ISFShader(source: #"/*{ "IMPORTED": [ { "NAME": "noise", "PATH": "noise.png" } ] }*/ void main() {}"#)
+        #expect(shader.importedImages == [.init(name: "noise", path: "noise.png")])
+    }
+
+    private let blur = """
+    /*{ "INPUTS": [ { "NAME": "inputImage", "TYPE": "image" }, { "NAME": "radius", "TYPE": "float", "DEFAULT": 2 } ] }*/
+    varying vec2 left_coord;
+    varying highp vec2 right_coord, taps[3];
+    void main() {
+        vec4 sum = IMG_NORM_PIXEL(inputImage, left_coord) + IMG_NORM_PIXEL(inputImage, right_coord);
+        for (int i = 0; i < 3; i++) sum += IMG_NORM_PIXEL(inputImage, taps[i]);
+        gl_FragColor = sum / 5.0;
+    }
+    """
+
+    private let blurVertex = """
+    varying vec2 left_coord;
+    varying highp vec2 right_coord, taps[3];
+    // varying vec2 commented_out;
+    /* varying vec2 also_commented; */
+    varying float vertex_only;
+    void main() {
+        isf_vertShaderInit();
+        vec2 d = radius / IMG_SIZE(inputImage);
+        left_coord = isf_FragNormCoord - vec2(d.x, 0.0);
+        right_coord = isf_FragNormCoord + vec2(d.x, 0.0);
+        for (int i = 0; i < 3; i++) taps[i] = isf_FragNormCoord + vec2(0.0, d.y * float(i - 1));
+        vertex_only = IMG_NORM_PIXEL(inputImage, isf_FragNormCoord).r + TIME;
+    }
+    """
+
+    @Test func findsVaryings() {
+        let varyings = ISFMetalTranslator.varyings(in: blurVertex)
+        #expect(varyings.map(\.name) == ["left_coord", "right_coord", "taps", "vertex_only"])
+        #expect(varyings[2] == .init(type: "vec2", name: "taps", count: 3))
+        #expect(varyings[3].type == "float")
+    }
+
+    @Test func translatesVertexShaders() throws {
+        let metal = ISFMetalTranslator.metalSource(for: try ISFShader(source: blur, vertexSource: blurVertex))
+        #expect(metal.contains("struct ISFVertexShader {"))
+        #expect(metal.contains("void isf_vertShaderInit()"))
+        // varying は要素ごとに写し、.fs に無いもの (vertex_only) は頂点関数で写すだけ
+        #expect(metal.contains("vec2 isf_v_taps_2;"))
+        #expect(metal.contains("out.isf_v_taps_2 = s.taps[2];"))
+        #expect(metal.contains("s.taps[2] = vin.isf_v_taps_2;"))
+        #expect(metal.contains("out.isf_v_vertex_only = s.vertex_only;"))
+        #expect(!metal.contains("s.vertex_only = vin"))
+        #expect(!metal.contains("isf_v_commented_out"))
+        #expect(!metal.contains("isf_v_also_commented"))
+        // 頂点関数にもテクスチャと入力の値を渡す
+        #expect(metal.contains("vertex ISFVaryings isf_vertex(uint vid [[vertex_id]],\n                             constant ISFFrame &frame [[buffer(0)]]"))
+        // .vs が無ければ全面の四角形
+        let plain = ISFMetalTranslator.metalSource(for: try ISFShader(source: blur))
+        #expect(!plain.contains("ISFVertexShader"))
+        #expect(plain.contains("vertex ISFVaryings isf_vertex(uint vid [[vertex_id]])"))
     }
 
     private let trails = """
@@ -228,6 +321,42 @@ import Metal
     }
 
     #if canImport(Metal)
+    /// 音声、IMPORTED、頂点シェーダーを使う ISF が Metal でコンパイルできるか。
+    @Test func extendedShadersCompileWithMetal() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { return }
+        for shader in [try ISFShader(source: spectrum), try ISFShader(source: blur, vertexSource: blurVertex)] {
+            let library = try device.makeLibrary(source: ISFMetalTranslator.metalSource(for: shader), options: nil)
+            let descriptor = MTLRenderPipelineDescriptor()
+            descriptor.vertexFunction = library.makeFunction(name: ISFMetalTranslator.vertexFunctionName)
+            descriptor.fragmentFunction = library.makeFunction(name: ISFMetalTranslator.fragmentFunctionName)
+            descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+            // 頂点関数の出力とフラグメント関数の入力が合わないと、ここで失敗する
+            _ = try device.makeRenderPipelineState(descriptor: descriptor)
+        }
+    }
+
+    /// 手で試すための見本 (Fixtures/ShaderSamples。.vs と IMPORTED を使う) が Metal でコンパイルできるか。
+    @Test func shaderSamplesCompileWithMetal() throws {
+        guard let device = MTLCreateSystemDefaultDevice() else { return }
+        let folder = Self.repositoryRoot.appendingPathComponent("Fixtures/ShaderSamples")
+        let files = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil).filter { $0.pathExtension == "fs" }
+        #expect(files.count >= 2)
+        for file in files {
+            let vertexFile = file.deletingPathExtension().appendingPathExtension("vs")
+            let vertexSource = FileManager.default.fileExists(atPath: vertexFile.path) ? try String(contentsOf: vertexFile, encoding: .utf8) : nil
+            let shader = try ISFShader(source: try String(contentsOf: file, encoding: .utf8), vertexSource: vertexSource)
+            for image in shader.importedImages {
+                #expect(FileManager.default.fileExists(atPath: folder.appendingPathComponent(image.path).path), "\(image.path)")
+            }
+            let library = try device.makeLibrary(source: ISFMetalTranslator.metalSource(for: shader), options: nil)
+            let descriptor = MTLRenderPipelineDescriptor()
+            descriptor.vertexFunction = library.makeFunction(name: ISFMetalTranslator.vertexFunctionName)
+            descriptor.fragmentFunction = library.makeFunction(name: ISFMetalTranslator.fragmentFunctionName)
+            descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+            _ = try device.makeRenderPipelineState(descriptor: descriptor)
+        }
+    }
+
     /// 同梱のプリセットがすべて Metal でコンパイルできるか (GPU の無い環境では何もしない)。
     @Test func bundledPresetsCompileWithMetal() throws {
         guard let device = MTLCreateSystemDefaultDevice() else { return }
@@ -241,6 +370,56 @@ import Metal
         }
     }
     #endif
+}
+
+@Suite struct ISFAudioTests {
+    /// `bin` 番目の周波数ちょうどの正弦波。
+    private func sine(bin: Int, amplitude: Float = 1, count: Int = ISFAudio.fftSize) -> [Float] {
+        (0..<count).map { amplitude * sin(2 * Float.pi * Float(bin) * Float($0) / Float(ISFAudio.fftSize)) }
+    }
+
+    @Test func silenceIsCenteredAndEmpty() {
+        let silence = [Float](repeating: 0, count: 4096)
+        #expect(ISFAudio.waveform(silence, width: 16) == [Float](repeating: 0.5, count: 16))
+        #expect(ISFAudio.spectrum(silence, width: 16) == [Float](repeating: 0, count: 16))
+        #expect(ISFAudio.level(silence) == 0)
+        // サンプルが足りなくても、前を無音で埋めて決まった数を返す
+        #expect(ISFAudio.waveform([], width: 8).count == 8)
+        #expect(ISFAudio.spectrum([0.5], width: ISFAudio.spectrumLength).count == ISFAudio.spectrumLength)
+    }
+
+    @Test func waveformFollowsTheSamples() {
+        let wave = ISFAudio.waveform([Float](repeating: 1, count: 512) + [Float](repeating: -1, count: 512), width: ISFAudio.waveformLength)
+        #expect(wave.first == 1)
+        #expect(wave.last == 0)
+        // 感度を上げると振り切れる (0...1 に収める)
+        #expect(ISFAudio.waveform([Float](repeating: 0.5, count: 1024), width: 4, gain: 20) == [1, 1, 1, 1])
+    }
+
+    @Test func spectrumPeaksAtTheSineFrequency() {
+        // -40 dB なら上限に張り付かないので、ピークの位置を比べられる
+        let values = ISFAudio.spectrum(sine(bin: 100, amplitude: 0.01), width: ISFAudio.spectrumLength)
+        #expect(values.firstIndex(of: values.max()!) == 100)
+        #expect(abs(values[100] - 40.0 / 70) < 0.02)
+        // 離れた周波数はほぼ 0 (ハン窓の漏れは近くだけ)
+        #expect(values[400] < 0.05)
+        // 振幅 1 は 0 dB なので上限 (-10 dB) を超えて 1
+        #expect(ISFAudio.spectrum(sine(bin: 100), width: ISFAudio.spectrumLength)[100] == 1)
+        // 縮めるときは範囲の中の最大を取るので、ピークが消えない
+        let narrow = ISFAudio.spectrum(sine(bin: 100), width: 64)
+        #expect(narrow.count == 64)
+        #expect(narrow[100 * 64 / ISFAudio.spectrumLength] == 1)
+    }
+
+    @Test func gainRaisesQuietSounds() {
+        let quiet = sine(bin: 50, amplitude: 0.001)
+        let plain = ISFAudio.spectrum(quiet, width: ISFAudio.spectrumLength)[50]
+        let boosted = ISFAudio.spectrum(quiet, width: ISFAudio.spectrumLength, gain: 20)[50]
+        // -60 dB → 20 / 70、+20 dB で -40 dB → 40 / 70
+        #expect(abs(plain - 20.0 / 70) < 0.02)
+        #expect(abs(boosted - 40.0 / 70) < 0.02)
+        #expect(ISFAudio.level(quiet, gain: 20) > ISFAudio.level(quiet))
+    }
 }
 
 @Suite struct ShaderSourceKindTests {
@@ -257,5 +436,18 @@ import Metal
         let old = try JSONDecoder().decode(MediaSource.self, from: try JSONSerialization.data(withJSONObject: json))
         #expect(old.shaderValues.isEmpty)
         #expect(old.shaderImageInputs.isEmpty)
+    }
+
+    @Test func audioInputSettingsRoundTrip() throws {
+        let media = MediaSource(name: "Spectrum", kind: .shader(path: "spectrum.fs"), audioInputDeviceUID: "BlackHole2ch_UID", audioInputGain: 12)
+        let decoded = try JSONDecoder().decode(MediaSource.self, from: try JSONEncoder().encode(media))
+        #expect(decoded == media)
+        // 項目の無い古い書類は既定の入力、感度そのまま
+        var json = try JSONSerialization.jsonObject(with: try JSONEncoder().encode(media)) as! [String: Any]
+        json.removeValue(forKey: "audioInputDeviceUID")
+        json.removeValue(forKey: "audioInputGain")
+        let old = try JSONDecoder().decode(MediaSource.self, from: try JSONSerialization.data(withJSONObject: json))
+        #expect(old.audioInputDeviceUID == nil)
+        #expect(old.audioInputGain == 0)
     }
 }

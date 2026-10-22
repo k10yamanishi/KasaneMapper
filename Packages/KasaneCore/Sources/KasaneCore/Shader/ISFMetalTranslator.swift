@@ -6,16 +6,27 @@ import Foundation
 /// シェーダー全体を 1 つの struct の中に入れる。ISF の大域変数 (TIME、RENDERSIZE、入力など) は struct のメンバーになり、
 /// 関数はメンバー関数になるので、GLSL と同じように大域変数を参照できる。
 ///
-/// 画像 (画像の入力とパスの描き先) は `ISFImage` (テクスチャと大きさ) のメンバーになり、`IMG_NORM_PIXEL` などのマクロで読む。
+/// 画像 (画像と音声の入力、`IMPORTED`、パスの描き先) は `ISFImage` (テクスチャと大きさ) のメンバーになり、`IMG_NORM_PIXEL` などのマクロで読む。
 /// テクスチャの番号は `ISFShader.imageNames` の順。ISF の座標は左下原点、テクスチャは左上原点なので、読むときに上下を反転する。
 /// 複数パスは同じ関数を `PASSINDEX` を変えて描く。
+///
+/// 頂点シェーダー (.vs) があれば、同じように別の struct (`ISFVertexShader`) に包む。`varying` の変数は両方の struct のメンバーになるので、
+/// 頂点関数で .vs の値を `ISFVaryings` に写し、フラグメント関数で .fs のメンバーへ戻す。配列の `varying` は要素ごとに写す。
 public enum ISFMetalTranslator {
     /// 生成するフラグメント関数とバーテックス関数の名前。
     public static let vertexFunctionName = "isf_vertex"
     public static let fragmentFunctionName = "isf_fragment"
 
-    /// Metal 側のフレーム情報 (`ISFFrame`) と同じ並び。Swift から渡すときに使う。
-    public static let frameLayoutDescription = "float time, float timeDelta, float2 size, int frameIndex, int passIndex"
+    /// Metal 側のフレーム情報 (`ISFFrame`) と同じ並び。Swift から渡すときに使う。頂点関数にもフラグメント関数にも、
+    /// バッファ 0 にフレーム情報、1 に入力の値、テクスチャ 0 から `imageNames` の順に画像を渡す。
+    public static let frameLayoutDescription = "float time, float timeDelta, float2 size, int frameIndex, int passIndex, float4 date"
+
+    /// `varying` の宣言 1 つ分。`count` は配列の要素数 (配列でなければ nil)。
+    struct Varying: Equatable {
+        var type: String
+        var name: String
+        var count: Int?
+    }
 
     public static func metalSource(for shader: ISFShader) -> String {
         var members: [String] = []
@@ -24,7 +35,7 @@ public enum ISFMetalTranslator {
         for input in shader.inputs {
             let name = input.name
             switch input.kind {
-            case .image:
+            case .image, .audio, .audioFFT:
                 // テクスチャは下でまとめて渡す
                 break
             case .float:
@@ -53,6 +64,30 @@ public enum ISFMetalTranslator {
             members.append("ISFImage \(name);")
             textureArguments.append("texture2d<float> isf_tex\(index) [[texture(\(index))]]")
             assignments.append("s.\(name) = isf_image(isf_tex\(index));")
+        }
+        let frameAssignments = [
+            "s.TIME = frame.time;",
+            "s.TIMEDELTA = frame.timeDelta;",
+            "s.RENDERSIZE = frame.size;",
+            "s.FRAMEINDEX = frame.frameIndex;",
+            "s.PASSINDEX = frame.passIndex;",
+            "s.DATE = frame.date;",
+        ]
+        let arguments = ["constant ISFFrame &frame [[buffer(0)]]", "constant float *values [[buffer(1)]]"] + textureArguments
+        let uniformMembers = members.map { "    " + $0 }.joined(separator: "\n")
+        let setup = (frameAssignments + assignments).map { "    " + $0 }.joined(separator: "\n")
+
+        // .vs が書いて .fs が読む varying。.vs にしか無いものは写すだけで使わない
+        let vertexVaryings = shader.vertexBody.map(varyings(in:)) ?? []
+        let fragmentVaryingNames = Set(varyings(in: shader.body).map(\.name))
+        let varyingMembers = vertexVaryings.flatMap { varying in
+            elements(of: varying).map { "    \(varying.type) \($0.member);" }
+        }
+        let vertexCopies = vertexVaryings.flatMap { varying in
+            elements(of: varying).map { "    out.\($0.member) = s.\($0.expression);" }
+        }
+        let fragmentCopies = vertexVaryings.filter { fragmentVaryingNames.contains($0.name) }.flatMap { varying in
+            elements(of: varying).map { "    s.\($0.expression) = vin.\($0.member);" }
         }
 
         return """
@@ -90,8 +125,8 @@ public enum ISFMetalTranslator {
             image.size = float2(tex.get_width(), tex.get_height());
             return image;
         }
-        // ISF の座標は左下原点、テクスチャは左上原点
-        static inline float4 isf_norm_pixel(ISFImage image, float2 coord) { return image.tex.sample(isf_sampler, float2(coord.x, 1.0 - coord.y)); }
+        // ISF の座標は左下原点、テクスチャは左上原点。頂点シェーダーからも読めるよう LOD は 0 に決める (ミップマップは作らない)
+        static inline float4 isf_norm_pixel(ISFImage image, float2 coord) { return image.tex.sample(isf_sampler, float2(coord.x, 1.0 - coord.y), level(0)); }
         static inline float4 isf_pixel(ISFImage image, float2 coord) { return isf_norm_pixel(image, coord / image.size); }
         static inline float4 texture2D(ISFImage image, float2 coord) { return isf_norm_pixel(image, coord); }
         static inline float4 texture2D(ISFImage image, float2 coord, float bias) { return isf_norm_pixel(image, coord); }
@@ -141,14 +176,42 @@ public enum ISFMetalTranslator {
             float2 size;
             int frameIndex;
             int passIndex;
+            float4 date;
         };
 
         struct ISFVaryings {
             float4 position [[position]];
-            float2 uv;
+            // ISF の isf_FragNormCoord (左下原点の 0...1)
+            float2 isf_normCoord;
+        \(varyingMembers.joined(separator: "\n"))
         };
 
         struct ISFShader {
+        \(commonMembers)
+        \(uniformMembers)
+
+        // MARK: ISF の本体
+        \(cleanedBody(shader.body))
+        };
+
+        \(shader.vertexBody.map { vertexStage(body: $0, uniformMembers: uniformMembers, arguments: arguments, setup: setup, copies: vertexCopies) } ?? defaultVertexStage)
+
+        fragment float4 \(fragmentFunctionName)(\((["ISFVaryings vin [[stage_in]]"] + arguments).joined(separator: ",\n                             "))) {
+            ISFShader s;
+        \(setup)
+            s.isf_FragNormCoord = vin.isf_normCoord;
+            // ISF は左下原点
+            s.gl_FragCoord = float4(vin.position.x, frame.size.y - vin.position.y, 0.0, 1.0);
+        \(fragmentCopies.joined(separator: "\n"))
+            s.isf_main();
+            // 8 ビットの描き先は書き込むときに 0...1 に収まる。浮動小数のバッファ (FLOAT) には範囲の外の値も残す
+            return s.gl_FragColor;
+        }
+        """
+    }
+
+    /// 両方の struct に置く ISF の大域変数。
+    private static let commonMembers = """
             float TIME = 0;
             float TIMEDELTA = 0;
             float2 RENDERSIZE = float2(1, 1);
@@ -158,37 +221,108 @@ public enum ISFMetalTranslator {
             float2 isf_FragNormCoord = float2(0);
             float4 gl_FragCoord = float4(0);
             float4 gl_FragColor = float4(0);
-        \(members.map { "    " + $0 }.joined(separator: "\n"))
+        """
 
-        // MARK: ISF の本体
-        \(cleanedBody(shader.body))
-        };
-
+    /// .vs が無いときの頂点関数。出力全面の四角形 (三角形の帯) を描く。
+    private static let defaultVertexStage = """
         vertex ISFVaryings \(vertexFunctionName)(uint vid [[vertex_id]]) {
             const float2 positions[4] = { float2(-1, -1), float2(1, -1), float2(-1, 1), float2(1, 1) };
             float2 p = positions[vid];
             ISFVaryings out;
             out.position = float4(p, 0.0, 1.0);
-            out.uv = float2((p.x + 1.0) * 0.5, 1.0 - (p.y + 1.0) * 0.5);
+            out.isf_normCoord = (p + 1.0) * 0.5;
             return out;
         }
+        """
 
-        fragment float4 \(fragmentFunctionName)(\((["ISFVaryings vin [[stage_in]]", "constant ISFFrame &frame [[buffer(0)]]", "constant float *values [[buffer(1)]]"] + textureArguments).joined(separator: ",\n                             "))) {
-            ISFShader s;
-            s.TIME = frame.time;
-            s.TIMEDELTA = frame.timeDelta;
-            s.RENDERSIZE = frame.size;
-            s.FRAMEINDEX = frame.frameIndex;
-            s.PASSINDEX = frame.passIndex;
-            // ISF は左下原点
-            s.isf_FragNormCoord = float2(vin.uv.x, 1.0 - vin.uv.y);
-            s.gl_FragCoord = float4(vin.position.x, frame.size.y - vin.position.y, 0.0, 1.0);
-        \(assignments.map { "    " + $0 }.joined(separator: "\n"))
+    /// .vs を包んだ struct と頂点関数。`isf_vertShaderInit()` が位置と `isf_FragNormCoord` を決め、.vs が varying を書く。
+    private static func vertexStage(body: String, uniformMembers: String, arguments: [String], setup: String, copies: [String]) -> String {
+        """
+        struct ISFVertexShader {
+        \(commonMembers)
+            float4 gl_Position = float4(0);
+            // 四角形の頂点 (-1...1)。isf_vertShaderInit() が gl_Position に入れる
+            float4 isf_VertPos = float4(0);
+        \(uniformMembers)
+
+            void isf_vertShaderInit() {
+                gl_Position = isf_VertPos;
+                isf_FragNormCoord = (gl_Position.xy + 1.0) * 0.5;
+            }
+            // ISF 1 の名前
+            void vv_vertShaderInit() { isf_vertShaderInit(); }
+
+        // MARK: 頂点シェーダー (.vs) の本体
+        \(cleanedBody(body))
+        };
+
+        vertex ISFVaryings \(vertexFunctionName)(\((["uint vid [[vertex_id]]"] + arguments).joined(separator: ",\n                             "))) {
+            const float2 positions[4] = { float2(-1, -1), float2(1, -1), float2(-1, 1), float2(1, 1) };
+            ISFVertexShader s;
+        \(setup)
+            s.isf_VertPos = float4(positions[vid], 0.0, 1.0);
             s.isf_main();
-            // 8 ビットの描き先は書き込むときに 0...1 に収まる。浮動小数のバッファ (FLOAT) には範囲の外の値も残す
-            return s.gl_FragColor;
+            ISFVaryings out;
+            out.position = s.gl_Position;
+            out.isf_normCoord = s.isf_FragNormCoord;
+        \(copies.joined(separator: "\n"))
+            return out;
         }
         """
+    }
+
+    /// GLSL の `varying` の宣言を拾う (コメントの中は除く)。`varying vec2 a, b[3];` のような並びも読む。
+    /// 要素数が数字でない配列は写せないので除く。
+    static func varyings(in body: String) -> [Varying] {
+        let code = withoutComments(body)
+        guard let pattern = try? NSRegularExpression(
+            pattern: #"\bvarying\s+(?:(?:highp|mediump|lowp|flat|smooth|noperspective)\s+)*(\w+)\s+([^;]+);"#
+        ) else { return [] }
+        var result: [Varying] = []
+        for match in pattern.matches(in: code, range: NSRange(code.startIndex..., in: code)) {
+            guard let typeRange = Range(match.range(at: 1), in: code), let namesRange = Range(match.range(at: 2), in: code) else { continue }
+            let type = String(code[typeRange])
+            for declaration in code[namesRange].split(separator: ",") {
+                let parts = declaration.split(separator: "[", maxSplits: 1)
+                let name = parts[0].trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !name.isEmpty, name.allSatisfy({ $0.isLetter || $0.isNumber || $0 == "_" }) else { continue }
+                var count: Int?
+                if parts.count == 2 {
+                    guard let size = Int(parts[1].trimmingCharacters(in: CharacterSet(charactersIn: "] \t\n"))), size > 0 else { continue }
+                    count = size
+                }
+                if !result.contains(where: { $0.name == name }) {
+                    result.append(Varying(type: type, name: name, count: count))
+                }
+            }
+        }
+        return result
+    }
+
+    /// varying を写すときの要素 (`ISFVaryings` のメンバー名と、struct の中での書き方)。
+    private static func elements(of varying: Varying) -> [(member: String, expression: String)] {
+        guard let count = varying.count else { return [("isf_v_\(varying.name)", varying.name)] }
+        return (0..<count).map { ("isf_v_\(varying.name)_\($0)", "\(varying.name)[\($0)]") }
+    }
+
+    /// `//` と `/* */` のコメントを空白にする。
+    private static func withoutComments(_ code: String) -> String {
+        var result = ""
+        var index = code.startIndex
+        while index < code.endIndex {
+            let rest = code[index...]
+            if rest.hasPrefix("//") {
+                index = code[index...].firstIndex(of: "\n") ?? code.endIndex
+            } else if rest.hasPrefix("/*") {
+                let end = code.range(of: "*/", range: code.index(index, offsetBy: 2)..<code.endIndex)?.upperBound ?? code.endIndex
+                result.append(" ")
+                index = end
+            } else {
+                result.append(code[index])
+                index = code.index(after: index)
+            }
+        }
+        return result
     }
 
     /// `#version` と `precision` の行を消す (struct の中では使えない)。

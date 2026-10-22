@@ -1,5 +1,6 @@
 import Foundation
 import Metal
+import MetalKit
 import QuartzCore
 import KasaneCore
 
@@ -17,13 +18,15 @@ enum ShaderSourceError: LocalizedError {
     }
 }
 
-/// フレーム情報。シェーダー側 `ISFFrame` と同じ並び (float, float, float2, int, int)。
+/// フレーム情報。シェーダー側 `ISFFrame` と同じ並び (float, float, float2, int, int, float4)。
 private struct ISFFrame {
     var time: Float
     var timeDelta: Float
     var size: SIMD2<Float>
     var frameIndex: Int32
     var passIndex: Int32
+    /// ISF の DATE (年、月、日、その日の 0 時からの秒)。
+    var date: SIMD4<Float>
 }
 
 /// パスの描き先のバッファ。読む側 (front) と描く側 (back) の 2 枚を持ち、描くたびに入れ替える。
@@ -61,6 +64,8 @@ private final class PassTarget {
 ///
 /// 画像の入力 (エフェクト) には、インスペクタで選んだ素材の今のテクスチャを渡す。`PASSES` があれば描き先のバッファを持ち、
 /// `PASSINDEX` を変えて順に描く。最後のパスの結果が素材の絵になる。
+/// 同じ名前の .vs (頂点シェーダー) と、`IMPORTED` の画像 (.fs からの相対パス) は読み込むときに一緒に読む。
+/// 音声の入力 (`audio` / `audioFFT`) があれば、動いている間だけ `AudioInput` を借りて、毎フレーム波形と周波数の画像を作る。
 @MainActor
 final class ShaderSource: FileBackedSource {
     /// 書類に保存するときに `builtin:` で記録する、アプリ同梱の例のフォルダ。
@@ -93,6 +98,8 @@ final class ShaderSource: FileBackedSource {
 
     /// 画像の入力に選んだ素材 (入力の名前 → 素材の ID)。
     private(set) var imageInputs: [String: UUID] = [:]
+    /// .fs と一緒に持ち運ぶファイル (.vs と IMPORTED の画像)。.fs のあるフォルダからの相対パス。
+    let companionPaths: [String]
     /// 素材の ID から、その素材の今のテクスチャを引く。`MappingState` が入れる。
     var textureProvider: (@MainActor (UUID) -> MTLTexture?)?
 
@@ -104,6 +111,16 @@ final class ShaderSource: FileBackedSource {
     private var targets: [String: PassTarget] = [:]
     /// 画像の入力が空のとき、まだ描いていないバッファを読むときに渡す、透明な 1×1。
     private let emptyTexture: MTLTexture
+    /// IMPORTED の画像 (`shader.importedImages` の順)。
+    private let importedTextures: [MTLTexture]
+    /// 音声の入力。音声の入力があるシェーダーが、止まっていない間だけ借りる (最初に描くときに借り、止めたら返す)。
+    private var audioInput: AudioInput?
+    private var audioDeviceUID: String?
+    /// 感度 (dB)。
+    private var audioGain: Float = 0
+    /// 音声の入力ごとのテクスチャ。GPU が前のフレームを読んでいる間に書き換えないよう、3 枚を順に使う。
+    private var audioTextures: [String: [MTLTexture]] = [:]
+    private var audioTextureIndex = 0
     /// 最後に描いた結果。最後のパスに描き先があればそのバッファ。
     private var result: MTLTexture?
     private var inputValues: [String: [Double]] = [:]
@@ -123,12 +140,19 @@ final class ShaderSource: FileBackedSource {
         self.device = device
         self.commandQueue = commandQueue
         let name = url.lastPathComponent
+        let vertexURL = url.deletingPathExtension().appendingPathExtension("vs")
+        let hasVertexShader = FileManager.default.fileExists(atPath: vertexURL.path)
         do {
-            shader = try ISFShader(source: try String(contentsOf: url, encoding: .utf8))
+            shader = try ISFShader(
+                source: try String(contentsOf: url, encoding: .utf8),
+                vertexSource: hasVertexShader ? try String(contentsOf: vertexURL, encoding: .utf8) : nil
+            )
         } catch {
             throw ShaderSourceError.unreadable(name, error.localizedDescription)
         }
         displayName = Self.title(for: url)
+        companionPaths = (hasVertexShader ? [vertexURL.lastPathComponent] : []) + shader.importedImages.map(\.path)
+        importedTextures = try Self.loadImportedImages(of: shader, nextTo: url, device: device, shaderName: name)
 
         let library: MTLLibrary
         do {
@@ -161,6 +185,28 @@ final class ShaderSource: FileBackedSource {
         emptyTexture = empty
         values = shader.packedValues([:])
         render()
+    }
+
+    /// IMPORTED の画像を読む。静止画の素材と同じく sRGB の変換はかけず、原点を左上に揃える。
+    private static func loadImportedImages(of shader: ISFShader, nextTo url: URL, device: MTLDevice, shaderName: String) throws -> [MTLTexture] {
+        let loader = MTKTextureLoader(device: device)
+        let options: [MTKTextureLoader.Option: Any] = [
+            .SRGB: false,
+            .origin: MTKTextureLoader.Origin.topLeft,
+            .textureUsage: MTLTextureUsage.shaderRead.rawValue,
+            .textureStorageMode: MTLStorageMode.private.rawValue,
+        ]
+        let folder = url.deletingLastPathComponent()
+        return try shader.importedImages.map { image in
+            let imageURL = folder.appendingPathComponent(image.path).standardizedFileURL
+            do {
+                let texture = try loader.newTexture(URL: imageURL, options: options)
+                texture.label = "Shader \(shaderName) \(image.name)"
+                return texture
+            } catch {
+                throw ShaderSourceError.unreadable(shaderName, String(format: L("The image \"%@\" used by the shader could not be loaded."), image.path))
+            }
+        }
     }
 
     private static func makeOutput(device: MTLDevice, width: Int, height: Int, label: String) -> MTLTexture? {
@@ -206,6 +252,28 @@ final class ShaderSource: FileBackedSource {
         render()
     }
 
+    /// 音声の入力に使う機器 (nil は既定の入力) と感度 (dB)。機器が変わったら、次に描くときに借り直す。
+    func setAudioInput(deviceUID: String?, gain: Double) {
+        audioGain = Float(gain)
+        guard deviceUID != audioDeviceUID else { return }
+        audioDeviceUID = deviceUID
+        stopListening()
+    }
+
+    /// いまの音量 (0...1)。インスペクタのメーター用。音声の入力を借りていなければ 0。
+    var audioLevel: Float { audioInput?.level(gain: audioGain) ?? 0 }
+
+    /// 音声の入力の状態。借りていなければ (止めている、まだ描いていない) nil。
+    var audioStatus: AudioInput.Status? { audioInput?.status }
+
+    /// 音声の入力を返す (止めたとき、どの面にも映らなくなったとき)。次に描くときに借り直す。
+    func stopListening() {
+        if let audioInput {
+            AudioInput.release(audioInput)
+        }
+        audioInput = nil
+    }
+
     /// 画像の入力に選んでいる素材。`MappingState` がこのシェーダーより先にフレームを進める。
     var inputSourceIDs: [UUID] {
         shader.inputs.filter { $0.kind == .image }.compactMap { imageInputs[$0.name] }
@@ -228,6 +296,9 @@ final class ShaderSource: FileBackedSource {
         lastDelta = min(now - lastTick, 0.25)
         time += lastDelta
         frameIndex &+= 1
+        if shader.usesAudio, audioInput == nil {
+            audioInput = AudioInput.acquire(deviceUID: audioDeviceUID)
+        }
         render()
         return true
     }
@@ -237,6 +308,14 @@ final class ShaderSource: FileBackedSource {
     func setPaused(_ paused: Bool) {
         isPaused = paused
         lastTick = CACurrentMediaTime()
+        // 止めている間はマイクを返す (メニューバーのマイクの印も消える)。動かし始めたら次に描くときに借りる
+        if paused {
+            stopListening()
+        }
+    }
+
+    func stop() {
+        stopListening()
     }
 
     private func ownsTexture(_ texture: MTLTexture) -> Bool {
@@ -246,17 +325,22 @@ final class ShaderSource: FileBackedSource {
     private func render() {
         guard let commandBuffer = commandQueue.makeCommandBuffer() else { return }
         commandBuffer.label = "Shader \(displayName)"
+        updateAudioTextures()
         // 自分の絵を自分の入力にはしない (読みながら描くことになる)
-        let inputTextures = shader.inputs.filter { $0.kind == .image }.map { input -> MTLTexture? in
+        let textureInputs = shader.inputs.filter(\.kind.isTexture)
+        let inputTextures = textureInputs.map { input -> MTLTexture? in
+            guard input.kind == .image else { return audioTextures[input.name]?[audioTextureIndex] }
             guard let id = imageInputs[input.name], let texture = textureProvider?(id), !ownsTexture(texture) else { return nil }
             return texture
         }
-        let size = inputTextures.compactMap { $0 }.first.map { (width: min($0.width, 8192), height: min($0.height, 8192)) } ?? Self.defaultRenderSize
+        let firstImage = zip(textureInputs, inputTextures).first { $0.0.kind == .image && $0.1 != nil }?.1
+        let size = firstImage.map { (width: min($0.width, 8192), height: min($0.height, 8192)) } ?? Self.defaultRenderSize
         if output.width != size.width || output.height != size.height {
             guard let resized = Self.makeOutput(device: device, width: size.width, height: size.height, label: displayName) else { return }
             output = resized
         }
 
+        let date = Self.currentDate()
         let passes = shader.passes.isEmpty ? [ISFShader.Pass()] : shader.passes
         for (index, pass) in passes.enumerated() {
             var destination = output
@@ -269,12 +353,55 @@ final class ShaderSource: FileBackedSource {
                 target = prepared
                 destination = prepared.back
             }
-            let textures = inputTextures.map { $0 ?? emptyTexture } + shader.targetNames.map { targets[$0]?.front ?? emptyTexture }
-            encodePass(index, into: destination, reading: textures, commandBuffer: commandBuffer)
+            let textures = inputTextures.map { $0 ?? emptyTexture } + importedTextures + shader.targetNames.map { targets[$0]?.front ?? emptyTexture }
+            encodePass(index, into: destination, reading: textures, date: date, commandBuffer: commandBuffer)
             target?.swap()
         }
         result = passes.last?.target.flatMap { targets[$0]?.front } ?? output
         commandBuffer.commit()
+    }
+
+    /// ISF の DATE (年、月、日、その日の 0 時からの秒)。
+    private static func currentDate() -> SIMD4<Float> {
+        let now = Date()
+        let calendar = Calendar.current
+        let day = calendar.dateComponents([.year, .month, .day], from: now)
+        let seconds = now.timeIntervalSince(calendar.startOfDay(for: now))
+        return SIMD4(Float(day.year ?? 0), Float(day.month ?? 0), Float(day.day ?? 0), Float(seconds))
+    }
+
+    /// 音声の入力のテクスチャを今の音で書き換える。横がサンプル / 周波数、縦がチャンネル (r16Float を rrrr で読む)。
+    /// 借りていなければ (止めている間) 無音。
+    private func updateAudioTextures() {
+        guard shader.usesAudio else { return }
+        audioTextureIndex = (audioTextureIndex + 1) % 3
+        for input in shader.inputs where input.kind == .audio || input.kind == .audioFFT {
+            let width = ISFAudio.width(of: input)
+            let rows = audioInput?.rows(for: input.kind, width: width, gain: audioGain)
+                ?? [[Float](repeating: input.kind == .audio ? 0.5 : 0, count: width)]
+            var ring = audioTextures[input.name] ?? []
+            if ring.first.map({ $0.width != width || $0.height != rows.count }) ?? true {
+                ring = (0..<3).compactMap { _ in makeAudioTexture(width: width, height: rows.count, label: input.name) }
+                audioTextures[input.name] = ring
+            }
+            guard ring.count == 3 else { continue }
+            let halves = rows.flatMap { $0.map { Float16($0) } }
+            halves.withUnsafeBytes { bytes in
+                ring[audioTextureIndex].replace(region: MTLRegionMake2D(0, 0, width, rows.count), mipmapLevel: 0,
+                                                withBytes: bytes.baseAddress!, bytesPerRow: width * MemoryLayout<Float16>.size)
+            }
+        }
+    }
+
+    private func makeAudioTexture(width: Int, height: Int, label: String) -> MTLTexture? {
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .r16Float, width: width, height: height, mipmapped: false)
+        descriptor.usage = .shaderRead
+        descriptor.storageMode = .shared
+        // 1 チャンネルの値を rgba のどれで読んでも同じにする (ISF の音声の画像はグレー)
+        descriptor.swizzle = MTLTextureSwizzleChannels(red: .red, green: .red, blue: .red, alpha: .red)
+        let texture = device.makeTexture(descriptor: descriptor)
+        texture?.label = "Shader \(displayName) \(label)"
+        return texture
     }
 
     /// パスの描き先を用意する。大きさか形式が変わったら作り直し、透明で塗っておく (PERSISTENT の最初のフレーム用)。
@@ -297,7 +424,7 @@ final class ShaderSource: FileBackedSource {
         return created
     }
 
-    private func encodePass(_ index: Int, into destination: MTLTexture, reading textures: [MTLTexture], commandBuffer: MTLCommandBuffer) {
+    private func encodePass(_ index: Int, into destination: MTLTexture, reading textures: [MTLTexture], date: SIMD4<Float>, commandBuffer: MTLCommandBuffer) {
         guard let pipeline = pipelines[destination.pixelFormat] else { return }
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = destination
@@ -309,7 +436,8 @@ final class ShaderSource: FileBackedSource {
             timeDelta: Float(lastDelta),
             size: SIMD2(Float(destination.width), Float(destination.height)),
             frameIndex: frameIndex,
-            passIndex: Int32(index)
+            passIndex: Int32(index),
+            date: date
         )
         // 入力が無いシェーダーでも 0 長のバッファは渡せないので 1 個は入れる
         let buffer = values.isEmpty ? [Float(0)] : values
@@ -320,6 +448,16 @@ final class ShaderSource: FileBackedSource {
         }
         if !textures.isEmpty {
             encoder.setFragmentTextures(textures, range: 0..<textures.count)
+        }
+        // 頂点シェーダー (.vs) も入力の値と画像を読める
+        if shader.vertexBody != nil {
+            encoder.setVertexBytes(&frame, length: MemoryLayout<ISFFrame>.stride, index: 0)
+            buffer.withUnsafeBytes { bytes in
+                encoder.setVertexBytes(bytes.baseAddress!, length: bytes.count, index: 1)
+            }
+            if !textures.isEmpty {
+                encoder.setVertexTextures(textures, range: 0..<textures.count)
+            }
         }
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         encoder.endEncoding()
