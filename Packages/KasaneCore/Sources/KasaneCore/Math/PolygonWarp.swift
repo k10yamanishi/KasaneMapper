@@ -272,8 +272,11 @@ public struct PolygonWarp: Codable, Sendable, Equatable {
                 halfTangents[i] = (r[i] * r[j] - dot) / area
             }
         }
-        var weights = (0..<n).map { i in
-            (halfTangents[(i - 1 + n) % n] + halfTangents[i]) / r[i]
+        // 型を書いて式を分ける (CI の Swift 6.1 は 1 つの式のままだと型を決めきれずに止まる)
+        var weights = (0..<n).map { i -> Double in
+            let previous: Double = halfTangents[(i - 1 + n) % n]
+            let current: Double = halfTangents[i]
+            return (previous + current) / r[i]
         }
         let sum = weights.reduce(0, +)
         guard abs(sum) > 1e-300 else { return [Double](repeating: 1 / Double(n), count: n) }

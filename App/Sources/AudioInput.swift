@@ -203,12 +203,17 @@ final class AudioInput: NSObject {
         let rate: Float = 48000
         let frames = 800
         var left: [Float] = [], right: [Float] = []
+        // 型を書いて式を分ける (長い式のままだと古いコンパイラーが型を決めきれない)
+        let tau: Float = 2 * Float.pi
         for offset in 0..<frames {
-            let t = Float(debugSampleIndex + offset) / rate
-            let beat = t.truncatingRemainder(dividingBy: 0.5)
-            let kick = sin(2 * .pi * 60 * t) * exp(-beat * 12) * 0.6
-            let chord = (sin(2 * .pi * 220 * t) + sin(2 * .pi * 277 * t) + sin(2 * .pi * 330 * t)) * 0.08 * (0.6 + 0.4 * sin(2 * .pi * 0.25 * t))
-            let sweep = sin(2 * .pi * (2000 + 1500 * sin(2 * .pi * 0.1 * t)) * t) * 0.03
+            let t: Float = Float(debugSampleIndex + offset) / rate
+            let beat: Float = t.truncatingRemainder(dividingBy: 0.5)
+            let kick: Float = sin(tau * 60 * t) * exp(-beat * 12) * 0.6
+            let notes: Float = sin(tau * 220 * t) + sin(tau * 277 * t) + sin(tau * 330 * t)
+            let swell: Float = 0.6 + 0.4 * sin(tau * 0.25 * t)
+            let chord: Float = notes * 0.08 * swell
+            let pitch: Float = 2000 + 1500 * sin(tau * 0.1 * t)
+            let sweep: Float = sin(tau * pitch * t) * 0.03
             left.append(kick + chord + sweep)
             right.append(kick + chord * 0.4 + sweep)
         }
