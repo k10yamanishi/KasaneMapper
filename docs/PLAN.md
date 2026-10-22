@@ -107,7 +107,11 @@ Outputs  (ディスプレイ 1 台につき NSWindow 1 枚 + CAMetalLayer。属�
 ## 8.5 配布時の署名メモ
 
 - いまは ad-hoc 署名 (`CODE_SIGN_IDENTITY = -`) で Hardened Runtime を切っている。ad-hoc のままだとライブラリ検証で同梱の Syphon / HAP が読めず、Release ビルドが起動しないため。
-- Developer ID で署名するときは `ENABLE_HARDENED_RUNTIME = YES` に戻す。同梱フレームワークは埋め込み時に同じ ID で再署名されるので検証を通る。公証には `xcrun notarytool`。
+- Developer ID で署名するときは `ENABLE_HARDENED_RUNTIME = YES` に戻す。同梱フレームワークは埋め込み時に同じ ID で再署名されるので検証を通る。公証には `xcrun notarytool`、結果は `xcrun stapler staple` で DMG に付ける (付けないとオフラインの Mac で開けない)。
+- Hardened Runtime を入れると、カメラは entitlement がないと使えなくなる (`NSCameraUsageDescription` があっても使えない)。いまは entitlements ファイルがないので、`App/KasaneMapper.entitlements` を作って `com.apple.security.device.camera` を YES にし、`project.yml` のターゲットに `entitlements:` で指定する。使っているのは映像だけなので、マイクの entitlement は要らない。
+- NDI SDK の `libndi.dylib` を dlopen するようにしたら (17c)、NDI 側の署名なのでライブラリ検証で弾かれる。そのときは `com.apple.security.cs.disable-library-validation` も要る。
+- 2026-10-22 に ad-hoc 署名のまま DMG を試作した。Release ビルドの `.app` を `ditto` で作業フォルダへ写し、`/Applications` へのシンボリックリンクと並べて `hdiutil create -volname "Kasane Mapper" -srcfolder <作業フォルダ> -format UDZO` (4.1MB)。取り出したアプリは起動したが、`spctl -a` の判定は rejected。
+  受け取った人は、システム設定 > プライバシーとセキュリティの「このまま開く」か、`xattr -dr com.apple.quarantine` で開く。Apple Silicon、macOS 14 以降専用。手順のスクリプト化は、公証を入れるときにまとめて行う。
 
 ## 8.6 パフォーマンスのメモ (操作が重いと言われたときに見る)
 
