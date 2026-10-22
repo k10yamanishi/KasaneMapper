@@ -99,6 +99,13 @@ final class KasaneDocument: NSDocument {
         }
     }
 
+    /// 保存パネルでは拡張子を見せる。NSDocument の既定だと `.kasane` に「拡張子を非表示」の印が付き、
+    /// Finder でも名前だけになって何の書類かわかりにくい (USB で別の Mac に渡すときなど)。
+    override func prepareSavePanel(_ savePanel: NSSavePanel) -> Bool {
+        savePanel.isExtensionHidden = false
+        return super.prepareSavePanel(savePanel)
+    }
+
     override nonisolated func writeSafely(to url: URL, ofType typeName: String, for saveOperation: NSDocument.SaveOperationType) throws {
         MainActor.assumeIsolated { pendingSaveURL = url }
         defer { MainActor.assumeIsolated { pendingSaveURL = nil } }
