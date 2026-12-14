@@ -5,9 +5,11 @@
   </picture>
 </h1>
 
-macOS 向けプロジェクションマッピングソフト。MadMapper 相当の機能を Swift + Metal でネイティブに実装する。
+macOS 向けのプロジェクションマッピングソフト。Swift と Metal で書いたネイティブアプリで、プロジェクターで壁や物体に映像を貼り付ける。
 
-制作方針と計画は [docs/PLAN.md](docs/PLAN.md)、使い方は [docs/USAGE.md](docs/USAGE.md)、初めての人向けの手順は [docs/TUTORIAL.md](docs/TUTORIAL.md) を参照。
+- 初めての人は [docs/TUTORIAL.md](docs/TUTORIAL.md) (白い箱に映してシーンを切り替えるまで、GIF 付き)
+- 操作の一覧は [docs/USAGE.md](docs/USAGE.md) (アプリのヘルプ > Kasane Mapper の使い方 (⌘?) でも同じものが開く)
+- 制作方針と実装メモは [docs/PLAN.md](docs/PLAN.md)
 
 ## 必要環境
 
@@ -26,23 +28,24 @@ open KasaneMapper.xcodeproj
 `.xcodeproj` と `External/build/` は Git 管理しない。`project.yml` を編集したら `xcodegen generate` を再実行する。
 Syphon や HAP のサブモジュールを更新したら `scripts/build-syphon.sh` / `scripts/build-hap.sh` を実行する。
 
-## 使い方
+## できること
 
-画面は左からサイドバー (サーフェスと素材の一覧)、INPUT (素材とクロップ)、OUTPUT (出力先の四隅)、インスペクタ (名前、表示、不透明度、素材、反転) の 3 列。ツールバーのボタンか View メニュー (⌃⌘S / ⌃⌘I) でサイドバーとインスペクタを畳める。
+- **面 (サーフェス)**: 四角の四隅を動かす透視ワープ、三角 / 六角形の頂点、多角形 / 曲線の輪郭、辺を曲げる (柱やアーチ)、メッシュワープ (曲面)。回転・拡大縮小、吸着、複数選択、ロック、数値入力。
+- **素材**: 動画 (HAP を含む)、静止画、カメラ、Syphon、ISF のシェーダー (音に反応するものを含む)。プリセット映像 52 本を一覧から選べる。
+- **見た目の調整**: 不透明度、色とブレンド、縁のフェード、面ごとのマスク、出力全体のマスク、参考画像 (現場の写真を下敷きにする)。
+- **出力**: ディスプレイごとの全画面出力、プロジェクターを横に並べる一括設定、エッジブレンド、マスターフェーダー、Syphon での送出。
+- **本番の操作**: シーンの保存と呼び出し、OSC / MIDI (ラーンで割り当て)、iPhone / iPad のブラウザから操作する Web リモコン。
+- **書類**: `.kasane` (JSON) で保存し、素材は書類からの相対パスで記録する。テンプレートから新規、素材を書類のフォルダに集める、取り消し / やり直し。
+- 日本語と英語の表示 (macOS の言語設定に従う)。
 
-- プロジェクトは `.kasane` (JSON) として **File > Save** (⌘S) で保存し、**File > Open…** (⌘O) や Finder のダブルクリックで開く。動画は書類からの相対パスで記録されるので、書類と同じフォルダ以下に置くとフォルダごと移動できる。
-- Quad の移動と上下反転は **Edit > Undo / Redo** (⌘Z / ⌘⇧Z) で戻せる。未保存の変更があるとウィンドウを閉じるときに確認が出る。
-- **File > Import Media…** (⌘I)、キャンバスへのドラッグ＆ドロップ、Finder の「このアプリケーションで開く」のいずれかで動画や静止画を読み込む。動画はループ再生。音声は既定でミュートで、インスペクタの Audio でミュート解除、音量、出力デバイスを素材ごとに設定できる。
-- **Source > Syphon** に他アプリの Syphon サーバーが並ぶ。選ぶとその映像を貼る。「Publish Test Pattern Server」で自分がテスト用サーバーになり、他アプリや自分自身から受信を試せる。
-- Space で全ての動画を再生 / 一時停止。⌘⇧F で選択中のサーフェスを上下反転 (OpenGL 製 Syphon サーバーが逆さまに届くとき用)。
-- **Surface > Add Surface** (⌘⇧N) でサーフェスを増やす。キャンバスでは面の内側やハンドルをクリックすると選択が切り替わる。Delete で削除、⌘] / ⌘[ で重ね順を前後に。サイドバーではドラッグで並べ替え、ダブルクリックで名前を変更できる。
-- サイドバーの素材をサーフェスの行にドラッグすると割り当てられる。使われていない素材は右クリックの「Remove from Library」で外せる。
-- OUTPUT で選択中のサーフェスの 4 隅をドラッグして透視ワープ。矢印キーで 1px、Shift 付きで 10px の微調整。⌘R でリセット。
-- INPUT では素材のどの範囲を使うか (クロップ) を 4 隅で指定する。⌘⇧R でリセット。
-- 動画や Syphon は素材ライブラリに追加され、選択中のサーフェスに割り当てられる。Source > Test Pattern (⌘T) でそのサーフェスをテストパターンに戻す。
-- **Output** メニューで出力先ディスプレイを選ぶと、そのディスプレイ全面に出力する (⌘⌥1〜9 でも切替)。選んだディスプレイは書類に保存され、開き直したときや再接続時に自動で復帰する。
-- サーフェスはインスペクタの Output で特定の出力に割り当てられる (既定は全出力)。OUTPUT ペイン右上のポップアップで編集する出力を切り替えると、その出力の実寸比の枠に載っているサーフェスだけが表示される。
-- Esc または ⌘⇧W で全ての出力を閉じる。
+## 配布用の DMG を作る
+
+```bash
+scripts/make-dmg.sh
+```
+
+Release でビルドし、アプリと `/Applications` へのリンク、`LICENSE.txt`、`THIRD-PARTY-NOTICES.txt` を並べた DMG を `build/` に作る。
+今は ad-hoc 署名なので、受け取った人はシステム設定 > プライバシーとセキュリティの「このまま開く」で開く。Developer ID の署名と公証は [docs/PLAN.md](docs/PLAN.md) の 8.5。
 
 ## コアロジックのテスト
 
@@ -65,22 +68,24 @@ codesign が失敗することがある。同期フォルダには戻さない�
 
 ```
 KasaneMapper/
-├── App/                    アプリ本体 (AppKit + Metal)
-│   ├── main.swift
+├── App/                    アプリ本体 (AppKit + SwiftUI + Metal)
 │   ├── AppDelegate.swift   メニューと起動処理
-│   ├── AppServices.swift   Metal デバイスとレンダラーの共有
-│   ├── MainWindowController.swift
 │   ├── MappingState.swift  書類の編集状態 (Undo 対応)
+│   ├── Canvas/             入力 / 出力のキャンバスとレンダラー、Metal シェーダー
 │   ├── Document/           NSDocument (.kasane の読み書き)
-│   ├── Canvas/             INPUT / OUTPUT のキャンバスとレンダラー、Metal シェーダー
-│   ├── UI/                 サイドバーとインスペクタ (SwiftUI)、ペインの見出し
-│   ├── Sources/            素材 (テストパターン、静止画、動画、Syphon)
-│   └── Output/             出力ウィンドウとディスプレイ管理
-├── External/Syphon-Framework/  Syphon のサブモジュール (BSD ライセンス)
-├── Fixtures/               手動テスト用の動画
-├── Packages/KasaneCore/    データモデルと数学 (純粋 Swift、テスト付き)
-├── docs/PLAN.md            制作方針
-├── scripts/                補助スクリプト
+│   ├── Output/             出力ウィンドウ、ディスプレイ管理、Syphon の送出
+│   ├── Remote/             OSC / MIDI / Web リモコン
+│   ├── Sources/            素材 (動画、HAP、静止画、カメラ、Syphon、シェーダー、音声の入力)
+│   ├── UI/                 サイドバー、インスペクタ、ヘルプ、プリセットの一覧 (SwiftUI)
+│   ├── Debug/              Debug ビルドだけの自動操作の受け口
+│   ├── Localizable.xcstrings  UI の日本語訳
+│   └── AppIcon.icon        アプリアイコン (scripts/make-logo.swift が作る)
+├── Packages/KasaneCore/    データモデル、数学、ISF の変換 (純粋 Swift、テスト付き)
+├── External/               Syphon と HapInAVFoundation のサブモジュール (ビルド結果は External/build、Git 管理外)
+├── Fixtures/               手動テスト用の動画・画像・書類と、プリセットのシェーダー
+├── Branding/               ロゴの原稿 (scripts/make-logo.swift が作る)
+├── docs/                   使い方、チュートリアル、制作方針、引き継ぎのメモ
+├── scripts/                セットアップ、テスト、DMG、ロゴなどの補助スクリプト
 └── project.yml             XcodeGen のプロジェクト定義
 ```
 
