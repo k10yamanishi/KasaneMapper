@@ -14,6 +14,7 @@ macOS 向けプロジェクションマッピングソフト (Swift 6 + Metal + 
 ```bash
 scripts/bootstrap.sh          # クローン直後: サブモジュール取得 + Syphon / HAP のビルド + Xcode プロジェクト生成
 scripts/test-core.sh          # KasaneCore のテスト (中間物をリポジトリ外に置く)
+scripts/make-dmg.sh           # 配布用の DMG を build/ に作る (Release でビルド、LICENSE と THIRD-PARTY-NOTICES.txt を同梱)
 scripts/make-logo.swift       # ロゴとアプリアイコンを作り直す (Branding/ と App/AppIcon.icon。形と色はこのスクリプトにだけ書く)
 xcodegen generate             # project.yml を変えたら / ファイルを追加したら
 ```

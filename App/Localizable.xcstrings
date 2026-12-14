@@ -1571,6 +1571,16 @@
         }
       }
     },
+    "Kasane Mapper is free software, distributed under the GNU General Public License v3.0. The license is in the LICENSE file inside the app and on the disk image.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kasane Mapper はフリーソフトウェアで、GNU General Public License v3.0 で配布しています。ライセンスの全文は、アプリの中とディスクイメージの LICENSE にあります。"
+          }
+        }
+      }
+    },
     "Keyboard Shortcuts": {
       "localizations": {
         "ja": {

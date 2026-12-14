@@ -99,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let appMenu = NSMenu()
         appMenu.addItem(
             withTitle: L("About Kasane Mapper"),
-            action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)),
+            action: #selector(showAboutPanel(_:)),
             keyEquivalent: ""
         )
         appMenu.addItem(.separator())
@@ -355,6 +355,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 extension AppDelegate: NSMenuItemValidation {
+    /// Kasane Mapper について。ライセンスと同梱ライブラリの著作権表示 (THIRD-PARTY-NOTICES.txt) を添える。
+    @objc func showAboutPanel(_ sender: Any?) {
+        NSApp.orderFrontStandardAboutPanel(options: [.credits: Self.aboutCredits()])
+    }
+
+    /// 文字色は labelColor にする (Credits.rtf / .html を置くと黒の固定色になり、ダークモードで読めない)。
+    private static func aboutCredits() -> NSAttributedString {
+        let font = NSFont.systemFont(ofSize: NSFont.smallSystemFontSize)
+        let credits = NSMutableAttributedString(
+            string: L("Kasane Mapper is free software, distributed under the GNU General Public License v3.0. The license is in the LICENSE file inside the app and on the disk image.") + "\n\n",
+            attributes: [.font: font, .foregroundColor: NSColor.labelColor]
+        )
+        if let url = Bundle.main.url(forResource: "THIRD-PARTY-NOTICES", withExtension: "txt"),
+           let notices = try? String(contentsOf: url, encoding: .utf8) {
+            credits.append(NSAttributedString(
+                string: reflowed(notices),
+                attributes: [.font: font, .foregroundColor: NSColor.secondaryLabelColor]
+            ))
+        }
+        return credits
+    }
+
+    /// 80 桁で折り返したライセンス文を、パネルの幅で折り返せるように段落ごとにつなぐ。
+    /// 罫線の行は落とし、箇条書き (* や 1.) と見出し (: で終わる行) の改行は残す。
+    private static func reflowed(_ text: String) -> String {
+        var lines: [String] = []
+        for raw in text.components(separatedBy: "\n") {
+            let line = raw.trimmingCharacters(in: .whitespaces)
+            if !line.isEmpty, line.allSatisfy({ $0 == "=" || $0 == "-" }) {
+                if lines.last?.isEmpty == false { lines.append("") }
+                continue
+            }
+            if line.isEmpty {
+                if lines.last?.isEmpty == false { lines.append("") }
+                continue
+            }
+            let startsItem = line.hasPrefix("*") || line.hasPrefix("- ") || line.first?.isNumber == true
+            if let last = lines.last, !last.isEmpty, !last.hasSuffix(":"), !startsItem {
+                lines[lines.count - 1] = last + " " + line
+            } else {
+                lines.append(line)
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
     /// 表示 > 角と枠にスナップ。アプリ全体の設定 (UserDefaults)。
     @objc func toggleSnapping(_ sender: Any?) {
         MappingCanvasView.isSnappingEnabled.toggle()

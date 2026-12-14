@@ -34,6 +34,11 @@ targets:
       # ヘルプウィンドウで表示する使い方 (docs/USAGE.md をそのまま同梱)
       - path: docs/USAGE.md
         buildPhase: resources
+      # このアプリのライセンス (GPL v3) と、同梱ライブラリの著作権表示。「Kasane Mapper について」と DMG でも使う
+      - path: LICENSE
+        buildPhase: resources
+      - path: THIRD-PARTY-NOTICES.txt
+        buildPhase: resources
       # 素材 > シェーダーの例 (Resources/Shaders に入る)
       - path: Fixtures/Shaders
         type: folder

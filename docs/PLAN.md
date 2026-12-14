@@ -111,7 +111,11 @@ Outputs  (ディスプレイ 1 台につき NSWindow 1 枚 + CAMetalLayer。属�
 - Hardened Runtime を入れると、カメラとマイクは entitlement がないと使えなくなる (`NSCameraUsageDescription` / `NSMicrophoneUsageDescription` があっても使えない)。いまは entitlements ファイルがないので、`App/KasaneMapper.entitlements` を作って `com.apple.security.device.camera` と `com.apple.security.device.audio-input` (シェーダー素材の音声の入力、2026-10-22 から) を YES にし、`project.yml` のターゲットに `entitlements:` で指定する。
 - NDI SDK の `libndi.dylib` を dlopen するようにしたら (17c)、NDI 側の署名なのでライブラリ検証で弾かれる。そのときは `com.apple.security.cs.disable-library-validation` も要る。
 - 2026-10-22 に ad-hoc 署名のまま DMG を試作した。Release ビルドの `.app` を `ditto` で作業フォルダへ写し、`/Applications` へのシンボリックリンクと並べて `hdiutil create -volname "Kasane Mapper" -srcfolder <作業フォルダ> -format UDZO` (4.1MB)。取り出したアプリは起動したが、`spctl -a` の判定は rejected。
-  受け取った人は、システム設定 > プライバシーとセキュリティの「このまま開く」か、`xattr -dr com.apple.quarantine` で開く。Apple Silicon、macOS 14 以降専用。手順のスクリプト化は、公証を入れるときにまとめて行う。
+  受け取った人は、システム設定 > プライバシーとセキュリティの「このまま開く」か、`xattr -dr com.apple.quarantine` で開く。Apple Silicon、macOS 14 以降専用。
+- 2026-12-14 に手順を `scripts/make-dmg.sh` にした (Release でビルドして `build/Kasane Mapper <版>.dmg` を作る。`--no-build` でビルドを飛ばす)。公証を入れるときはこのスクリプトに足す。
+- ライセンスは GPL v3 (`LICENSE`)。同梱の Syphon と HapInAVFoundation (Snappy、Squish、YCoCg DXT を含む) の BSD などの条文は `THIRD-PARTY-NOTICES.txt` にそのまま写してある。
+  2 つはアプリの Resources に入り、「Kasane Mapper について」に GPL の一文と著作権表示が出る (`AppDelegate.showAboutPanel`)。DMG にも `LICENSE.txt` と `THIRD-PARTY-NOTICES.txt` を並べる。
+  サブモジュールを新しくしたり、ライブラリを足したりしたら `THIRD-PARTY-NOTICES.txt` を直す。
 
 ## 8.6 パフォーマンスのメモ (操作が重いと言われたときに見る)
 
