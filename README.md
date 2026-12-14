@@ -83,3 +83,12 @@ KasaneMapper/
 ├── scripts/                補助スクリプト
 └── project.yml             XcodeGen のプロジェクト定義
 ```
+
+## ライセンス
+
+Kasane Mapper は [GNU General Public License v3.0](LICENSE) で配布する。
+
+組み込んでいる外部のライブラリは、それぞれのライセンスに従う。
+
+- [Syphon](https://github.com/Syphon/Syphon-Framework): BSD ライセンス (`External/Syphon-Framework/License.txt`)
+- [HapInAVFoundation](https://github.com/Vidvox/hap-in-avfoundation): BSD ライセンス (`External/hap-in-avfoundation/LICENSE`)
