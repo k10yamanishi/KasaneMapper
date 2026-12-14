@@ -97,3 +97,5 @@ Kasane Mapper は [GNU General Public License v3.0](LICENSE) で配布する。
 
 - [Syphon](https://github.com/Syphon/Syphon-Framework): BSD ライセンス (`External/Syphon-Framework/License.txt`)
 - [HapInAVFoundation](https://github.com/Vidvox/hap-in-avfoundation): BSD ライセンス (`External/hap-in-avfoundation/LICENSE`)
+
+ロゴの文字を作るための書体 (`Branding/Fonts/` の Zen Kaku Gothic New、しっぽり明朝 B1。使う字だけに絞ったもの) は SIL Open Font License 1.1 (`Branding/Fonts/*-OFL.txt`)。アプリには入っていない。
