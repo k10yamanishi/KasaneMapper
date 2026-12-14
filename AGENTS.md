@@ -23,7 +23,9 @@ xcodegen generate             # project.yml を変えたら / ファイルを追
 
 ## 約束ごと
 
-- コミットメッセージは日本語。区切りごとにコミットし、`origin main` へ push する (リポジトリは完成まで非公開)。
+- コミットメッセージは日本語。区切りごとにコミットし、`origin main` へ push する。
+- リポジトリは公開される前提で書く (ライセンスは GPL v3)。秘密情報や個人のメールアドレスをコミットに入れない。コミットの作者のアドレスは GitHub の noreply (このリポジトリの `.git/config` で設定済み)。
+  外部のライブラリを足したら、`THIRD-PARTY-NOTICES.txt` にそのライセンスの条文を足す。
 - UI の文字列は英語をキーにして `App/Localizable.xcstrings` に日本語訳を必ず足す。AppKit 側は `L("...")`、SwiftUI は文字列リテラルで自動。
 - 保存形式 (`MappingProject`) に項目を足すときは `decodeIfPresent` で既定値を補い、古い書類が開けるようにする。テストも足す。
 - 状態の変更は `MappingState` 経由。編集操作は Undo に載せる (`updateSurface(_:undoingFrom:actionName:)` など)。
