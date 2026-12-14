@@ -11,7 +11,12 @@ macOS 向けのプロジェクションマッピングソフト。Swift と Meta
 - 操作の一覧は [docs/USAGE.md](docs/USAGE.md) (アプリのヘルプ > Kasane Mapper の使い方 (⌘?) でも同じものが開く)
 - 制作方針と実装メモは [docs/PLAN.md](docs/PLAN.md)
 
-## 必要環境
+## ダウンロード
+
+[Releases](https://github.com/k10yamanishi/KasaneMapper/releases) から DMG を落として、アプリを Applications フォルダにドラッグする。Apple Silicon の Mac、macOS 14 以降。
+まだ Apple の公証を受けていないので、最初に開くときはシステム設定 > プライバシーとセキュリティの「このまま開く」を押す。
+
+## 必要環境 (ビルドする場合)
 
 - macOS 14 以降 / Apple Silicon
 - Xcode 26 以降 + Metal Toolchain (`xcodebuild -downloadComponent MetalToolchain`)
